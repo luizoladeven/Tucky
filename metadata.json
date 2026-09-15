@@ -1,0 +1,6 @@
+{
+  "name": "Tucky",
+  "description": "Salve agora. Encontre na hora que precisar. Nuvem privada com criptografia de ponta-a-ponta, login seguro com Google e sincronização iOS & Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Yellow Background with rounded corners for standard icon -->
+  <rect width="512" height="512" rx="112" fill="#FDC835"/>
+  <!-- Border -->
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#000000" stroke-width="12"/>
+
+  <!-- Star accents -->
+  <path d="M110 90 L115 105 L130 110 L115 115 L110 130 L105 115 L90 110 L105 105 Z" fill="#000000"/>
+  <path d="M400 390 L404 402 L416 406 L404 410 L400 422 L396 410 L384 406 L396 402 Z" fill="#000000"/>
+  <circle cx="410" cy="110" r="10" fill="#000000"/>
+  <circle cx="95" cy="405" r="8" fill="#000000"/>
+
+  <!-- Bookmark Shadow -->
+  <path d="M182 102 C182 86 195 72 211 72 H311 C327 72 340 86 340 102 V422 L261 366 L182 422 Z" fill="#000000"/>
+
+  <!-- Bookmark Main Body -->
+  <path d="M172 92 C172 76 185 62 201 62 H301 C317 62 330 76 330 92 V412 L251 356 L172 412 Z" fill="#FFFFFF" stroke="#000000" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Link / Chain Symbol in Bookmark -->
+  <g transform="translate(251, 190) scale(1.15)">
+    <!-- Top Link -->
+    <rect x="-35" y="-55" width="70" height="42" rx="21" fill="none" stroke="#000000" stroke-width="12" transform="rotate(-35)"/>
+    <!-- Bottom Link -->
+    <rect x="-35" y="-20" width="70" height="42" rx="21" fill="none" stroke="#FDC835" stroke-width="12" transform="rotate(-35)"/>
+    <rect x="-35" y="-20" width="70" height="42" rx="21" fill="none" stroke="#000000" stroke-width="8" transform="rotate(-35)"/>
+  </g>
+
+  <!-- Happy Mascot Eyes & Smile -->
+  <circle cx="225" cy="275" r="9" fill="#000000"/>
+  <circle cx="277" cy="275" r="9" fill="#000000"/>
+  <!-- Blushing cheeks -->
+  <circle cx="210" cy="285" r="7" fill="#FF8BA7"/>
+  <circle cx="292" cy="285" r="7" fill="#FF8BA7"/>
+  <!-- Big Smile -->
+  <path d="M236 295 Q251 315 266 295" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
+</svg>

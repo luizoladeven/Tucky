@@ -1,0 +1,895 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { UserSettings, Collection, LinkItem } from '../types';
+import {
+  ArrowLeft,
+  Crown,
+  Smartphone,
+  Bell,
+  Palette,
+  DownloadCloud,
+  UploadCloud,
+  Share2,
+  FileCode,
+  HelpCircle,
+  MessageSquare,
+  Shield,
+  FileText,
+  Trash2,
+  ChevronRight,
+  Globe,
+  Folder,
+  Link2,
+  ArrowRight,
+  Heart,
+  LogIn,
+  Clock,
+  Download,
+  CheckCircle2,
+} from 'lucide-react';
+import { TuckyMascot } from './TuckyMascot';
+import { GoProFeatureModal } from './GoProFeatureModal';
+import { PWAInstallModal } from './PWAInstallModal';
+import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useI18n } from '../context/I18nContext';
+
+interface SettingsViewProps {
+  settings: UserSettings;
+  collections: Collection[];
+  links: LinkItem[];
+  onBack: () => void;
+  onUpdateSettings: (newSettings: Partial<UserSettings>) => void;
+  onOpenPremium: () => void;
+  onOpenHowTo: () => void;
+  onExportBackup: () => void;
+  onImportBackup: (data: any) => void;
+  onClearAllData: () => void;
+  onShowToast: (msg: string) => void;
+  
+  onOpenLogin?: () => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  settings,
+  collections,
+  links,
+  onBack,
+  onUpdateSettings,
+  onOpenPremium,
+  onOpenHowTo,
+  onExportBackup,
+  onImportBackup,
+  onClearAllData,
+  onShowToast,
+  
+  onOpenLogin,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const bookmarkInputRef = useRef<HTMLInputElement>(null);
+
+  const { t, locale, country, currency, userProfile, setLocale, updateUserId, config } = useI18n();
+
+  const { isInstallable, isInstalled, isIOS, isInIframe, install } = usePWAInstall();
+  const [isPWAInstallModalOpen, setIsPWAInstallModalOpen] = useState(false);
+
+  const [activeModal, setActiveModal] = useState<'feedback' | 'privacy' | 'terms' | null>(null);
+  const [isGoProModalOpen, setIsGoProModalOpen] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+
+  const handleInstallPwaClick = async () => {
+    if (isInstallable) {
+      const accepted = await install();
+      if (accepted) {
+        onShowToast(
+          country === 'BR'
+            ? 'Tucky instalado com sucesso no seu aparelho! 🎉'
+            : 'Tucky installed successfully on your device! 🎉'
+        );
+        return;
+      }
+    }
+    setIsPWAInstallModalOpen(true);
+  };
+
+  const handleExportClick = () => {
+    if (!settings.isPro) {
+      setIsGoProModalOpen(true);
+    } else {
+      onExportBackup();
+    }
+  };
+
+  const handleRestoreClick = () => {
+    if (!settings.isPro) {
+      setIsGoProModalOpen(true);
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleToggleHaptic = () => {
+    const next = !settings.hapticFeedback;
+    onUpdateSettings({ hapticFeedback: next });
+    if (next && navigator.vibrate) {
+      navigator.vibrate([15, 30, 15]);
+    }
+  };
+
+  const handleToggleReminders = () => {
+    onUpdateSettings({ reminders: !settings.reminders });
+    onShowToast(!settings.reminders ? t.remindersEnabled : t.remindersDisabled);
+  };
+
+  const handleToggleTheme = () => {
+    const next = settings.theme === 'cozy' ? 'light' : 'cozy';
+    onUpdateSettings({ theme: next });
+    onShowToast(t.themeSet(next === 'cozy' ? t.cozyPaper : t.cleanLight));
+  };
+
+  const handleBackupFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target?.result as string);
+        onImportBackup(parsed);
+        onShowToast(t.backupRestored);
+      } catch (err) {
+        alert('Invalid backup JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleBookmarkFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        const linkMatches = [...text.matchAll(/<A\s+HREF=["']([^"']+)["'][^>]*>([^<]*)<\/A>/gi)];
+        if (linkMatches.length > 0) {
+          const importedLinks = linkMatches.slice(0, 50).map((m, idx) => {
+            const rawUrl = m[1];
+            const rawTitle = m[2];
+            let domain = 'link';
+            try {
+              domain = new URL(rawUrl).hostname.replace(/^www\./, '');
+            } catch {}
+            return {
+              id: `imported-${Date.now()}-${idx}`,
+              url: rawUrl,
+              title: rawTitle || domain,
+              description: `Imported bookmark from ${domain}`,
+              domain,
+              collectionId: collections[0]?.id || '',
+              tags: ['imported'],
+              isPinned: false,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            };
+          });
+
+          onImportBackup({
+            collections,
+            links: [...importedLinks, ...links],
+          });
+          onShowToast(t.importedBookmarksCount(importedLinks.length));
+        } else {
+          alert('Could not parse any bookmarks from file.');
+        }
+      } catch (err) {
+        alert('Failed to read bookmark file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleSendFeedback = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!feedbackText.trim()) return;
+    onShowToast(t.feedbackThanks);
+    setFeedbackText('');
+    setActiveModal(null);
+  };
+
+  const isBR = country === 'BR';
+
+  const [timeLeft, setTimeLeft] = useState('00:00:00');
+
+  useEffect(() => {
+    const updateCountdown = () => {
+      const now = new Date();
+      // Resets at next midnight
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      const diff = Math.max(0, tomorrow.getTime() - now.getTime());
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      const pad = (n: number) => n.toString().padStart(2, '0');
+      setTimeLeft(`${pad(hours)}:${pad(minutes)}:${pad(seconds)}`);
+    };
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const linksToday = links.filter((l) => {
+    const d = new Date(l.createdAt);
+    const now = new Date();
+    return (
+      d.getDate() === now.getDate() &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear()
+    );
+  }).length;
+
+  return (
+    <div className="flex-1 flex flex-col pb-20 select-none">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5">
+        <button
+          onClick={onBack}
+          className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+          aria-label={t.back}
+        >
+          <ArrowLeft size={20} strokeWidth={2.5} />
+        </button>
+
+        <h2 className="text-base font-black tracking-tight text-neutral-900">{t.settingsTitle}</h2>
+
+        <div className="w-11" />
+      </div>
+
+      <div className="px-5 py-4 space-y-6">
+        {/* TOP MEMBERSHIP CARD matching Screenshot 1 */}
+        <div className="rounded-3xl border-3 border-black bg-[#FDC835] p-5 shadow-[4px_4px_0px_#000000]">
+          {/* Top Row: Mascot + Plan Name + Badge */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-13 w-13 items-center justify-center rounded-full border-2.5 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] shrink-0 p-1">
+                <TuckyMascot size={36} />
+              </div>
+              <h3 className="text-lg font-black text-neutral-900">
+                {settings.isPro ? t.tuckyPro : t.tuckyFree}
+              </h3>
+            </div>
+
+            <div className="rounded-lg border-2 border-black bg-white px-3 py-1 text-[11px] font-black uppercase tracking-wider shadow-[1.5px_1.5px_0px_#000000]">
+              {settings.isPro ? t.proActive : t.freePlan}
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div className="my-4 border-b border-black" />
+
+          {/* DAILY USAGE Card matching Screenshot_20260914-235203.png */}
+          <div className="rounded-2xl border-2.5 border-black bg-white p-4 shadow-[2px_2px_0px_#000000] mb-3.5">
+            {/* Header: Title + Subtitle and Resets in Timer Pill */}
+            <div className="flex items-start justify-between gap-2 mb-3.5">
+              <div>
+                <h4 className="text-xs font-black uppercase tracking-wider text-black">
+                  DAILY USAGE
+                </h4>
+                <p className="text-[11px] font-bold text-neutral-600 mt-0.5">
+                  {settings.isPro
+                    ? (isBR ? 'Salvamentos ilimitados' : 'Unlimited saves')
+                    : (isBR ? '4 salvamentos grátis/dia' : '4 free saves/day')}
+                </p>
+              </div>
+
+              {/* Countdown Pill matching Screenshot_20260914-235203.png */}
+              <div className="flex items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 py-1 shadow-[1px_1px_0px_#000000] shrink-0">
+                <Clock size={13} strokeWidth={2.6} className="text-black" />
+                <span className="text-xs font-black text-black tracking-tight">
+                  ⏳ Resets in {timeLeft}
+                </span>
+              </div>
+            </div>
+
+            {/* Links Today Row */}
+            <div className="mb-3">
+              <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
+                    <Link2 size={16} strokeWidth={2.5} />
+                  </div>
+                  <span className="font-black text-xs text-neutral-900">
+                    {isBR ? 'Links hoje' : 'Links today'}
+                  </span>
+                </div>
+                <span className="font-black text-xs text-neutral-900">
+                  {settings.isPro ? `${linksToday}` : `${linksToday}/4`}
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
+                <div
+                  className="h-full bg-neutral-900 transition-all duration-300"
+                  style={{
+                    width: settings.isPro
+                      ? '100%'
+                      : `${Math.min(100, (linksToday / 4) * 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Collections Row */}
+            <div>
+              <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
+                    <Folder size={16} strokeWidth={2.5} />
+                  </div>
+                  <span className="font-black text-xs text-neutral-900">
+                    {isBR ? 'Coleções' : 'Collections'}
+                  </span>
+                </div>
+                <span className="font-black text-xs text-neutral-900">
+                  {settings.isPro ? `${collections.length}` : `${collections.length}/3`}
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
+                <div
+                  className="h-full bg-[#FDC835] transition-all duration-300"
+                  style={{
+                    width: settings.isPro
+                      ? '100%'
+                      : `${Math.min(100, (collections.length / 3) * 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Upgrade Button */}
+          <button
+            onClick={onOpenPremium}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FEF1C9] py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#ffefa8] transition-all cursor-pointer"
+          >
+            <span>{settings.isPro ? t.manageSubscription : t.upgradeForMoreArrow}</span>
+            <ArrowRight size={16} strokeWidth={2.5} />
+          </button>
+        </div>
+
+        {/* DOWNLOAD / INSTALL PWA SECTION */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {isBR ? 'Aplicativo no Celular (PWA)' : 'Mobile App (PWA)'}
+          </div>
+          <div className="rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000] shrink-0">
+                  <Download size={22} className="text-black" strokeWidth={2.5} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-black text-neutral-900">
+                      {isBR ? 'Baixar App no Celular' : 'Download App to Phone'}
+                    </span>
+                    <span className="rounded-md border border-black bg-black px-1.5 py-0.5 text-[9px] font-black uppercase text-[#FDC835]">
+                      PWA
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-neutral-500 font-semibold mt-0.5 leading-tight">
+                    {isBR
+                      ? 'Instale na tela inicial: 100% offline, rápido e sem loja de apps.'
+                      : 'Install on home screen: 100% offline, fast, and no app store needed.'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Button / Installed Badge */}
+            {isInstalled ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 py-2.5 text-xs font-black text-emerald-800">
+                <CheckCircle2 size={16} />
+                <span>{isBR ? 'App Já Instalado no Celular' : 'App Already Installed on Device'}</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleInstallPwaClick}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed35b] transition-all cursor-pointer"
+              >
+                <Download size={18} strokeWidth={2.5} />
+                <span>
+                  {isInstallable
+                    ? isBR
+                      ? 'Baixar e Instalar Agora'
+                      : 'Download & Install Now'
+                    : isBR
+                    ? 'Baixar App no Celular (PWA)'
+                    : 'Download App to Phone (PWA)'}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* PREFERENCES SECTION */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {t.preferencesTitle}
+          </div>
+          <div className="space-y-2.5">
+            {/* USER LOGIN & SESSION CARD */}
+            <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-rose-100">
+                    <LogIn size={18} className="text-rose-800" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-black text-neutral-900">
+                      {isBR ? 'Sair da Conta' : 'Sign Out'}
+                    </div>
+                    <div className="text-[10px] text-neutral-500 font-semibold">
+                      {isBR ? 'Desconectar deste dispositivo' : 'Disconnect from this device'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.removeItem('tucky_auth_user');
+                    window.location.reload();
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-rose-500 px-3 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-rose-600 cursor-pointer"
+                >
+                  <span>{isBR ? 'Sair' : 'Logout'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* USER LOCATION & LANGUAGE IDENTIFIER */}
+            <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-emerald-100">
+                    <Globe size={18} className="text-emerald-700" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-black text-neutral-900">{t.languageRegion}</div>
+                    <div className="text-[10px] text-neutral-500 font-semibold">
+                      {t.languageRegionDesc}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Language Switch Buttons */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocale('pt-BR');
+                    onUpdateSettings({ locale: 'pt-BR', country: 'BR' });
+                    onShowToast('Idioma alterado para Português');
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2.5 text-xs font-black transition-all cursor-pointer ${
+                    locale === 'pt-BR'
+                      ? 'bg-[#FDC835] text-black shadow-[2px_2px_0px_#000000]'
+                      : 'bg-neutral-100 text-neutral-700 hover:bg-white'
+                  }`}
+                >
+                  <span>🇧🇷</span>
+                  <span>Português</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocale('en-US');
+                    onUpdateSettings({ locale: 'en-US', country: 'US' });
+                    onShowToast('Language set to English');
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2.5 text-xs font-black transition-all cursor-pointer ${
+                    locale === 'en-US'
+                      ? 'bg-[#FDC835] text-black shadow-[2px_2px_0px_#000000]'
+                      : 'bg-neutral-100 text-neutral-700 hover:bg-white'
+                  }`}
+                >
+                  <span>🇺🇸</span>
+                  <span>English</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Haptic Feedback */}
+            <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100">
+                  <Smartphone size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-neutral-900">{t.hapticFeedback}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">{t.hapticDesc}</div>
+                </div>
+              </div>
+              <button
+                onClick={handleToggleHaptic}
+                className={`relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
+                  settings.hapticFeedback ? 'bg-[#FDC835]' : 'bg-neutral-200'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-5 w-5 rounded-full border-2 border-black bg-white transition-transform ${
+                    settings.hapticFeedback ? 'left-5' : 'left-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* New Link Reminders */}
+            <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-sky-100">
+                  <Bell size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-neutral-900">{t.reminders}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">{t.remindersDesc}</div>
+                </div>
+              </div>
+              <button
+                onClick={handleToggleReminders}
+                className={`relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
+                  settings.reminders ? 'bg-[#FDC835]' : 'bg-neutral-200'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-5 w-5 rounded-full border-2 border-black bg-white transition-transform ${
+                    settings.reminders ? 'left-5' : 'left-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Theme Toggle */}
+            <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-purple-100">
+                  <Palette size={18} />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-neutral-900">{t.appearanceMode}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">
+                    {settings.theme === 'cozy' ? t.cozyPaper : t.cleanLight}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={handleToggleTheme}
+                className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px]"
+              >
+                {settings.theme === 'cozy' ? 'Cozy' : 'Clean'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* YOUR TUCKY DATA SECTION matching Screenshot 1 */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {t.yourTuckyDataTitle}
+          </div>
+          <div className="space-y-3">
+            {/* Export Backup */}
+            <button
+              onClick={handleExportClick}
+              className="flex w-full items-center justify-between rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all text-left"
+            >
+              <div className="flex items-center gap-4">
+                <Share2 size={24} className="text-neutral-900 stroke-[2.2] shrink-0" />
+                <div>
+                  <div className="text-sm font-black text-neutral-900">{t.exportBackup}</div>
+                  <div className="text-xs text-neutral-500 font-semibold mt-0.5">{t.exportBackupDesc}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {!settings.isPro && (
+                  <Crown size={20} className="text-[#FDC835] fill-[#FDC835]" />
+                )}
+                <ChevronRight size={20} className="text-neutral-500 stroke-[2.5]" />
+              </div>
+            </button>
+
+            {/* Restore from Backup */}
+            <button
+              onClick={handleRestoreClick}
+              className="flex w-full items-center justify-between rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all text-left"
+            >
+              <div className="flex items-center gap-4">
+                <UploadCloud size={24} className="text-neutral-900 stroke-[2.2] shrink-0" />
+                <div>
+                  <div className="text-sm font-black text-neutral-900">{t.restoreBackup}</div>
+                  <div className="text-xs text-neutral-500 font-semibold mt-0.5">{t.restoreBackupDesc}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {!settings.isPro && (
+                  <Crown size={20} className="text-[#FDC835] fill-[#FDC835]" />
+                )}
+                <ChevronRight size={20} className="text-neutral-500 stroke-[2.5]" />
+              </div>
+            </button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleBackupFileChange}
+              accept=".json"
+              className="hidden"
+            />
+          </div>
+        </div>
+
+        {/* IMPORT FROM OTHER APPS */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {t.importOtherAppsTitle}
+          </div>
+          <div className="space-y-2.5">
+            <button
+              onClick={() => bookmarkInputRef.current?.click()}
+              className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-orange-100">
+                  <FileCode size={18} />
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-black text-neutral-900">{t.importBookmarks}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">{t.importBookmarksDesc}</div>
+                </div>
+              </div>
+              <ChevronRight size={16} className="text-neutral-400" />
+            </button>
+            <input
+              type="file"
+              ref={bookmarkInputRef}
+              onChange={handleBookmarkFileChange}
+              accept=".html,.htm"
+              className="hidden"
+            />
+          </div>
+        </div>
+
+        {/* SUPPORT */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {t.supportTitle}
+          </div>
+          <div className="space-y-2.5">
+            
+
+            <button
+              onClick={onOpenHowTo}
+              className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100">
+                  <HelpCircle size={18} />
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-black text-neutral-900">{t.howTo}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">{t.howToDesc}</div>
+                </div>
+              </div>
+              <ChevronRight size={16} className="text-neutral-400" />
+            </button>
+
+            <button
+              onClick={() => setActiveModal('feedback')}
+              className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-teal-100">
+                  <MessageSquare size={18} />
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-black text-neutral-900">{t.sendFeedback}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">{t.sendFeedbackDesc}</div>
+                </div>
+              </div>
+              <ChevronRight size={16} className="text-neutral-400" />
+            </button>
+
+            <button
+              onClick={() => setActiveModal('privacy')}
+              className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100">
+                  <Shield size={18} />
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-black text-neutral-900">{t.privacyPolicy}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">{t.privacyDesc}</div>
+                </div>
+              </div>
+              <ChevronRight size={16} className="text-neutral-400" />
+            </button>
+
+            <button
+              onClick={() => setActiveModal('terms')}
+              className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100">
+                  <FileText size={18} />
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-black text-neutral-900">{t.termsOfService}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">{t.termsDesc}</div>
+                </div>
+              </div>
+              <ChevronRight size={16} className="text-neutral-400" />
+            </button>
+          </div>
+        </div>
+
+        {/* ACCOUNT */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {t.accountTitle}
+          </div>
+          <button
+            onClick={() => {
+              if (window.confirm(t.confirmDeleteAll)) {
+                onClearAllData();
+              }
+            }}
+            className="flex w-full items-center justify-between rounded-2xl border-2.5 border-rose-500 bg-rose-50 p-3.5 shadow-[3px_3px_0px_#f43f5e] active:translate-x-[1px] active:translate-y-[1px] hover:bg-rose-100"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500 bg-white text-rose-600">
+                <Trash2 size={18} />
+              </div>
+              <div className="text-left">
+                <div className="text-xs font-black text-rose-700">{t.deleteAllData}</div>
+                <div className="text-[10px] text-rose-500 font-semibold">{t.deleteAllDataDesc}</div>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        {/* Mascot & Version */}
+        <div className="pt-4 text-center">
+          <TuckyMascot size={42} className="mx-auto mb-2 opacity-80" />
+          <p className="text-xs font-black text-neutral-800">{t.appName} - {t.appSubtitle}</p>
+          <p className="text-[10px] font-semibold text-neutral-400 mt-0.5">{t.version}</p>
+        </div>
+      </div>
+
+      {/* MODALS */}
+      {/* Feedback modal */}
+      {activeModal === 'feedback' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border-3 border-black bg-white p-5 shadow-[6px_6px_0px_#000000]">
+            <h3 className="text-base font-black text-neutral-900 mb-2">{t.sendFeedback}</h3>
+            <p className="text-xs text-neutral-600 mb-3">
+              {isBR
+                ? 'Ajude-nos a tornar o Tucky ainda melhor! Conte-nos o que você achou:'
+                : 'Help us make Tucky even better! Tell us what you love or what we should add:'}
+            </p>
+            <textarea
+              rows={4}
+              value={feedbackText}
+              onChange={(e) => setFeedbackText(e.target.value)}
+              placeholder={t.feedbackPlaceholder}
+              className="w-full rounded-xl border-2 border-black p-3 text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black mb-3"
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={() => setActiveModal(null)}
+                className="flex-1 rounded-xl border-2 border-black py-2.5 text-xs font-bold text-neutral-700"
+              >
+                {t.cancel}
+              </button>
+              <button
+                onClick={handleSendFeedback}
+                className="flex-1 rounded-xl border-2 border-black bg-[#FDC835] py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000]"
+              >
+                {isBR ? 'Enviar' : 'Send'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Privacy modal */}
+      {activeModal === 'privacy' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+          <div className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-3xl border-3 border-black bg-white p-5 shadow-[6px_6px_0px_#000000]">
+            <h3 className="text-base font-black text-neutral-900 mb-2">{t.privacyPolicy}</h3>
+            <div className="space-y-2 text-xs text-neutral-700 leading-relaxed font-medium">
+              <p>
+                {isBR
+                  ? 'Sua privacidade é prioridade. O Tucky funciona com arquitetura local e segura.'
+                  : 'Your privacy is paramount. Tucky is built with an offline-first, local-priority architecture.'}
+              </p>
+              <p>
+                1. <strong>{isBR ? 'Propriedade dos Dados:' : 'Data Ownership:'}</strong>{' '}
+                {isBR
+                  ? 'Todos os links, coleções, tags e notas salvos pertencem unicamente a você.'
+                  : 'All links, collections, tags, and notes you save belong exclusively to you.'}
+              </p>
+              <p>
+                2. <strong>{isBR ? 'Sem Rastreamento:' : 'No Tracking:'}</strong>{' '}
+                {isBR
+                  ? 'Nunca vendemos seus dados ou exibimos anúncios invasivos.'
+                  : 'We never sell your personal data or sell advertising profiles.'}
+              </p>
+              <p>
+                3. <strong>{isBR ? 'Exportação Total:' : 'Full Export:'}</strong>{' '}
+                {isBR
+                  ? 'Exporte seus dados quando quiser em formato JSON padronizado.'
+                  : 'You can export your data at any time in standard open JSON format.'}
+              </p>
+            </div>
+            <button
+              onClick={() => setActiveModal(null)}
+              className="mt-4 w-full rounded-xl border-2 border-black bg-[#FDC835] py-2.5 text-xs font-bold text-black"
+            >
+              {t.close}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Terms modal */}
+      {activeModal === 'terms' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+          <div className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-3xl border-3 border-black bg-white p-5 shadow-[6px_6px_0px_#000000]">
+            <h3 className="text-base font-black text-neutral-900 mb-2">{t.termsOfService}</h3>
+            <div className="space-y-2 text-xs text-neutral-700 leading-relaxed font-medium">
+              <p>
+                {isBR
+                  ? 'Ao usar o Tucky, você concorda em organizar e salvar favoritos de forma responsável.'
+                  : 'By using Tucky, you agree to organize and bookmark links responsibly.'}
+              </p>
+              <p>
+                {isBR
+                  ? 'As ferramentas de pré-visualização são destinadas ao gerenciamento e referência pessoal.'
+                  : 'Tucky provides link scraping and preview tools solely for personal indexing and reference.'}
+              </p>
+            </div>
+            <button
+              onClick={() => setActiveModal(null)}
+              className="mt-4 w-full rounded-xl border-2 border-black bg-[#FDC835] py-2.5 text-xs font-bold text-black"
+            >
+              {t.close}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* GO PRO Feature Paywall Modal matching Screenshot 2 */}
+      <GoProFeatureModal
+        isOpen={isGoProModalOpen}
+        onClose={() => setIsGoProModalOpen(false)}
+        onShowPlans={() => {
+          setIsGoProModalOpen(false);
+          onOpenPremium();
+        }}
+      />
+
+      {/* PWA Install & Download Modal */}
+      <PWAInstallModal
+        isOpen={isPWAInstallModalOpen}
+        onClose={() => setIsPWAInstallModalOpen(false)}
+        isInstallable={isInstallable}
+        isInstalled={isInstalled}
+        isIOS={isIOS}
+        isInIframe={isInIframe}
+        onInstall={install}
+        isBR={isBR}
+      />
+    </div>
+  );
+};

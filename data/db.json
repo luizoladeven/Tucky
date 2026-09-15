@@ -1,0 +1,146 @@
+{
+  "collections": [
+    {
+      "id": "col-2",
+      "name": "Must watch",
+      "color": "#6BCB77",
+      "icon": "zap",
+      "createdAt": "2026-09-13T07:29:41.666Z",
+      "updatedAt": "2026-09-13T07:29:41.666Z"
+    },
+    {
+      "id": "col-3",
+      "name": "Coffee & Chill Spots",
+      "color": "#00D2A0",
+      "icon": "coffee",
+      "createdAt": "2026-09-13T07:29:41.666Z",
+      "updatedAt": "2026-09-13T07:29:41.666Z"
+    },
+    {
+      "id": "col-4",
+      "name": "Design & Aesthetics",
+      "color": "#FF5E8A",
+      "icon": "palette",
+      "createdAt": "2026-09-13T07:29:41.666Z",
+      "updatedAt": "2026-09-13T07:29:41.666Z"
+    },
+    {
+      "id": "col-1",
+      "name": "Learning & Research",
+      "color": "#FDC835",
+      "icon": "book-open",
+      "createdAt": "2026-09-13T07:29:41.665Z",
+      "updatedAt": "2026-09-13T07:29:41.666Z"
+    }
+  ],
+  "links": [
+    {
+      "id": "link-1",
+      "url": "https://github.com/trending",
+      "title": "GitHub Trending Repositories Today",
+      "description": "Explore what the open-source community is building today with trending repos.",
+      "imageUrl": "https://images.unsplash.com/photo-1618401471353-b98aedd04e11?w=800&auto=format&fit=crop&q=80",
+      "favicon": "https://github.githubassets.com/favicons/favicon.png",
+      "domain": "github.com",
+      "collectionId": "col-1",
+      "tags": [
+        "code",
+        "tech",
+        "tools"
+      ],
+      "isPinned": true,
+      "isNew": true,
+      "isVideo": false,
+      "isSaving": false,
+      "notes": "",
+      "createdAt": "2026-09-13T05:29:41.666Z",
+      "updatedAt": "2026-09-13T05:29:41.666Z"
+    },
+    {
+      "id": "link-2",
+      "url": "https://youtube.com/watch?v=dQw4w9WgXcQ",
+      "title": "Top 10 Productivity Desk Setups 2026",
+      "description": "Minimalist ergonomics, wireless audio gear, and lighting tips for deep work.",
+      "imageUrl": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80",
+      "favicon": "https://www.youtube.com/s/desktop/f3b2354e/img/favicon.ico",
+      "domain": "youtube.com",
+      "collectionId": "col-2",
+      "tags": [
+        "watch",
+        "inspiration"
+      ],
+      "isPinned": true,
+      "isNew": true,
+      "isVideo": false,
+      "isSaving": false,
+      "notes": "",
+      "createdAt": "2026-09-13T02:29:41.666Z",
+      "updatedAt": "2026-09-13T02:29:41.666Z"
+    },
+    {
+      "id": "link-3",
+      "url": "https://sprudge.com/the-best-specialty-roasters",
+      "title": "The Best Specialty Coffee Roasters & Cafes",
+      "description": "A curated directory of exceptional pour-overs, single origins, and slow-bars.",
+      "imageUrl": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=800&auto=format&fit=crop&q=80",
+      "favicon": "https://www.google.com/s2/favicons?domain=sprudge.com&sz=128",
+      "domain": "sprudge.com",
+      "collectionId": "col-3",
+      "tags": [
+        "coffee",
+        "travel",
+        "cafes"
+      ],
+      "isPinned": false,
+      "isNew": true,
+      "isVideo": false,
+      "isSaving": false,
+      "notes": "",
+      "createdAt": "2026-09-12T19:29:41.666Z",
+      "updatedAt": "2026-09-12T19:29:41.666Z"
+    },
+    {
+      "id": "link-4",
+      "url": "https://dribbble.com/tags/neobrutalism",
+      "title": "Neobrutalism & Bold Graphic Trends",
+      "description": "Vibrant colors, playful cartoon outlines, and tactile micro-interactions.",
+      "imageUrl": "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=80",
+      "favicon": "https://cdn.dribbble.com/assets/favicon-b38525134603b9513174ec887944b025.ico",
+      "domain": "dribbble.com",
+      "collectionId": "col-4",
+      "tags": [
+        "design",
+        "ui",
+        "inspiration"
+      ],
+      "isPinned": false,
+      "isNew": true,
+      "isVideo": false,
+      "isSaving": false,
+      "notes": "",
+      "createdAt": "2026-09-12T07:29:41.666Z",
+      "updatedAt": "2026-09-12T07:29:41.666Z"
+    }
+  ],
+  "tags": [
+    "cafes",
+    "code",
+    "coffee",
+    "design",
+    "inspiration",
+    "recipes",
+    "tech",
+    "tools",
+    "travel",
+    "ui",
+    "watch"
+  ],
+  "settings": {
+    "hapticFeedback": true,
+    "reminders": false,
+    "isPro": false,
+    "theme": "cozy",
+    "locale": "pt-BR",
+    "country": "BR"
+  }
+}

@@ -1,0 +1,64 @@
+import React from 'react';
+import { Settings, FolderPlus, Search, Globe } from 'lucide-react';
+
+interface MainHeaderProps {
+  onOpenSettings: () => void;
+  onOpenAddCollection: () => void;
+  onOpenSearch: () => void;
+  onOpenLanding?: () => void;
+}
+
+export const MainHeader: React.FC<MainHeaderProps> = ({
+  onOpenSettings,
+  onOpenAddCollection,
+  onOpenSearch,
+  onOpenLanding,
+}) => {
+  return (
+    <header className="flex items-center justify-between px-5 pt-4 pb-2 select-none">
+      {/* Settings Button & Landing Page Link */}
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onOpenSettings}
+          className="flex h-12 w-12 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-neutral-50 cursor-pointer"
+          aria-label="Settings"
+          title="Settings"
+        >
+          <Settings size={22} strokeWidth={2.2} className="text-neutral-900" />
+        </button>
+
+        {onOpenLanding && (
+          <button
+            onClick={onOpenLanding}
+            className="flex h-12 items-center gap-1.5 rounded-2xl border-2.5 border-black bg-[#FDC835] px-3.5 text-xs font-black uppercase tracking-wider text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-[#ffcf40] cursor-pointer"
+            title="Landing Page / Site Oficial"
+          >
+            <Globe size={16} strokeWidth={2.5} />
+            <span className="hidden sm:inline">Landing Page</span>
+          </button>
+        )}
+      </div>
+
+      {/* Right Action Buttons */}
+      <div className="flex items-center gap-2.5">
+        <button
+          onClick={onOpenAddCollection}
+          className="flex h-12 w-12 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-neutral-50 cursor-pointer"
+          aria-label="New Collection"
+          title="New Collection"
+        >
+          <FolderPlus size={22} strokeWidth={2.2} className="text-neutral-900" />
+        </button>
+
+        <button
+          onClick={onOpenSearch}
+          className="flex h-12 w-12 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-neutral-50 cursor-pointer"
+          aria-label="Search Library"
+          title="Search Library"
+        >
+          <Search size={22} strokeWidth={2.2} className="text-neutral-900" />
+        </button>
+      </div>
+    </header>
+  );
+};

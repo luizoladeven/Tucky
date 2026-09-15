@@ -1,0 +1,752 @@
+import React, { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Collection, LinkItem, LibraryFilter } from '../types';
+import {
+  Search,
+  X,
+  Clock,
+  Folder,
+  Link2,
+  Pin,
+  Tag,
+  Play,
+  Instagram,
+  Youtube,
+  Twitter,
+  Globe,
+  ArrowRight,
+  Check,
+} from 'lucide-react';
+import { CollectionCard } from './CollectionCard';
+import { LinkDetailModal } from './LinkDetailModal';
+import { TuckyMascot } from './TuckyMascot';
+import { api } from '../services/api';
+import { useI18n } from '../context/I18nContext';
+
+interface LibrarySearchViewProps {
+  collections: Collection[];
+  links: LinkItem[];
+  tags: string[];
+  onClose: () => void;
+  onSelectCollection: (col: Collection) => void;
+  onOpenActions: (link: LinkItem) => void;
+  onOpenUrl: (url: string) => void;
+  onHoldCollection?: (col: Collection, rect: DOMRect) => void;
+  onUpdateLink?: (id: string, updates: Partial<LinkItem>) => Promise<void>;
+  onRefreshMetadata?: (link: LinkItem) => Promise<void>;
+  onDeleteLink?: (link: LinkItem) => void;
+  onShareLink?: (link: LinkItem) => void;
+  onMoveLink?: (link: LinkItem) => void;
+}
+
+export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
+  collections,
+  links,
+  tags,
+  onClose,
+  onSelectCollection,
+  onOpenActions,
+  onOpenUrl,
+  onHoldCollection,
+  onUpdateLink,
+  onRefreshMetadata,
+  onDeleteLink,
+  onShareLink,
+  onMoveLink,
+}) => {
+  const { t, country } = useI18n();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState<LibraryFilter>('all');
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [searchResults, setSearchResults] = useState<{links: LinkItem[], collections: Collection[]} | null>(null);
+  const [isSearchingBackend, setIsSearchingBackend] = useState(false);
+  
+  React.useEffect(() => {
+    if (!searchQuery.trim() && activeFilter === 'all' && !selectedTag) {
+      setSearchResults(null);
+      return;
+    }
+    
+    const delayDebounceFn = setTimeout(() => {
+      setIsSearchingBackend(true);
+      api.searchLibrary(searchQuery.trim(), selectedTag || '', activeFilter === 'pinned' ? 'pinned' : '')
+        .then(res => {
+          setSearchResults(res);
+        })
+        .catch(console.error)
+        .finally(() => setIsSearchingBackend(false));
+    }, 300);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery, activeFilter, selectedTag]);
+    const [selectedDetailLink, setSelectedDetailLink] = useState<LinkItem | null>(null);
+
+  const isBR = country === 'BR';
+  const pinnedCount = links.filter((l) => l.isPinned).length;
+
+  // Computed unified list of tags from both tags prop and all links
+  const allAvailableTags = useMemo(() => {
+    const set = new Set<string>();
+    (tags || []).forEach((t) => {
+      const clean = t.trim().toLowerCase().replace(/^#/, '');
+      if (clean) set.add(clean);
+    });
+    (links || []).forEach((l) => {
+      (l.tags || []).forEach((t) => {
+        const clean = t.trim().toLowerCase().replace(/^#/, '');
+        if (clean) set.add(clean);
+      });
+    });
+    return Array.from(set).sort();
+  }, [tags, links]);
+
+  // Count links per tag
+  const getTagCount = (tag: string) => {
+    const cleanTag = tag.trim().toLowerCase().replace(/^#/, '');
+    return links.filter((l) =>
+      (l.tags || []).some((t) => t.trim().toLowerCase().replace(/^#/, '') === cleanTag)
+    ).length;
+  };
+
+  // Helper to find collection name by ID
+  const getCollectionName = (collectionId: string) => {
+    const col = collections.find((c) => c.id === collectionId);
+    return col?.name || (isBR ? 'Sem pasta' : 'Unsorted');
+  };
+
+  // Helper for domain and social icons matching Screenshot
+  const renderDomainIcon = (link: LinkItem) => {
+    const lower = (link.url + ' ' + link.domain).toLowerCase();
+    if (lower.includes('instagram.com') || lower.includes('instagr.am')) {
+      return (
+        <Instagram size={13} className="text-[#E1306C] shrink-0" strokeWidth={2.3} />
+      );
+    }
+    if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+      return (
+        <Youtube size={13} className="text-[#FF0000] shrink-0" strokeWidth={2.3} />
+      );
+    }
+    if (lower.includes('twitter.com') || lower.includes('x.com')) {
+      return (
+        <Twitter size={13} className="text-black shrink-0" strokeWidth={2.3} />
+      );
+    }
+    if (link.favicon) {
+      return (
+        <img
+          src={link.favicon}
+          alt=""
+          className="w-3.5 h-3.5 rounded-xs shrink-0 object-contain"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
+        />
+      );
+    }
+    return <Globe size={13} className="text-neutral-500 shrink-0" strokeWidth={2.3} />;
+  };
+
+  // Helper to format clean domain name
+  const formatDomain = (link: LinkItem) => {
+    const lower = (link.url + ' ' + link.domain).toLowerCase();
+    if (lower.includes('instagram.com')) return 'Instagram';
+    if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'YouTube';
+    if (lower.includes('tiktok.com')) return 'TikTok';
+    if (lower.includes('twitter.com') || lower.includes('x.com')) return 'X / Twitter';
+    if (lower.includes('github.com')) return 'GitHub';
+    if (link.domain) return link.domain.replace(/^www\./, '');
+    return 'Web';
+  };
+
+  // Recently saved links sorted by newest first (matching Screenshot)
+  const recentlySavedLinks = useMemo(() => {
+    return [...links]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 6);
+  }, [links]);
+
+  // Filter collections by query
+  const filteredCollections = useMemo(() => {
+    if (searchResults) return searchResults.collections;
+    if (!searchQuery.trim()) return collections;
+    return collections; // fallback, but handled by effect
+  }, [collections, searchQuery, searchResults]);
+
+  // Filter links by query, tag, and filter
+  const filteredLinks = useMemo(() => {
+    let source = (searchQuery.trim() && searchResults) ? searchResults.links : links;
+
+    return source.filter((l) => {
+      if (selectedTag) {
+        const cleanSelected = selectedTag.trim().toLowerCase().replace(/^#/, '');
+        const hasTag = (l.tags || []).some(
+          (t) => t.trim().toLowerCase().replace(/^#/, '') === cleanSelected
+        );
+        if (!hasTag) return false;
+      } else if (activeFilter === 'tags') {
+        if (!l.tags || l.tags.length === 0) return false;
+      }
+
+      if (activeFilter === 'pinned' && !l.isPinned) return false;
+      return true;
+    });
+  }, [links, searchQuery, selectedTag, activeFilter, searchResults]);
+
+  const isSearching = searchQuery.trim().length > 0;
+  const isDefaultView = !isSearching && activeFilter === 'all' && !selectedTag;
+
+  return (
+    <div className="flex-1 flex flex-col pb-24 select-none min-h-screen bg-[#FAF6EE]">
+      {/* 1. TOP SEARCH BAR WITH CANCEL BUTTON (Matching Screenshot Exactly) */}
+      <div className="sticky top-0 z-30 flex items-center gap-3 border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5 shadow-xs">
+        {/* Search Input Box */}
+        <div className="relative flex-1 flex items-center rounded-2xl border-2.5 border-black bg-white px-3.5 py-2.5 shadow-[2px_2px_0px_#000000]">
+          <Search size={19} strokeWidth={2.5} className="text-black mr-2.5 shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={isBR ? 'Buscar coleções ou links...' : 'Find collections or links...'}
+            className="w-full bg-transparent text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+            autoFocus
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="text-neutral-400 hover:text-black p-1 cursor-pointer transition-colors"
+              aria-label="Clear search"
+            >
+              <X size={17} strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
+
+        {/* Cancel Button */}
+        <button
+          onClick={onClose}
+          className="rounded-xl border-2.5 border-black bg-white px-4 py-2.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all cursor-pointer"
+        >
+          {isBR ? 'Cancelar' : 'Cancel'}
+        </button>
+      </div>
+
+      <div className="px-5 py-4 space-y-6">
+        {/* 2. "YOUR LIBRARY" YELLOW CARD (Matching Screenshot Exactly) */}
+        <div className="rounded-2xl border-2.5 border-black bg-[#FDC835] p-4 text-black shadow-[3.5px_3.5px_0px_#000000]">
+          {/* Card Label */}
+          <div className="text-xs font-black uppercase tracking-wider text-black mb-3">
+            {isBR ? 'SUA BIBLIOTECA' : 'YOUR LIBRARY'}
+          </div>
+
+          {/* 4 Stat Columns Divided by Vertical Lines */}
+          <div className="grid grid-cols-4 divide-x divide-black/35 text-center">
+            {/* 1. Collections */}
+            <button
+              onClick={() => {
+                setActiveFilter(activeFilter === 'collections' ? 'all' : 'collections');
+                setSelectedTag(null);
+              }}
+              className={`flex flex-col items-center justify-center py-1 cursor-pointer active:scale-95 transition-transform ${
+                activeFilter === 'collections' ? 'opacity-100 font-extrabold' : 'opacity-95'
+              }`}
+            >
+              <Folder size={24} strokeWidth={2.3} className="text-black" />
+              <span className="text-2xl font-black text-black leading-tight mt-1">
+                {collections.length}
+              </span>
+              <span className="text-[11px] font-bold text-black/90">
+                {isBR ? 'Coleções' : 'Collections'}
+              </span>
+            </button>
+
+            {/* 2. Links */}
+            <button
+              onClick={() => {
+                setActiveFilter(activeFilter === 'links' ? 'all' : 'links');
+                setSelectedTag(null);
+              }}
+              className={`flex flex-col items-center justify-center py-1 cursor-pointer active:scale-95 transition-transform ${
+                activeFilter === 'links' ? 'opacity-100 font-extrabold' : 'opacity-95'
+              }`}
+            >
+              <Link2 size={24} strokeWidth={2.3} className="text-black" />
+              <span className="text-2xl font-black text-black leading-tight mt-1">
+                {links.length}
+              </span>
+              <span className="text-[11px] font-bold text-black/90">
+                {isBR ? 'Links' : 'Links'}
+              </span>
+            </button>
+
+            {/* 3. Pinned */}
+            <button
+              onClick={() => {
+                setActiveFilter(activeFilter === 'pinned' ? 'all' : 'pinned');
+                setSelectedTag(null);
+              }}
+              className={`flex flex-col items-center justify-center py-1 cursor-pointer active:scale-95 transition-transform ${
+                activeFilter === 'pinned' ? 'opacity-100 font-extrabold' : 'opacity-95'
+              }`}
+            >
+              <Pin size={24} strokeWidth={2.3} className="text-black" />
+              <span className="text-2xl font-black text-black leading-tight mt-1">
+                {pinnedCount}
+              </span>
+              <span className="text-[11px] font-bold text-black/90">
+                {isBR ? 'Fixados' : 'Pinned'}
+              </span>
+            </button>
+
+            {/* 4. Tags */}
+            <button
+              onClick={() => {
+                setActiveFilter(activeFilter === 'tags' ? 'all' : 'tags');
+                if (activeFilter === 'tags') setSelectedTag(null);
+              }}
+              className={`flex flex-col items-center justify-center py-1 cursor-pointer active:scale-95 transition-transform ${
+                activeFilter === 'tags' ? 'opacity-100 font-extrabold' : 'opacity-95'
+              }`}
+            >
+              <Tag size={24} strokeWidth={2.3} className="text-black" />
+              <span className="text-2xl font-black text-black leading-tight mt-1">
+                {allAvailableTags.length}
+              </span>
+              <span className="text-[11px] font-bold text-black/90">
+                {isBR ? 'Tags' : 'Tags'}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Selected Tag Active Filter Banner */}
+        {selectedTag && (
+          <div className="flex items-center justify-between rounded-xl border-2 border-black bg-amber-100 px-3.5 py-2 text-xs font-bold text-black shadow-xs">
+            <span>{isBR ? `Filtrando por #${selectedTag}` : `Filtering by #${selectedTag}`}</span>
+            <button
+              onClick={() => setSelectedTag(null)}
+              className="text-neutral-700 hover:text-black underline font-extrabold cursor-pointer"
+            >
+              {isBR ? 'Limpar tag' : 'Clear tag'}
+            </button>
+          </div>
+        )}
+
+        {/* Tag Cloud when 'tags' filter is active */}
+        {activeFilter === 'tags' && (
+          <div className="rounded-2xl border-2.5 border-black bg-white p-4 shadow-[2.5px_2.5px_0px_#000000]">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-xs font-black uppercase tracking-wider text-neutral-800">
+                {isBR ? 'Navegar por Tags' : 'Browse by Tag'}
+              </div>
+              {selectedTag && (
+                <button
+                  onClick={() => setSelectedTag(null)}
+                  className="text-xs font-black text-neutral-600 hover:text-black underline"
+                >
+                  {isBR ? 'Ver todas' : 'View all'}
+                </button>
+              )}
+            </div>
+            {allAvailableTags.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {allAvailableTags.map((tag) => {
+                  const isSelected = selectedTag?.toLowerCase() === tag.toLowerCase();
+                  const count = getTagCount(tag);
+                  return (
+                    <button
+                      key={tag}
+                      onClick={() => setSelectedTag(isSelected ? null : tag)}
+                      className={`flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-black text-white'
+                          : 'bg-white text-neutral-900 hover:bg-neutral-50'
+                      }`}
+                    >
+                      <span>#{tag}</span>
+                      <span
+                        className={`rounded-full px-1.5 text-[10px] font-bold ${
+                          isSelected ? 'bg-white/30 text-white' : 'bg-neutral-200 text-neutral-800'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs font-medium text-neutral-500 py-2">
+                {isBR ? 'Nenhuma tag criada ainda. Adicione tags aos seus links para organizar!' : 'No tags created yet. Add tags to your links to organize them!'}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* 3. RECENTLY SAVED SECTION (Matching Screenshot 100%) */}
+        {isDefaultView && recentlySavedLinks.length > 0 && (
+          <div>
+            {/* Header with Clock Icon */}
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-neutral-900 mb-3">
+              <Clock size={16} strokeWidth={2.5} className="text-neutral-900" />
+              <span>{isBR ? 'SALVOS RECENTEMENTE' : 'RECENTLY SAVED'}</span>
+            </div>
+
+            {/* 2-Column Grid matching Screenshot */}
+            <div className="grid grid-cols-2 gap-3.5">
+              {recentlySavedLinks.map((link) => {
+                const isVideo =
+                  link.isVideo ||
+                  link.url.includes('/reel/') ||
+                  link.url.includes('tiktok.com') ||
+                  link.url.includes('youtube.com') ||
+                  link.url.includes('youtu.be');
+
+                return (
+                  <div
+                    key={link.id}
+                    onClick={() => setSelectedDetailLink(link)}
+                    className="group relative flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
+                  >
+                    {/* NEW / NOVO Sticker Badge at exact angle matching Screenshot */}
+                    {link.isNew && (
+                      <div className="absolute -top-2.5 -left-2 z-20 rounded-md bg-[#FFC436] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-md -rotate-[13deg] pointer-events-none select-none">
+                        {isBR ? 'NOVO' : 'NEW'}
+                      </div>
+                    )}
+
+                    {/* Top Thumbnail Container (Aspect 4:3) */}
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-[13px] border-b-2.5 border-black bg-neutral-900">
+                      {/* Image */}
+                      {link.imageUrl ? (
+                        <img
+                          src={link.imageUrl}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
+                          🔗
+                        </div>
+                      )}
+
+                      {/* Video Play Button in Center (Matching Screenshot) */}
+                      {isVideo && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-xs text-white shadow-md border border-white/40">
+                            <Play size={18} className="fill-white text-white translate-x-[1.5px]" />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Pinned Badge on Top-Right (Matching Screenshot Card 2) */}
+                      {link.isPinned && (
+                        <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#FDC835] text-black shadow-[1px_1px_0px_#000000]">
+                          <Pin size={11} strokeWidth={2.5} className="fill-black text-black" />
+                        </div>
+                      )}
+
+                      {/* Collection Pill on Bottom-Left of Thumbnail (e.g. Unsorted) */}
+                      <div className="absolute bottom-2 left-2 z-10 rounded-md border border-black bg-white/90 backdrop-blur-xs px-2 py-0.5 text-[9px] font-bold text-black shadow-xs max-w-[80%] truncate">
+                        {getCollectionName(link.collectionId)}
+                      </div>
+                    </div>
+
+                    {/* Bottom Card Content */}
+                    <div className="p-2.5 flex flex-col justify-between min-h-[58px]">
+                      {/* Title */}
+                      <h4 className="text-xs font-black text-neutral-900 group-hover:text-black line-clamp-2 leading-tight">
+                        {link.title}
+                      </h4>
+
+                      {/* Domain and Favicon Row (Matching Screenshot: Instagram icon + Instagram) */}
+                      <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600">
+                        {renderDomainIcon(link)}
+                        <span className="truncate">{formatDomain(link)}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* 4. PROMPT WHEN SEARCH QUERY IS EMPTY (Matching Screenshot Exactly) */}
+        {isDefaultView && (
+          <div className="flex flex-col items-center justify-center text-center py-12 px-4">
+            <Search size={54} strokeWidth={2.4} className="text-neutral-900 stroke-[2.4]" />
+            <p className="mt-3 text-sm font-bold text-neutral-500">
+              {isBR ? 'Digite algo para pesquisar...' : 'Type something to search...'}
+            </p>
+          </div>
+        )}
+
+        {/* 5. ACTIVE SEARCH RESULTS OR FILTERED VIEW */}
+        {(!isDefaultView || isSearching) && (
+          <div className="space-y-6">
+            {/* Filter Pills (All / Links / Collections / Pinned) */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              <button
+                onClick={() => setActiveFilter('all')}
+                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                  activeFilter === 'all'
+                    ? 'bg-black text-white shadow-none'
+                    : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
+                }`}
+              >
+                {isBR ? 'Tudo' : 'All'}
+              </button>
+
+              <button
+                onClick={() => setActiveFilter('links')}
+                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                  activeFilter === 'links'
+                    ? 'bg-black text-white shadow-none'
+                    : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
+                }`}
+              >
+                {isBR ? `Links (${filteredLinks.length})` : `Links (${filteredLinks.length})`}
+              </button>
+
+              <button
+                onClick={() => setActiveFilter('collections')}
+                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                  activeFilter === 'collections'
+                    ? 'bg-black text-white shadow-none'
+                    : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
+                }`}
+              >
+                {isBR
+                  ? `Coleções (${filteredCollections.length})`
+                  : `Collections (${filteredCollections.length})`}
+              </button>
+
+              <button
+                onClick={() => setActiveFilter('pinned')}
+                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                  activeFilter === 'pinned'
+                    ? 'bg-black text-white shadow-none'
+                    : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
+                }`}
+              >
+                {isBR ? 'Fixados' : 'Pinned'}
+              </button>
+
+              <button
+                onClick={() => {
+                  setActiveFilter(activeFilter === 'tags' ? 'all' : 'tags');
+                  if (activeFilter === 'tags') setSelectedTag(null);
+                }}
+                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                  activeFilter === 'tags'
+                    ? 'bg-black text-white shadow-none'
+                    : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
+                }`}
+              >
+                {isBR ? `Tags (${allAvailableTags.length})` : `Tags (${allAvailableTags.length})`}
+              </button>
+            </div>
+
+            {/* Matching Collections Section */}
+            {(activeFilter === 'all' || activeFilter === 'collections') && !selectedTag && filteredCollections.length > 0 && (
+              <div>
+                <div className="text-xs font-black uppercase tracking-wider text-neutral-900 mb-3">
+                  {isBR
+                    ? `Coleções (${filteredCollections.length})`
+                    : `Collections (${filteredCollections.length})`}
+                </div>
+                <div className="grid grid-cols-2 gap-3.5">
+                  {filteredCollections.map((col) => (
+                    <CollectionCard
+                      key={col.id}
+                      collection={col}
+                      linkCount={links.filter((l) => l.collectionId === col.id).length}
+                      onClick={() => onSelectCollection(col)}
+                      onHold={onHoldCollection}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Matching Links Section */}
+            {(activeFilter === 'all' || activeFilter === 'links' || activeFilter === 'pinned' || activeFilter === 'tags' || selectedTag) && (
+              <div>
+                <div className="text-xs font-black uppercase tracking-wider text-neutral-900 mb-3">
+                  {selectedTag
+                    ? (isBR ? `Links com #${selectedTag} (${filteredLinks.length})` : `Links tagged #${selectedTag} (${filteredLinks.length})`)
+                    : activeFilter === 'tags'
+                    ? (isBR ? `Todos os links com tags (${filteredLinks.length})` : `All tagged links (${filteredLinks.length})`)
+                    : (isBR ? `Links (${filteredLinks.length})` : `Links (${filteredLinks.length})`)}
+                </div>
+
+                {filteredLinks.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-3.5">
+                    {filteredLinks.map((link) => {
+                      const isVideo =
+                        link.isVideo ||
+                        link.url.includes('/reel/') ||
+                        link.url.includes('tiktok.com') ||
+                        link.url.includes('youtube.com') ||
+                        link.url.includes('youtu.be');
+
+                      return (
+                        <div
+                          key={link.id}
+                          onClick={() => setSelectedDetailLink(link)}
+                          className="group relative flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
+                        >
+                          {/* NEW / NOVO Sticker Badge at exact angle matching Screenshot */}
+                          {link.isNew && (
+                            <div className="absolute -top-2.5 -left-2 z-20 rounded-md bg-[#FFC436] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-md -rotate-[13deg] pointer-events-none select-none">
+                              {isBR ? 'NOVO' : 'NEW'}
+                            </div>
+                          )}
+
+                          {/* Thumbnail */}
+                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-[13px] border-b-2.5 border-black bg-neutral-900">
+                            {link.imageUrl ? (
+                              <img
+                                src={link.imageUrl}
+                                alt=""
+                                referrerPolicy="no-referrer"
+                                className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
+                                🔗
+                              </div>
+                            )}
+
+                            {isVideo && (
+                              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-xs text-white shadow-md border border-white/40">
+                                  <Play size={18} className="fill-white text-white translate-x-[1.5px]" />
+                                </div>
+                              </div>
+                            )}
+
+                            {link.isPinned && (
+                              <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#FDC835] text-black shadow-[1px_1px_0px_#000000]">
+                                <Pin size={11} strokeWidth={2.5} className="fill-black text-black" />
+                              </div>
+                            )}
+
+                            <div className="absolute bottom-2 left-2 z-10 rounded-md border border-black bg-white/90 backdrop-blur-xs px-2 py-0.5 text-[9px] font-bold text-black shadow-xs max-w-[80%] truncate">
+                              {getCollectionName(link.collectionId)}
+                            </div>
+                          </div>
+
+                          {/* Body */}
+                          <div className="p-2.5 flex flex-col justify-between min-h-[58px]">
+                            <h4 className="text-xs font-black text-neutral-900 group-hover:text-black line-clamp-2 leading-tight">
+                              {link.title}
+                            </h4>
+
+                            {link.tags && link.tags.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {link.tags.slice(0, 2).map((t) => {
+                                  const clean = t.trim().toLowerCase().replace(/^#/, '');
+                                  return (
+                                    <button
+                                      key={t}
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedTag(clean);
+                                        setActiveFilter('tags');
+                                      }}
+                                      className="rounded-md border border-black/20 bg-amber-50 px-1.5 py-0.2 text-[9px] font-bold text-neutral-800 hover:bg-[#FDC835] transition-colors cursor-pointer"
+                                    >
+                                      #{clean}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600">
+                              {renderDomainIcon(link)}
+                              <span className="truncate">{formatDomain(link)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border-2.5 border-dashed border-neutral-300 p-8 text-center bg-white">
+                    <TuckyMascot size={52} className="mx-auto mb-3" withShadow />
+                    <h4 className="text-sm font-black text-neutral-900">
+                      {isBR ? 'Nenhum resultado encontrado' : 'No results found'}
+                    </h4>
+                    <p className="mt-1 text-xs text-neutral-500 max-w-xs mx-auto">
+                      {selectedTag
+                        ? (isBR ? `Nenhum link encontrado com a tag #${selectedTag}.` : `No links found tagged #${selectedTag}.`)
+                        : searchQuery.trim()
+                        ? (isBR ? `Não encontramos resultados para "${searchQuery}". Tente outro termo.` : `No items matched "${searchQuery}". Try searching with different keywords.`)
+                        : (isBR ? 'Nenhum item encontrado nesta categoria.' : 'No items found in this section.')}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Link Detail Modal for full preview and actions */}
+      <LinkDetailModal
+        link={selectedDetailLink}
+        isOpen={selectedDetailLink !== null}
+        collectionName={selectedDetailLink ? getCollectionName(selectedDetailLink.collectionId) : ''}
+        onClose={() => setSelectedDetailLink(null)}
+        onDelete={(l) => {
+          if (onDeleteLink) {
+            onDeleteLink(l);
+          } else {
+            onOpenActions(l);
+          }
+          setSelectedDetailLink(null);
+        }}
+        onShare={(l) => {
+          if (onShareLink) {
+            onShareLink(l);
+          } else {
+            onOpenActions(l);
+          }
+        }}
+        onMove={(l) => {
+          setSelectedDetailLink(null);
+          if (onMoveLink) {
+            onMoveLink(l);
+          } else {
+            onOpenActions(l);
+          }
+        }}
+        onRefreshMetadata={async (l) => {
+          if (onRefreshMetadata) {
+            await onRefreshMetadata(l);
+          }
+        }}
+        onUpdateLink={async (id, updates) => {
+          if (onUpdateLink) {
+            await onUpdateLink(id, updates);
+          }
+          if (selectedDetailLink && selectedDetailLink.id === id) {
+            setSelectedDetailLink((prev) => (prev ? { ...prev, ...updates } : null));
+          }
+        }}
+        onOpenExternal={onOpenUrl}
+      />
+    </div>
+  );
+};

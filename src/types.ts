@@ -1,0 +1,68 @@
+export interface Collection {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+  parentId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LinkItem {
+  id: string;
+  url: string;
+  title: string;
+  description: string;
+  imageUrl?: string;
+  favicon?: string;
+  domain: string;
+  collectionId: string;
+  tags: string[];
+  isPinned: boolean;
+  isNew?: boolean;
+  isVideo?: boolean;
+  isSaving?: boolean;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AppLocale = 'pt-BR' | 'en-US';
+
+export interface UserProfile {
+  id: string;
+  country: 'BR' | 'US';
+  locale: AppLocale;
+  currency: 'BRL' | 'USD';
+}
+
+export interface UserSettings {
+  hapticFeedback: boolean;
+  reminders: boolean;
+  isPro: boolean;
+  theme: 'light' | 'cozy';
+  locale?: AppLocale;
+  userId?: string;
+  country?: 'BR' | 'US';
+}
+
+export interface AppState {
+  collections: Collection[];
+  links: LinkItem[];
+  tags: string[];
+  settings: UserSettings;
+}
+
+export interface UrlMetadata {
+  url: string;
+  title: string;
+  description: string;
+  imageUrl?: string;
+  favicon?: string;
+  domain: string;
+  isVideo?: boolean;
+}
+
+export type ActiveScreen = 'main' | 'collection' | 'search' | 'settings' | 'onboarding';
+
+export type LibraryFilter = 'all' | 'collections' | 'links' | 'pinned' | 'tags';
