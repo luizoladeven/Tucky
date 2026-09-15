@@ -14,21 +14,42 @@ function getHeaders() {
   return headers;
 }
 
+async function parseJsonResponse<T>(res: Response, fallbackError = 'Request failed'): Promise<T> {
+  const contentType = res.headers.get('content-type') || '';
+  let data: any = null;
+  if (contentType.includes('application/json')) {
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+  }
+
+  if (!res.ok) {
+    const errorMsg = data?.error || data?.message || `${fallbackError} (status ${res.status})`;
+    throw new Error(errorMsg);
+  }
+
+  if (data === null) {
+    return {} as T;
+  }
+
+  return data as T;
+}
+
 export const api = {
   async getState(): Promise<AppState> {
     const res = await fetch(`${API_BASE}/state`, { headers: getHeaders() });
-    if (!res.ok) {
-      if (res.status === 401) throw new Error('Unauthorized');
-      throw new Error('Failed to fetch state');
+    if (!res.ok && res.status === 401) {
+      throw new Error('Unauthorized');
     }
-    return res.json();
+    return parseJsonResponse<AppState>(res, 'Failed to fetch state');
   },
 
   async fetchMetadata(url: string): Promise<UrlMetadata> {
     try {
       const res = await fetch(`${API_BASE}/metadata?url=${encodeURIComponent(url)}`, { headers: getHeaders() });
-      if (!res.ok) throw new Error('Failed to scrape metadata');
-      return await res.json();
+      return await parseJsonResponse<UrlMetadata>(res, 'Failed to scrape metadata');
     } catch (err) {
       let domain = 'link';
       try {
@@ -50,8 +71,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    if (!res.ok) throw new Error('Failed to create collection');
-    return res.json();
+    return parseJsonResponse<Collection>(res, 'Failed to create collection');
   },
 
   async updateCollection(id: string, data: Partial<Collection>): Promise<Collection> {
@@ -60,8 +80,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    if (!res.ok) throw new Error('Failed to update collection');
-    return res.json();
+    return parseJsonResponse<Collection>(res, 'Failed to update collection');
   },
 
   async deleteCollection(id: string): Promise<boolean> {
@@ -78,8 +97,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    if (!res.ok) throw new Error('Failed to create link');
-    return res.json();
+    return parseJsonResponse<LinkItem>(res, 'Failed to create link');
   },
 
   async updateLink(id: string, data: Partial<LinkItem>): Promise<LinkItem> {
@@ -88,8 +106,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    if (!res.ok) throw new Error('Failed to update link');
-    return res.json();
+    return parseJsonResponse<LinkItem>(res, 'Failed to update link');
   },
 
   async deleteLink(id: string): Promise<boolean> {
@@ -106,7 +123,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ ids }),
     });
-    const data = await res.json();
+    const data = await parseJsonResponse<{ deletedCount?: number }>(res, 'Failed to bulk delete links');
     return data.deletedCount || 0;
   },
 
@@ -116,13 +133,15 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ ids, targetCollectionId }),
     });
-    const data = await res.json();
+    const data = await parseJsonResponse<{ movedCount?: number }>(res, 'Failed to bulk move links');
     return data.movedCount || 0;
   },
 
   async resetAll(): Promise<void> {
     const res = await fetch(`${API_BASE}/reset`, { method: 'POST', headers: getHeaders() });
-    if (!res.ok) throw new Error('Failed to reset');
+    if (!res.ok) {
+      await parseJsonResponse(res, 'Failed to reset');
+    }
   },
   
   async importData(data: Partial<AppState>): Promise<AppState> {
@@ -131,10 +150,9 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    if (!res.ok) throw new Error('Failed to import');
-    return (await res.json()).state;
+    const json = await parseJsonResponse<{ state: AppState }>(res, 'Failed to import');
+    return json.state;
   },
-  
   
   async searchLibrary(query: string, tag?: string, filter?: string): Promise<{links: LinkItem[], collections: Collection[]}> {
     const params = new URLSearchParams();
@@ -143,8 +161,7 @@ export const api = {
     if (filter) params.append('filter', filter);
     
     const res = await fetch(`${API_BASE}/search?${params.toString()}`, { headers: getHeaders() });
-    if (!res.ok) throw new Error('Failed to search');
-    return res.json();
+    return parseJsonResponse<{links: LinkItem[], collections: Collection[]}>(res, 'Failed to search');
   },
 
   async updateSettings(settings: Partial<UserSettings>): Promise<UserSettings> {
@@ -153,7 +170,6 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(settings),
     });
-    if (!res.ok) throw new Error('Failed to update settings');
-    return res.json();
+    return parseJsonResponse<UserSettings>(res, 'Failed to update settings');
   },
 };

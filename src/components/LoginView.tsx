@@ -83,10 +83,30 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
         body: JSON.stringify(body),
       });
 
-      const data = await res.json();
+      // Safely inspect response before parsing JSON
+      const contentType = res.headers.get('content-type') || '';
+      let data: any = null;
+      if (contentType.includes('application/json')) {
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+      }
 
       if (!res.ok) {
-        throw new Error(data.error || 'Authentication failed');
+        const errorMsg =
+          data?.error ||
+          (res.status === 401
+            ? isBR ? 'E-mail ou senha incorretos.' : 'Incorrect email or password.'
+            : res.status === 404
+            ? isBR ? 'Serviço de autenticação não encontrado (404).' : 'Auth service not found (404).'
+            : isBR ? 'Falha na autenticação. Verifique os dados e tente novamente.' : 'Authentication failed. Please check details and try again.');
+        throw new Error(errorMsg);
+      }
+
+      if (!data || !data.id) {
+        throw new Error(isBR ? 'Resposta inválida do servidor.' : 'Invalid server response.');
       }
 
       try {

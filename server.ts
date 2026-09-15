@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
-import { createServer as createViteServer } from 'vite';
 import { db } from './server/db.js';
 import { fetchUrlMetadata } from './server/metadata.js';
 
@@ -10,7 +9,22 @@ const PORT = 3000;
 
 app.use(express.json({ limit: '10mb' }));
 
+// CORS & Preflight handling for Vercel and cross-origin clients
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, x-user-id');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 // Health check
+app.get('/api', (req, res) => {
+  res.json({ status: 'ok', name: 'Tucky API', version: '2.0.0' });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', name: 'Tucky API', version: '2.0.0' });
 });
@@ -266,9 +280,9 @@ app.post('/api/reset', requireUser, async (req: any, res) => {
   } catch(e: any) { res.status(500).json({ error: e.message }); }
 });
 
-async function startServer()
- {
+async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -287,4 +301,11 @@ async function startServer()
   });
 }
 
-startServer();
+// Only start the HTTP listener when NOT running in Vercel Serverless environment
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
+export { app };
+
