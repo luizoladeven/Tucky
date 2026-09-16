@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tucky-pwa-v2';
+const CACHE_NAME = 'tucky-pwa-v3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
