@@ -70,8 +70,13 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000]">
-            <Download size={24} className="text-black" strokeWidth={2.5} />
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000] overflow-hidden p-1 shrink-0">
+            <img
+              src="/pwa-192x192.png"
+              alt="Tucky App Logo"
+              className="w-full h-full object-contain"
+              referrerPolicy="no-referrer"
+            />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -318,7 +323,12 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
         {/* Footer info & Close */}
         <div className="mt-5 pt-3 border-t border-neutral-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <TuckyMascot size={24} />
+            <img
+              src="/pwa-192x192.png"
+              alt="Tucky"
+              className="w-6 h-6 object-contain shrink-0"
+              referrerPolicy="no-referrer"
+            />
             <span className="text-[10px] font-bold text-neutral-500">
               {isBR ? 'Pronto para uso instantâneo' : 'Ready for instant use'}
             </span>
