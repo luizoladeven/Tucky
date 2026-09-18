@@ -1365,6 +1365,210 @@ export class AdminService {
 
     return { success: true, removedDomain: record.domain };
   }
+
+  /**
+   * Get paginated feedbacks with search and status filters for admin.
+   */
+  async getFeedbacks(options: { q?: string; status?: string; limit?: number; offset?: number }) {
+    const pool = db.getPool();
+    const limit = options.limit || 20;
+    const offset = options.offset || 0;
+    let query = `
+      SELECT f.*, u.name AS user_name, u.email AS user_email,
+             (SELECT m.message FROM feedback_messages m WHERE m.feedback_id = f.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+             (CASE WHEN f.admin_last_read_at IS NULL OR f.admin_last_read_at < f.last_message_at THEN true ELSE false END) AS has_unread
+      FROM feedbacks f
+      JOIN users u ON f.user_id = u.id
+      WHERE 1=1
+    `;
+    let countQuery = `
+      SELECT COUNT(f.id)::int AS total
+      FROM feedbacks f
+      JOIN users u ON f.user_id = u.id
+      WHERE 1=1
+    `;
+    const params: any[] = [];
+    let idx = 1;
+
+    if (options.status) {
+      const cond = ` AND f.status = $${idx++}`;
+      query += cond;
+      countQuery += cond;
+      params.push(options.status);
+    }
+
+    if (options.q) {
+      const q = `%${options.q.toLowerCase()}%`;
+      const cond = ` AND (LOWER(u.name) LIKE $${idx} OR LOWER(u.email) LIKE $${idx} OR EXISTS (SELECT 1 FROM feedback_messages m WHERE m.feedback_id = f.id AND LOWER(m.message) LIKE $${idx}))`;
+      query += cond;
+      countQuery += cond;
+      params.push(q);
+      idx++;
+    }
+
+    // Count query
+    const countRes = await pool.query(countQuery, params);
+    const total = countRes.rows[0]?.total || 0;
+
+    // Unread count
+    const unreadRes = await pool.query(`SELECT COUNT(*)::int AS unread FROM feedbacks WHERE admin_last_read_at IS NULL OR admin_last_read_at < last_message_at`);
+    const unreadTotal = unreadRes.rows[0]?.unread || 0;
+
+    query += ` ORDER BY f.last_message_at DESC LIMIT $${idx++} OFFSET $${idx++}`;
+    params.push(limit, offset);
+
+    const res = await pool.query(query, params);
+
+    return {
+      feedbacks: res.rows.map(r => ({
+        id: r.id,
+        userId: r.user_id,
+        userName: r.user_name,
+        userEmail: r.user_email,
+        status: r.status,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+        lastMessageAt: r.last_message_at,
+        adminLastReadAt: r.admin_last_read_at,
+        userLastReadAt: r.user_last_read_at,
+        lastMessage: r.last_message,
+        hasUnread: r.has_unread,
+      })),
+      total,
+      unreadTotal,
+      limit,
+      offset,
+    };
+  }
+
+  /**
+   * Get feedback details for admin, marks as read, and logs audit.
+   */
+  async getFeedbackDetails(params: { feedbackId: string; adminId: string; ipAddress?: string; userAgent?: string }) {
+    const pool = db.getPool();
+    const fbRes = await pool.query(
+      `SELECT f.*, u.name AS user_name, u.email AS user_email
+       FROM feedbacks f
+       JOIN users u ON f.user_id = u.id
+       WHERE f.id = $1`,
+      [params.feedbackId]
+    );
+
+    if (fbRes.rows.length === 0) {
+      return null;
+    }
+
+    const fb = fbRes.rows[0];
+
+    // Mark admin read
+    await pool.query('UPDATE feedbacks SET admin_last_read_at = NOW(), updated_at = NOW() WHERE id = $1', [params.feedbackId]);
+
+    const msgRes = await pool.query(
+      'SELECT * FROM feedback_messages WHERE feedback_id = $1 ORDER BY created_at ASC',
+      [params.feedbackId]
+    );
+
+    // Audit log
+    const logId = `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    await pool.query(
+      `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, ip_address, user_agent, created_at)
+       VALUES ($1, $2, 'VIEW_FEEDBACK', 'feedback', $3, $4, $5, $6, NOW())`,
+      [
+        logId,
+        params.adminId,
+        params.feedbackId,
+        JSON.stringify({ user_email: fb.user_email }),
+        params.ipAddress || null,
+        params.userAgent || null,
+      ]
+    );
+
+    return {
+      feedback: {
+        id: fb.id,
+        userId: fb.user_id,
+        userName: fb.user_name,
+        userEmail: fb.user_email,
+        status: fb.status,
+        createdAt: fb.created_at,
+        updatedAt: fb.updated_at,
+        lastMessageAt: fb.last_message_at,
+        adminLastReadAt: fb.admin_last_read_at,
+        userLastReadAt: fb.user_last_read_at,
+      },
+      messages: msgRes.rows.map(m => ({
+        id: m.id,
+        feedbackId: m.feedback_id,
+        senderType: m.sender_type,
+        senderId: m.sender_id,
+        message: m.message,
+        createdAt: m.created_at,
+      })),
+    };
+  }
+
+  /**
+   * Admin replies to a feedback in a transaction, updates feedback, creates notification, and logs audit.
+   */
+  async replyFeedback(params: { feedbackId: string; adminId: string; message: string; ipAddress?: string; userAgent?: string }) {
+    const pool = db.getPool();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const fbCheck = await client.query('SELECT * FROM feedbacks WHERE id = $1', [params.feedbackId]);
+      if (fbCheck.rows.length === 0) {
+        throw new Error('Feedback não encontrado.');
+      }
+      const fb = fbCheck.rows[0];
+
+      const messageId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const notifId = `notif_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const logId = `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+
+      // 1. Insert admin message
+      await client.query(
+        `INSERT INTO feedback_messages (id, feedback_id, sender_type, sender_id, message, created_at)
+         VALUES ($1, $2, 'admin', $3, $4, NOW())`,
+        [messageId, params.feedbackId, params.adminId, params.message]
+      );
+
+      // 2. Update feedback
+      await client.query(
+        `UPDATE feedbacks SET last_message_at = NOW(), status = 'in_progress', updated_at = NOW() WHERE id = $1`,
+        [params.feedbackId]
+      );
+
+      // 3. Create notification for user
+      await client.query(
+        `INSERT INTO notifications (id, user_id, type, feedback_id, title, message, created_at)
+         VALUES ($1, $2, 'feedback_reply', $3, 'O Tucky respondeu seu feedback', 'Toque para ver a resposta', NOW())`,
+        [notifId, fb.user_id, params.feedbackId]
+      );
+
+      // 4. Audit log
+      await client.query(
+        `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, ip_address, user_agent, created_at)
+         VALUES ($1, $2, 'REPLY_FEEDBACK', 'feedback', $3, $4, $5, $6, NOW())`,
+        [
+          logId,
+          params.adminId,
+          params.feedbackId,
+          JSON.stringify({ recipient_user_id: fb.user_id }),
+          params.ipAddress || null,
+          params.userAgent || null,
+        ]
+      );
+
+      await client.query('COMMIT');
+      return this.getFeedbackDetails({ feedbackId: params.feedbackId, adminId: params.adminId, ipAddress: params.ipAddress, userAgent: params.userAgent });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
 }
 
 export const adminService = new AdminService();

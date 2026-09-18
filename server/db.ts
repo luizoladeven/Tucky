@@ -310,6 +310,48 @@ export class StorageService {
               );
 
               CREATE INDEX IF NOT EXISTS idx_domain_blacklist_domain ON domain_blacklist(domain);
+
+              CREATE TABLE IF NOT EXISTS feedbacks (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_message_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                admin_last_read_at TIMESTAMPTZ,
+                user_last_read_at TIMESTAMPTZ
+              );
+
+              CREATE INDEX IF NOT EXISTS idx_feedbacks_user_id ON feedbacks(user_id);
+              CREATE INDEX IF NOT EXISTS idx_feedbacks_status ON feedbacks(status);
+              CREATE INDEX IF NOT EXISTS idx_feedbacks_created_at ON feedbacks(created_at DESC);
+              CREATE INDEX IF NOT EXISTS idx_feedbacks_last_message_at ON feedbacks(last_message_at DESC);
+
+              CREATE TABLE IF NOT EXISTS feedback_messages (
+                id TEXT PRIMARY KEY,
+                feedback_id TEXT NOT NULL REFERENCES feedbacks(id) ON DELETE CASCADE,
+                sender_type TEXT NOT NULL,
+                sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                message TEXT NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+
+              CREATE INDEX IF NOT EXISTS idx_feedback_messages_feedback_id ON feedback_messages(feedback_id);
+
+              CREATE TABLE IF NOT EXISTS notifications (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                type TEXT NOT NULL,
+                feedback_id TEXT REFERENCES feedbacks(id) ON DELETE SET NULL,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                read_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+
+              CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
+              CREATE INDEX IF NOT EXISTS idx_notifications_read_at ON notifications(read_at);
+              CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(created_at DESC);
             `);
             console.log(`[Neon] Database schema initialized safely (Pooled: ${this.isPooled}).`);
           } finally {
@@ -1139,6 +1181,147 @@ export class StorageService {
       userId: r.user_id,
       country: r.country || 'BR',
     };
+  }
+
+  async createFeedback(userId: string, messageText: string) {
+    const client = await this.connect();
+    try {
+      await client.query('BEGIN');
+      const feedbackId = `fb_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const messageId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+
+      await client.query(
+        `INSERT INTO feedbacks (id, user_id, status, created_at, updated_at, last_message_at)
+         VALUES ($1, $2, 'open', NOW(), NOW(), NOW())`,
+        [feedbackId, userId]
+      );
+
+      await client.query(
+        `INSERT INTO feedback_messages (id, feedback_id, sender_type, sender_id, message, created_at)
+         VALUES ($1, $2, 'user', $3, $4, NOW())`,
+        [messageId, feedbackId, userId, messageText]
+      );
+
+      await client.query('COMMIT');
+      return this.getUserFeedbackDetails(userId, feedbackId);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async getUserFeedbacks(userId: string, limit = 20, offset = 0) {
+    const res = await this.query(
+      `SELECT f.*, 
+              (SELECT m.message FROM feedback_messages m WHERE m.feedback_id = f.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+              (CASE WHEN f.user_last_read_at IS NULL OR f.user_last_read_at < f.last_message_at THEN true ELSE false END) AS has_unread_reply
+       FROM feedbacks f
+       WHERE f.user_id = $1
+       ORDER BY f.last_message_at DESC
+       LIMIT $2 OFFSET $3`,
+      [userId, limit, offset]
+    );
+    return res.rows.map(r => ({
+      id: r.id,
+      userId: r.user_id,
+      status: r.status,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      lastMessageAt: r.last_message_at,
+      adminLastReadAt: r.admin_last_read_at,
+      userLastReadAt: r.user_last_read_at,
+      lastMessage: r.last_message,
+      hasUnreadReply: r.has_unread_reply,
+    }));
+  }
+
+  async getUserFeedbackDetails(userId: string, feedbackId: string) {
+    const fbRes = await this.query('SELECT * FROM feedbacks WHERE id = $1 AND user_id = $2', [feedbackId, userId]);
+    if (fbRes.rows.length === 0) return null;
+    const fb = fbRes.rows[0];
+
+    await this.query('UPDATE feedbacks SET user_last_read_at = NOW(), updated_at = NOW() WHERE id = $1', [feedbackId]);
+
+    const msgRes = await this.query(
+      'SELECT * FROM feedback_messages WHERE feedback_id = $1 ORDER BY created_at ASC',
+      [feedbackId]
+    );
+
+    return {
+      id: fb.id,
+      userId: fb.user_id,
+      status: fb.status,
+      createdAt: fb.created_at,
+      updatedAt: fb.updated_at,
+      lastMessageAt: fb.last_message_at,
+      adminLastReadAt: fb.admin_last_read_at,
+      userLastReadAt: fb.user_last_read_at,
+      messages: msgRes.rows.map(m => ({
+        id: m.id,
+        feedbackId: m.feedback_id,
+        senderType: m.sender_type,
+        senderId: m.sender_id,
+        message: m.message,
+        createdAt: m.created_at,
+      })),
+    };
+  }
+
+  async addUserMessage(userId: string, feedbackId: string, messageText: string) {
+    const fbRes = await this.query('SELECT * FROM feedbacks WHERE id = $1 AND user_id = $2', [feedbackId, userId]);
+    if (fbRes.rows.length === 0) throw new Error('Feedback não encontrado.');
+
+    const client = await this.connect();
+    try {
+      await client.query('BEGIN');
+      const messageId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+
+      await client.query(
+        `INSERT INTO feedback_messages (id, feedback_id, sender_type, sender_id, message, created_at)
+         VALUES ($1, $2, 'user', $3, $4, NOW())`,
+        [messageId, feedbackId, userId, messageText]
+      );
+
+      await client.query(
+        `UPDATE feedbacks SET last_message_at = NOW(), status = 'open', updated_at = NOW() WHERE id = $1`,
+        [feedbackId]
+      );
+
+      await client.query('COMMIT');
+      return this.getUserFeedbackDetails(userId, feedbackId);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async getUserNotifications(userId: string, limit = 20) {
+    const res = await this.query(
+      `SELECT * FROM notifications WHERE user_id = $1 ORDER BY read_at IS NULL DESC, created_at DESC LIMIT $2`,
+      [userId, limit]
+    );
+    return res.rows.map(n => ({
+      id: n.id,
+      userId: n.user_id,
+      type: n.type,
+      feedbackId: n.feedback_id,
+      title: n.title,
+      message: n.message,
+      readAt: n.read_at,
+      createdAt: n.created_at,
+    }));
+  }
+
+  async markNotificationRead(userId: string, notificationId: string) {
+    const res = await this.query(
+      `UPDATE notifications SET read_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING *`,
+      [notificationId, userId]
+    );
+    return res.rows.length > 0;
   }
 }
 

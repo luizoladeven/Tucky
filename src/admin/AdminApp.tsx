@@ -11,6 +11,7 @@ import { UsersView } from './views/UsersView';
 import { ContentView } from './views/ContentView';
 import { AuditView } from './views/AuditView';
 import { SystemView } from './views/SystemView';
+import { FeedbacksView } from './views/FeedbacksView';
 
 interface AdminAppProps {
   onExitAdmin: () => void;
@@ -36,11 +37,32 @@ export default function AdminApp({
     if (path.startsWith('/admin/content')) return 'content';
     if (path.startsWith('/admin/audit')) return 'audit';
     if (path.startsWith('/admin/system')) return 'system';
+    if (path.startsWith('/admin/feedbacks')) return 'feedbacks';
     return 'overview';
   });
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Unread feedback count state and polling for Admin Panel Indicator
+  const [unreadFeedbacksCount, setUnreadFeedbacksCount] = useState<number>(0);
+
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const res = await adminApi.getFeedbacks({ limit: 1 });
+      setUnreadFeedbacksCount(res.unreadTotal || 0);
+    } catch (err) {
+      console.error('Failed to fetch admin unread feedbacks count:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authStatus === 'authorized') {
+      fetchUnreadCount();
+      const interval = setInterval(fetchUnreadCount, 15000);
+      return () => clearInterval(interval);
+    }
+  }, [authStatus, fetchUnreadCount, refreshKey]);
 
   // Verify administrative rights directly against the authoritative API endpoint
   const verifyAccess = useCallback(async () => {
@@ -91,6 +113,7 @@ export default function AdminApp({
       else if (path.startsWith('/admin/content')) setCurrentTab('content');
       else if (path.startsWith('/admin/audit')) setCurrentTab('audit');
       else if (path.startsWith('/admin/system')) setCurrentTab('system');
+      else if (path.startsWith('/admin/feedbacks')) setCurrentTab('feedbacks');
       else if (path.startsWith('/admin')) setCurrentTab('overview');
       else {
         onExitAdmin();
@@ -215,6 +238,7 @@ export default function AdminApp({
         onLogout={onLogout}
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
+        unreadFeedbackCount={unreadFeedbacksCount}
       />
 
       {/* Main Content Area */}
@@ -233,6 +257,7 @@ export default function AdminApp({
           {currentTab === 'content' && <ContentView />}
           {currentTab === 'audit' && <AuditView />}
           {currentTab === 'system' && <SystemView />}
+          {currentTab === 'feedbacks' && <FeedbacksView onUpdateUnreadCount={setUnreadFeedbacksCount} />}
         </main>
       </div>
     </div>

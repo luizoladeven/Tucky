@@ -46,6 +46,8 @@ interface SettingsViewProps {
   onImportBackup: (data: any) => void;
   onClearAllData: () => void;
   onShowToast: (msg: string) => void;
+  notifications: any[];
+  onOpenFeedbackHistory: () => void;
   
   onOpenLogin?: () => void;
   onOpenAdmin?: () => void;
@@ -63,6 +65,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onImportBackup,
   onClearAllData,
   onShowToast,
+  notifications,
+  onOpenFeedbackHistory,
   
   onOpenLogin,
   onOpenAdmin,
@@ -78,6 +82,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [activeModal, setActiveModal] = useState<'feedback' | 'privacy' | 'terms' | null>(null);
   const [isGoProModalOpen, setIsGoProModalOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
+
+  const unreadFeedbackCount = useMemo(() => {
+    return (notifications || []).filter((n) => n.type === 'feedback_reply' && !n.readAt).length;
+  }, [notifications]);
 
   const authUser = useMemo(() => {
     try {
@@ -212,12 +220,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     e.target.value = '';
   };
 
-  const handleSendFeedback = (e: React.FormEvent) => {
+  const handleSendFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!feedbackText.trim()) return;
-    onShowToast(t.feedbackThanks);
-    setFeedbackText('');
-    setActiveModal(null);
+    try {
+      await api.sendFeedback(feedbackText.trim());
+      onShowToast(t.feedbackThanks);
+      setFeedbackText('');
+      setActiveModal(null);
+    } catch (err: any) {
+      alert(err.message || 'Falha ao enviar feedback.');
+    }
   };
 
   const isBR = country === 'BR';
@@ -750,7 +763,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </button>
 
             <button
-              onClick={() => setActiveModal('feedback')}
+              onClick={onOpenFeedbackHistory}
               className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
             >
               <div className="flex items-center gap-3">
@@ -758,7 +771,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <MessageSquare size={18} />
                 </div>
                 <div className="text-left">
-                  <div className="text-xs font-black text-neutral-900">{t.sendFeedback}</div>
+                  <div className="text-xs font-black text-neutral-900 flex items-center gap-2 flex-wrap">
+                    {t.sendFeedback}
+                    {unreadFeedbackCount > 0 && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-[9px] font-black bg-[#FFECCC] text-[#7A4B00] border border-amber-400 uppercase tracking-wider">
+                        {unreadFeedbackCount} {locale === 'pt-BR' ? (unreadFeedbackCount === 1 ? 'resposta nova' : 'respostas novas') : (unreadFeedbackCount === 1 ? 'new reply' : 'new replies')}
+                      </span>
+                    )}
+                  </div>
                   <div className="text-[10px] text-neutral-500 font-semibold">{t.sendFeedbackDesc}</div>
                 </div>
               </div>

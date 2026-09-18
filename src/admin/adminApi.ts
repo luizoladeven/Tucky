@@ -7,6 +7,8 @@ import {
   AdminContentLinksResult,
   AdminContentLinkItem,
   DomainBlacklistItem,
+  AdminFeedbacksResult,
+  AdminFeedbackDetails,
 } from './types';
 import { AuthUser, UserRole, UserAccountStatus } from '../types';
 
@@ -368,5 +370,45 @@ export const adminApi = {
       res,
       'Falha ao remover domínio da blacklist'
     );
+  },
+
+  /**
+   * List admin feedbacks
+   */
+  async getFeedbacks(options?: { q?: string; status?: string; limit?: number; offset?: number }): Promise<AdminFeedbacksResult> {
+    const params = new URLSearchParams();
+    if (options?.q) params.set('q', options.q);
+    if (options?.status) params.set('status', options.status);
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.offset) params.set('offset', String(options.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/feedbacks?${params.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminFeedbacksResult>(res, 'Falha ao listar feedbacks');
+  },
+
+  /**
+   * Get feedback details for admin
+   */
+  async getFeedbackDetails(id: string): Promise<AdminFeedbackDetails> {
+    const res = await fetch(`${ADMIN_API_BASE}/feedbacks/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminFeedbackDetails>(res, 'Falha ao carregar detalhes do feedback');
+  },
+
+  /**
+   * Admin reply to feedback
+   */
+  async replyFeedback(id: string, message: string): Promise<AdminFeedbackDetails> {
+    const res = await fetch(`${ADMIN_API_BASE}/feedbacks/${encodeURIComponent(id)}/reply`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ message }),
+    });
+    return handleResponse<AdminFeedbackDetails>(res, 'Falha ao enviar resposta ao feedback');
   },
 };

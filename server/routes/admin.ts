@@ -479,3 +479,86 @@ adminRouter.delete('/blacklist/:id', requireAdmin, async (req: Request, res: Res
   }
 });
 
+/**
+ * GET /api/admin/feedbacks
+ * List feedbacks for admin
+ */
+adminRouter.get('/feedbacks', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const q = req.query.q as string | undefined;
+    const status = req.query.status as string | undefined;
+    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+    const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
+
+    const result = await adminService.getFeedbacks({ q, status, limit, offset });
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Get Feedbacks Error]:', err);
+    res.status(500).json({ error: 'Erro ao listar feedbacks', details: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/feedbacks/:id
+ * Get feedback details for admin
+ */
+adminRouter.get('/feedbacks/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const feedbackId = req.params.id;
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+
+    const result = await adminService.getFeedbackDetails({
+      feedbackId,
+      adminId: req.user!.id,
+      ipAddress: clientIp,
+      userAgent,
+    });
+
+    if (!result) {
+      return res.status(404).json({ error: 'Feedback não encontrado.' });
+    }
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Get Feedback Details Error]:', err);
+    res.status(500).json({ error: 'Erro ao carregar feedback', details: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/feedbacks/:id/reply
+ * Admin replies to feedback
+ */
+adminRouter.post('/feedbacks/:id/reply', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const feedbackId = req.params.id;
+    const { message } = req.body;
+
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({ error: 'A mensagem de resposta é obrigatória.' });
+    }
+    const trimmed = message.trim();
+    if (trimmed.length > 2000) {
+      return res.status(400).json({ error: 'A mensagem não pode exceder 2000 caracteres.' });
+    }
+
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+
+    const result = await adminService.replyFeedback({
+      feedbackId,
+      adminId: req.user!.id,
+      message: trimmed,
+      ipAddress: clientIp,
+      userAgent,
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Reply Feedback Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+

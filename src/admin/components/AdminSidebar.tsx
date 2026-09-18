@@ -11,6 +11,7 @@ import {
   LogOut,
   X,
   ExternalLink,
+  MessageSquare,
 } from 'lucide-react';
 import { AdminTab } from '../types';
 import { AuthUser } from '../../types';
@@ -23,6 +24,7 @@ interface AdminSidebarProps {
   onLogout: () => void;
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
+  unreadFeedbackCount?: number;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -33,6 +35,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onLogout,
   isOpenMobile = false,
   onCloseMobile,
+  unreadFeedbackCount,
 }) => {
   const isSuperAdmin = currentUser?.role === 'superadmin';
 
@@ -66,6 +69,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       id: 'system',
       label: 'Integridade & Sistema',
       icon: Activity,
+    },
+    {
+      id: 'feedbacks',
+      label: 'Feedbacks & Suporte',
+      icon: MessageSquare,
+      badge: unreadFeedbackCount && unreadFeedbackCount > 0 ? String(unreadFeedbackCount) : undefined,
     },
   ];
 

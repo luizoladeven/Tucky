@@ -13,6 +13,7 @@ import { MoveCollectionSheet } from './components/MoveCollectionSheet';
 import { LibrarySearchView } from './components/LibrarySearchView';
 import { SettingsView } from './components/SettingsView';
 import { PremiumModal } from './components/PremiumModal';
+import { UserFeedbackHistory } from './components/UserFeedbackHistory';
 import { GoProFeatureModal } from './components/GoProFeatureModal';
 import { Onboarding } from './components/Onboarding';
 import { AlertModal } from './components/AlertModal';
@@ -20,7 +21,7 @@ import { ToastContainer, ToastMessage } from './components/Toast';
 import { TuckyMascot } from './components/TuckyMascot';
 import { TuckyCrown } from './components/TuckyCrown';
 import { triggerHaptic } from './utils/haptics';
-import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield } from 'lucide-react';
+import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield, MessageSquare } from 'lucide-react';
 import { motion } from 'motion/react';
 import { I18nProvider, useI18n } from './context/I18nContext';
 
@@ -74,6 +75,18 @@ function TuckyApp() {
     userId: userProfile.id,
   });
   const [isLoading, setIsLoading] = useState(true);
+
+  // User Notifications State & Callback
+  const [notifications, setNotifications] = useState<any[]>([]);
+
+  const refreshNotifications = useCallback(async () => {
+    try {
+      const data = await api.getNotifications();
+      setNotifications(data || []);
+    } catch (err) {
+      console.error('Failed to refresh notifications:', err);
+    }
+  }, []);
 
   // Navigation State
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('main');
@@ -195,10 +208,17 @@ function TuckyApp() {
           return;
         }
         
-        const state = await api.getState();
+        const [state, fetchedNotifications] = await Promise.all([
+          api.getState(),
+          api.getNotifications().catch((err) => {
+            console.error('Failed to load notifications:', err);
+            return [];
+          })
+        ]);
         setCollections(state.collections || []);
         setLinks(state.links || []);
         setTags(state.tags || []);
+        setNotifications(fetchedNotifications || []);
         if (state.settings) {
           setSettings(state.settings);
           if (state.settings.locale && state.settings.locale !== locale) {
@@ -723,6 +743,10 @@ function TuckyApp() {
     [collections]
   );
 
+  const unreadFeedbackReplies = useMemo(() => {
+    return (notifications || []).filter((n) => n.type === 'feedback_reply' && !n.readAt);
+  }, [notifications]);
+
   // Dedicated Admin Panel View Mode (Lazy Loaded)
   if (viewMode === 'admin') {
     return (
@@ -780,10 +804,14 @@ function TuckyApp() {
             updateUserId(userData.name);
           }
           try {
-            const state = await api.getState();
+            const [state, fetchedNotifications] = await Promise.all([
+              api.getState(),
+              api.getNotifications().catch(() => [])
+            ]);
             setCollections(state.collections || []);
             setLinks(state.links || []);
             setTags(state.tags || []);
+            setNotifications(fetchedNotifications || []);
             if (state.settings) {
               setSettings(state.settings);
             }
@@ -865,6 +893,33 @@ function TuckyApp() {
                     </h4>
                     <p className="text-xs font-bold text-black/70">
                       {isBR ? 'Revisar agora' : 'Review now'}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
+              </motion.div>
+            )}
+
+            {/* Notification Banner: Feedback Reply */}
+            {unreadFeedbackReplies.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                onClick={() => {
+                  setActiveScreen('feedback-history');
+                }}
+                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
+                    <MessageSquare size={20} strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black text-black">
+                      {isBR ? 'O Tucky respondeu seu feedback' : 'O Tucky responded to your feedback'}
+                    </h4>
+                    <p className="text-xs font-bold text-black/70">
+                      {isBR ? 'Toque para ver a resposta' : 'Tap to view the response'}
                     </p>
                   </div>
                 </div>
@@ -1135,12 +1190,32 @@ function TuckyApp() {
               onImportBackup={handleImportBackup}
               onClearAllData={handleClearAllData}
               onShowToast={showToast}
+              notifications={notifications}
+              onOpenFeedbackHistory={() => setActiveScreen('feedback-history')}
               
               onOpenLogin={() => setViewMode('login')}
               onOpenAdmin={() => {
                 window.history.pushState({}, '', '/admin');
                 setViewMode('admin');
               }}
+            />
+          </motion.div>
+        )}
+
+        {/* SCREEN 5: User Feedback History View */}
+        {activeScreen === 'feedback-history' && (
+          <motion.div
+            key="feedback-history-screen"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
+            <UserFeedbackHistory
+              onBack={() => setActiveScreen('settings')}
+              onShowToast={showToast}
+              notifications={notifications}
+              onRefreshNotifications={refreshNotifications}
             />
           </motion.div>
         )}

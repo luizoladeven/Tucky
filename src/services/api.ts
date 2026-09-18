@@ -210,4 +210,46 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/verify`, { headers: getHeaders() });
     return parseJsonResponse<{ authorized: boolean; message: string; user: AuthUser }>(res, 'Admin verification failed');
   },
+
+  async sendFeedback(message: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/feedbacks`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ message }),
+    });
+    return parseJsonResponse<any>(res, 'Falha ao enviar feedback');
+  },
+
+  async getFeedbacks(): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/feedbacks`, { headers: getHeaders() });
+    return parseJsonResponse<any[]>(res, 'Falha ao listar feedbacks');
+  },
+
+  async getFeedbackDetails(id: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/feedbacks/${encodeURIComponent(id)}`, { headers: getHeaders() });
+    return parseJsonResponse<any>(res, 'Falha ao carregar detalhes do feedback');
+  },
+
+  async addFeedbackMessage(id: string, message: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/feedbacks/${encodeURIComponent(id)}/messages`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ message }),
+    });
+    return parseJsonResponse<any>(res, 'Falha ao enviar mensagem');
+  },
+
+  async getNotifications(): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/notifications`, { headers: getHeaders() });
+    return parseJsonResponse<any[]>(res, 'Falha ao listar notificações');
+  },
+
+  async markNotificationRead(id: string): Promise<boolean> {
+    const res = await fetch(`${API_BASE}/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    });
+    const data = await parseJsonResponse<any>(res, 'Falha ao marcar notificação como lida');
+    return data.success;
+  },
 };

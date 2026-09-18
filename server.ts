@@ -6,6 +6,7 @@ import { fetchUrlMetadata } from './server/metadata.js';
 import { requireUser, requireAdmin, requireSuperAdmin } from './server/middleware/auth.js';
 import { metricsMiddleware } from './server/middleware/metrics.js';
 import { adminRouter } from './server/routes/admin.js';
+import { feedbacksRouter } from './server/routes/feedbacks.js';
 
 const app = express();
 const PORT = 3000;
@@ -79,6 +80,32 @@ app.get('/api/auth/me', requireUser, async (req: any, res) => {
 
 // Mount Administrative Router (/api/admin/*)
 app.use('/api/admin', adminRouter);
+app.use('/api/feedbacks', feedbacksRouter);
+
+// Top-level User Notifications Endpoints
+app.get('/api/notifications', requireUser, async (req: any, res) => {
+  try {
+    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+    const notifications = await db.getUserNotifications(req.userId, limit);
+    res.json(notifications);
+  } catch (err: any) {
+    console.error('[Get Top-level Notifications Error]:', err);
+    res.status(500).json({ error: 'Erro ao listar notificações', details: err.message });
+  }
+});
+
+app.patch('/api/notifications/:id/read', requireUser, async (req: any, res) => {
+  try {
+    const success = await db.markNotificationRead(req.userId, req.params.id);
+    if (!success) {
+      return res.status(404).json({ error: 'Notificação não encontrada.' });
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('[Mark Top-level Notification Read Error]:', err);
+    res.status(500).json({ error: 'Erro ao marcar notificação como lida', details: err.message });
+  }
+});
 
 // Full state sync with optimized initial payload
 app.get('/api/state', requireUser, async (req: any, res) => {

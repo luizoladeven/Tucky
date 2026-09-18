@@ -82,6 +82,6 @@ export interface UrlMetadata {
   isVideo?: boolean;
 }
 
-export type ActiveScreen = 'main' | 'collection' | 'search' | 'settings' | 'onboarding';
+export type ActiveScreen = 'main' | 'collection' | 'search' | 'settings' | 'onboarding' | 'feedback-history';
 
 export type LibraryFilter = 'all' | 'collections' | 'links' | 'pinned' | 'tags';

@@ -236,5 +236,42 @@ export interface DomainBlacklistItem {
   updatedAt: string;
 }
 
-export type AdminTab = 'overview' | 'users' | 'content' | 'audit' | 'system';
+export interface AdminFeedbackItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt: string;
+  adminLastReadAt: string | null;
+  userLastReadAt: string | null;
+  lastMessage?: string;
+  hasUnread?: boolean;
+}
+
+export interface AdminFeedbacksResult {
+  feedbacks: AdminFeedbackItem[];
+  total: number;
+  unreadTotal: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AdminFeedbackMessage {
+  id: string;
+  feedbackId: string;
+  senderType: 'user' | 'admin';
+  senderId: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface AdminFeedbackDetails {
+  feedback: AdminFeedbackItem;
+  messages: AdminFeedbackMessage[];
+}
+
+export type AdminTab = 'overview' | 'users' | 'content' | 'audit' | 'system' | 'feedbacks';
 
