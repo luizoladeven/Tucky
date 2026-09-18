@@ -137,12 +137,15 @@ function mapLinkRow(r: any) {
 export class StorageService {
   private pool: pg.Pool;
   public readonly isPooled: boolean;
+  private static initPromise: Promise<void> | null = null;
 
   constructor() {
     const { pool, isPooled } = getOrCreateNeonPool();
     this.pool = pool;
     this.isPooled = isPooled;
-    this.setupDatabase();
+    this.ensureReady().catch(err => {
+      console.warn('[Neon] Initial background setup warning:', err.message);
+    });
   }
 
   getPool(): pg.Pool {
@@ -158,166 +161,180 @@ export class StorageService {
     };
   }
 
-  private async setupDatabase() {
-    try {
-      const client = await this.pool.connect();
-      try {
-        await client.query(`
-          CREATE TABLE IF NOT EXISTS users (
-            id TEXT PRIMARY KEY,
-            email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            name TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT 'user',
-            status TEXT NOT NULL DEFAULT 'active',
-            last_login_at TIMESTAMPTZ,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          );
+  async query(text: string, params?: any[]) {
+    await this.ensureReady();
+    return this.pool.query(text, params);
+  }
 
-          -- Ensure existing users tables receive new security columns if created previously
-          ALTER TABLE users 
-            ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user',
-            ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
-            ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ,
-            ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+  async connect() {
+    await this.ensureReady();
+    return this.pool.connect();
+  }
 
-          CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
-          CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
+  async ensureReady(): Promise<void> {
+    if (!StorageService.initPromise) {
+      StorageService.initPromise = (async () => {
+        try {
+          const client = await this.pool.connect();
+          try {
+            await client.query(`
+              CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user',
+                status TEXT NOT NULL DEFAULT 'active',
+                last_login_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
 
-          CREATE TABLE IF NOT EXISTS user_sessions (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            token_hash TEXT NOT NULL UNIQUE,
-            user_agent TEXT,
-            ip_address TEXT,
-            expires_at TIMESTAMPTZ NOT NULL,
-            revoked BOOLEAN NOT NULL DEFAULT FALSE,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          );
+              ALTER TABLE users 
+                ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user',
+                ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
+                ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ,
+                ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
-          CREATE INDEX IF NOT EXISTS idx_user_sessions_token_hash ON user_sessions(token_hash);
-          CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
-          CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at ON user_sessions(expires_at);
+              CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+              CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
 
-          CREATE TABLE IF NOT EXISTS admin_audit_logs (
-            id TEXT PRIMARY KEY,
-            admin_id TEXT REFERENCES users(id) ON DELETE SET NULL,
-            action TEXT NOT NULL,
-            target_type TEXT NOT NULL,
-            target_id TEXT,
-            details JSONB NOT NULL DEFAULT '{}'::jsonb,
-            ip_address TEXT,
-            user_agent TEXT,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          );
+              CREATE TABLE IF NOT EXISTS user_sessions (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                token_hash TEXT NOT NULL UNIQUE,
+                user_agent TEXT,
+                ip_address TEXT,
+                expires_at TIMESTAMPTZ NOT NULL,
+                revoked BOOLEAN NOT NULL DEFAULT FALSE,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
 
-          CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON admin_audit_logs(created_at DESC);
-          CREATE INDEX IF NOT EXISTS idx_audit_logs_admin_id ON admin_audit_logs(admin_id);
+              CREATE INDEX IF NOT EXISTS idx_user_sessions_token_hash ON user_sessions(token_hash);
+              CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+              CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at ON user_sessions(expires_at);
 
-          CREATE TABLE IF NOT EXISTS collections (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            name TEXT NOT NULL,
-            color TEXT NOT NULL,
-            icon TEXT NOT NULL,
-            parent_id TEXT,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          );
+              CREATE TABLE IF NOT EXISTS admin_audit_logs (
+                id TEXT PRIMARY KEY,
+                admin_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                action TEXT NOT NULL,
+                target_type TEXT NOT NULL,
+                target_id TEXT,
+                details JSONB NOT NULL DEFAULT '{}'::jsonb,
+                ip_address TEXT,
+                user_agent TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
 
-          CREATE TABLE IF NOT EXISTS links (
-            id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            url TEXT NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            image_url TEXT,
-            favicon TEXT,
-            domain TEXT DEFAULT 'link',
-            collection_id TEXT,
-            tags TEXT[] DEFAULT '{}',
-            is_pinned BOOLEAN DEFAULT FALSE,
-            is_new BOOLEAN DEFAULT TRUE,
-            is_video BOOLEAN DEFAULT FALSE,
-            is_saving BOOLEAN DEFAULT FALSE,
-            notes TEXT DEFAULT '',
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          );
+              CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON admin_audit_logs(created_at DESC);
+              CREATE INDEX IF NOT EXISTS idx_audit_logs_admin_id ON admin_audit_logs(admin_id);
 
-          CREATE TABLE IF NOT EXISTS tags (
-            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            tag TEXT NOT NULL,
-            PRIMARY KEY(user_id, tag)
-          );
+              CREATE TABLE IF NOT EXISTS collections (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                color TEXT NOT NULL,
+                icon TEXT NOT NULL,
+                parent_id TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
 
-          CREATE TABLE IF NOT EXISTS settings (
-            user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-            haptic_feedback BOOLEAN DEFAULT TRUE,
-            reminders BOOLEAN DEFAULT FALSE,            
-            is_pro BOOLEAN DEFAULT FALSE,
-            theme TEXT DEFAULT 'cozy',
-            locale TEXT DEFAULT 'pt-BR',
-            country TEXT DEFAULT 'BR'
-          );
+              CREATE TABLE IF NOT EXISTS links (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                url TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                image_url TEXT,
+                favicon TEXT,
+                domain TEXT DEFAULT 'link',
+                collection_id TEXT,
+                tags TEXT[] DEFAULT '{}',
+                is_pinned BOOLEAN DEFAULT FALSE,
+                is_new BOOLEAN DEFAULT TRUE,
+                is_video BOOLEAN DEFAULT FALSE,
+                is_saving BOOLEAN DEFAULT FALSE,
+                notes TEXT DEFAULT '',
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
 
-          CREATE INDEX IF NOT EXISTS idx_collections_user_id ON collections(user_id);
-          CREATE INDEX IF NOT EXISTS idx_collections_parent_id ON collections(parent_id);
-          CREATE INDEX IF NOT EXISTS idx_links_user_id ON links(user_id);
-          CREATE INDEX IF NOT EXISTS idx_links_collection_id ON links(collection_id);
-          CREATE INDEX IF NOT EXISTS idx_links_is_pinned ON links(is_pinned);
-          CREATE INDEX IF NOT EXISTS idx_links_user_pagination ON links(user_id, is_pinned DESC, created_at DESC, id DESC);
-          CREATE INDEX IF NOT EXISTS idx_links_user_col_pagination ON links(user_id, collection_id, is_pinned DESC, created_at DESC, id DESC);
-          CREATE INDEX IF NOT EXISTS idx_tags_user_id ON tags(user_id);
-          CREATE INDEX IF NOT EXISTS idx_links_domain ON links(domain);
-          CREATE INDEX IF NOT EXISTS idx_links_created_at ON links(created_at DESC);
-          CREATE INDEX IF NOT EXISTS idx_collections_created_at ON collections(created_at DESC);
-          CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
-          CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON admin_audit_logs(action);
-          CREATE INDEX IF NOT EXISTS idx_audit_logs_target_id ON admin_audit_logs(target_id);
+              CREATE TABLE IF NOT EXISTS tags (
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                tag TEXT NOT NULL,
+                PRIMARY KEY(user_id, tag)
+              );
 
-          -- Links content moderation and soft-delete columns
-          ALTER TABLE links 
-            ADD COLUMN IF NOT EXISTS is_flagged BOOLEAN NOT NULL DEFAULT FALSE,
-            ADD COLUMN IF NOT EXISTS flag_reason TEXT,
-            ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+              CREATE TABLE IF NOT EXISTS settings (
+                user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                haptic_feedback BOOLEAN DEFAULT TRUE,
+                reminders BOOLEAN DEFAULT FALSE,            
+                is_pro BOOLEAN DEFAULT FALSE,
+                theme TEXT DEFAULT 'cozy',
+                locale TEXT DEFAULT 'pt-BR',
+                country TEXT DEFAULT 'BR'
+              );
 
-          CREATE INDEX IF NOT EXISTS idx_links_is_flagged ON links(is_flagged);
-          CREATE INDEX IF NOT EXISTS idx_links_deleted_at ON links(deleted_at);
+              CREATE INDEX IF NOT EXISTS idx_collections_user_id ON collections(user_id);
+              CREATE INDEX IF NOT EXISTS idx_collections_parent_id ON collections(parent_id);
+              CREATE INDEX IF NOT EXISTS idx_links_user_id ON links(user_id);
+              CREATE INDEX IF NOT EXISTS idx_links_collection_id ON links(collection_id);
+              CREATE INDEX IF NOT EXISTS idx_links_is_pinned ON links(is_pinned);
+              CREATE INDEX IF NOT EXISTS idx_links_user_pagination ON links(user_id, is_pinned DESC, created_at DESC, id DESC);
+              CREATE INDEX IF NOT EXISTS idx_links_user_col_pagination ON links(user_id, collection_id, is_pinned DESC, created_at DESC, id DESC);
+              CREATE INDEX IF NOT EXISTS idx_tags_user_id ON tags(user_id);
+              CREATE INDEX IF NOT EXISTS idx_links_domain ON links(domain);
+              CREATE INDEX IF NOT EXISTS idx_links_created_at ON links(created_at DESC);
+              CREATE INDEX IF NOT EXISTS idx_collections_created_at ON collections(created_at DESC);
+              CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
+              CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON admin_audit_logs(action);
+              CREATE INDEX IF NOT EXISTS idx_audit_logs_target_id ON admin_audit_logs(target_id);
 
-          -- Domain Blacklist table
-          CREATE TABLE IF NOT EXISTS domain_blacklist (
-            id TEXT PRIMARY KEY,
-            domain TEXT UNIQUE NOT NULL,
-            reason TEXT,
-            created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          );
+              ALTER TABLE links 
+                ADD COLUMN IF NOT EXISTS is_flagged BOOLEAN NOT NULL DEFAULT FALSE,
+                ADD COLUMN IF NOT EXISTS flag_reason TEXT,
+                ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
-          CREATE INDEX IF NOT EXISTS idx_domain_blacklist_domain ON domain_blacklist(domain);
-        `);
-        console.log(`[Neon] Database schema initialized (Pooled: ${this.isPooled}).`);
-      } finally {
-        client.release();
-      }
-    } catch (err: any) {
-      console.error('[Neon] Failed to setup database:', err.message);
+              CREATE INDEX IF NOT EXISTS idx_links_is_flagged ON links(is_flagged);
+              CREATE INDEX IF NOT EXISTS idx_links_deleted_at ON links(deleted_at);
+
+              CREATE TABLE IF NOT EXISTS domain_blacklist (
+                id TEXT PRIMARY KEY,
+                domain TEXT UNIQUE NOT NULL,
+                reason TEXT,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+
+              CREATE INDEX IF NOT EXISTS idx_domain_blacklist_domain ON domain_blacklist(domain);
+            `);
+            console.log(`[Neon] Database schema initialized safely (Pooled: ${this.isPooled}).`);
+          } finally {
+            client.release();
+          }
+        } catch (err: any) {
+          console.error('[Neon] Failed to setup database:', err.message);
+          StorageService.initPromise = null;
+          throw err;
+        }
+      })();
     }
+    return StorageService.initPromise;
   }
 
   async ensureUser(userId: string, name = 'User') {
     if (!userId) return;
     try {
-      await this.pool.query(
+      await this.query(
         `INSERT INTO users (id, email, password_hash, name, role, status)
          VALUES ($1, $2, '', $3, 'user', 'active')
          ON CONFLICT (id) DO NOTHING`,
         [userId, `${userId}@tucky.local`, name]
       );
-      await this.pool.query(
+      await this.query(
         `INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country)
          VALUES ($1, true, false, false, 'cozy', 'pt-BR', 'BR')
          ON CONFLICT (user_id) DO NOTHING`,
@@ -349,7 +366,7 @@ export class StorageService {
       // Automatically and transparently upgrade legacy SHA-256 hash to Bcrypt
       try {
         const modernHash = await bcrypt.hash(password, 10);
-        await this.pool.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [modernHash, userId]);
+        await this.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [modernHash, userId]);
         console.log(`[Security] Usuário ${userId} atualizado com sucesso de SHA-256 legado para Bcrypt.`);
       } catch (upgradeErr: any) {
         console.warn(`[Security] Aviso: Falha na migração automática de senha para ${userId}:`, upgradeErr.message);
@@ -369,7 +386,7 @@ export class StorageService {
     const durationDays = options?.rememberMe === false ? 7 : 30;
     const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);
 
-    await this.pool.query(
+    await this.query(
       `INSERT INTO user_sessions (id, user_id, token_hash, user_agent, ip_address, expires_at, revoked, created_at, last_used_at)
        VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())`,
       [sessionId, userId, tokenHash, options?.userAgent || null, options?.ipAddress || null, expiresAt]
@@ -396,7 +413,7 @@ export class StorageService {
 
     const tokenHash = crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
 
-    const res = await this.pool.query(
+    const res = await this.query(
       `SELECT s.id AS session_id, s.expires_at, s.revoked, 
               u.id AS user_id, u.email, u.name, u.role, u.status
        FROM user_sessions s
@@ -428,7 +445,7 @@ export class StorageService {
     }
 
     // Refresh last_used_at timestamp in background
-    this.pool.query('UPDATE user_sessions SET last_used_at = NOW() WHERE id = $1', [row.session_id]).catch(() => {});
+    this.query('UPDATE user_sessions SET last_used_at = NOW() WHERE id = $1', [row.session_id]).catch(() => {});
 
     return {
       isValid: true,
@@ -446,12 +463,12 @@ export class StorageService {
   async revokeSession(rawToken: string): Promise<boolean> {
     if (!rawToken) return false;
     const tokenHash = crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
-    const res = await this.pool.query('UPDATE user_sessions SET revoked = TRUE WHERE token_hash = $1', [tokenHash]);
+    const res = await this.query('UPDATE user_sessions SET revoked = TRUE WHERE token_hash = $1', [tokenHash]);
     return (res.rowCount || 0) > 0;
   }
 
   async revokeAllUserSessions(userId: string): Promise<number> {
-    const res = await this.pool.query(
+    const res = await this.query(
       'UPDATE user_sessions SET revoked = TRUE WHERE user_id = $1 AND revoked = FALSE',
       [userId]
     );
@@ -459,7 +476,7 @@ export class StorageService {
   }
 
   async updateUserStatus(userId: string, status: 'active' | 'suspended' | 'banned', adminId?: string, reason?: string): Promise<boolean> {
-    const client = await this.pool.connect();
+    const client = await this.connect();
     try {
       await client.query('BEGIN');
       const prev = await client.query('SELECT status FROM users WHERE id = $1', [userId]);
@@ -496,7 +513,7 @@ export class StorageService {
   }
 
   async updateUserRole(userId: string, role: 'user' | 'admin' | 'superadmin', adminId?: string, reason?: string): Promise<boolean> {
-    const client = await this.pool.connect();
+    const client = await this.connect();
     try {
       await client.query('BEGIN');
       const prev = await client.query('SELECT role FROM users WHERE id = $1', [userId]);
@@ -530,7 +547,7 @@ export class StorageService {
   // Auth Operations
   async login(email: string, password: string, options?: { userAgent?: string; ipAddress?: string; rememberMe?: boolean }) {
     const cleanEmail = (email || '').trim().toLowerCase();
-    const res = await this.pool.query('SELECT * FROM users WHERE LOWER(email) = $1', [cleanEmail]);
+    const res = await this.query('SELECT * FROM users WHERE LOWER(email) = $1', [cleanEmail]);
     if (res.rows.length === 0) throw new Error('User not found');
     const user = res.rows[0];
 
@@ -546,7 +563,7 @@ export class StorageService {
     if (!isValid) throw new Error('Invalid password');
 
     // Record last login
-    await this.pool.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
+    await this.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
 
     // Issue cryptographic session token
     const session = await this.createSession(user.id, options);
@@ -571,13 +588,13 @@ export class StorageService {
     const hash = await bcrypt.hash(password, 10);
 
     try {
-      await this.pool.query(
+      await this.query(
         `INSERT INTO users (id, email, password_hash, name, role, status, created_at, updated_at)
          VALUES ($1, $2, $3, $4, 'user', 'active', NOW(), NOW())`,
         [id, cleanEmail, hash, cleanName]
       );
       // Initialize default settings for user
-      await this.pool.query(
+      await this.query(
         'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [id, true, false, false, 'cozy', 'pt-BR', 'BR']
       );
@@ -604,7 +621,7 @@ export class StorageService {
     const cleanEmail = (email || 'user@gmail.com').trim().toLowerCase();
     const cleanName = (name || 'Usuário Tucky').trim();
     try {
-      const res = await this.pool.query('SELECT * FROM users WHERE LOWER(email) = $1', [cleanEmail]);
+      const res = await this.query('SELECT * FROM users WHERE LOWER(email) = $1', [cleanEmail]);
       if (res.rows.length > 0) {
         const user = res.rows[0];
 
@@ -615,7 +632,7 @@ export class StorageService {
           throw new Error('Conta banida.');
         }
 
-        await this.pool.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
+        await this.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
         const session = await this.createSession(user.id, options);
 
         return {
@@ -629,12 +646,12 @@ export class StorageService {
         };
       }
       const id = `usr-g-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-      await this.pool.query(
+      await this.query(
         `INSERT INTO users (id, email, password_hash, name, role, status, created_at, updated_at)
          VALUES ($1, $2, $3, $4, 'user', 'active', NOW(), NOW())`,
         [id, cleanEmail, 'google_verified_account', cleanName]
       );
-      await this.pool.query(
+      await this.query(
         'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [id, true, false, false, 'cozy', 'pt-BR', 'BR']
       );
@@ -672,11 +689,11 @@ export class StorageService {
     const isUnbounded = !Number.isFinite(linkLimit) || linkLimit <= 0;
 
     const [cols, tagsRes, sets, linksResult] = await Promise.all([
-      this.pool.query(collectionsQuery, [userId]),
-      this.pool.query('SELECT tag FROM tags WHERE user_id = $1 ORDER BY tag ASC', [userId]),
-      this.pool.query('SELECT * FROM settings WHERE user_id = $1', [userId]),
+      this.query(collectionsQuery, [userId]),
+      this.query('SELECT tag FROM tags WHERE user_id = $1 ORDER BY tag ASC', [userId]),
+      this.query('SELECT * FROM settings WHERE user_id = $1', [userId]),
       isUnbounded
-        ? this.pool.query(
+        ? this.query(
             'SELECT * FROM links WHERE user_id = $1 AND deleted_at IS NULL ORDER BY is_pinned DESC, created_at DESC, id DESC',
             [userId]
           ).then(res => ({
@@ -719,7 +736,7 @@ export class StorageService {
   async syncUserTags(userId: string) {
     try {
       // Delete tags that are no longer used by any link of this user
-      await this.pool.query(
+      await this.query(
         `DELETE FROM tags 
          WHERE user_id = $1 
            AND tag NOT IN (
@@ -735,7 +752,7 @@ export class StorageService {
   }
 
   async getCollections(userId: string) {
-    const res = await this.pool.query('SELECT * FROM collections WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
+    const res = await this.query('SELECT * FROM collections WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
     return res.rows.map(mapCollectionRow);
   }
 
@@ -745,7 +762,7 @@ export class StorageService {
     // Rule: Sub-collections (parentId provided)
     if (data.parentId) {
       // 1. Verify parent collection exists and belongs to this user
-      const parentRes = await this.pool.query(
+      const parentRes = await this.query(
         'SELECT id, parent_id FROM collections WHERE id = $1 AND user_id = $2',
         [data.parentId, userId]
       );
@@ -761,11 +778,11 @@ export class StorageService {
       }
 
       // 3. Plan limit validation: Free max 3 subcollections, Pro max 24 subcollections
-      const settingsRes = await this.pool.query('SELECT is_pro FROM settings WHERE user_id = $1', [userId]);
+      const settingsRes = await this.query('SELECT is_pro FROM settings WHERE user_id = $1', [userId]);
       const isPro = settingsRes.rows.length > 0 ? Boolean(settingsRes.rows[0].is_pro) : false;
       const maxSubcollections = isPro ? 24 : 3;
 
-      const countRes = await this.pool.query(
+      const countRes = await this.query(
         'SELECT COUNT(*) FROM collections WHERE user_id = $1 AND parent_id = $2',
         [userId, data.parentId]
       );
@@ -780,10 +797,10 @@ export class StorageService {
       }
     } else {
       // Rule: Free plan root collections limit (3 root collections)
-      const settingsRes = await this.pool.query('SELECT is_pro FROM settings WHERE user_id = $1', [userId]);
+      const settingsRes = await this.query('SELECT is_pro FROM settings WHERE user_id = $1', [userId]);
       const isPro = settingsRes.rows.length > 0 ? Boolean(settingsRes.rows[0].is_pro) : false;
       if (!isPro) {
-        const rootCountRes = await this.pool.query(
+        const rootCountRes = await this.query(
           'SELECT COUNT(*) FROM collections WHERE user_id = $1 AND parent_id IS NULL',
           [userId]
         );
@@ -795,7 +812,7 @@ export class StorageService {
     }
 
     const id = data.id || `col-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    await this.pool.query(
+    await this.query(
       `INSERT INTO collections (id, user_id, name, color, icon, parent_id)
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [id, userId, data.name.trim(), data.color || '#FDC835', data.icon || 'folder', data.parentId || null]
@@ -818,25 +835,25 @@ export class StorageService {
     
     if (setClause.length === 1) return null;
     
-    await this.pool.query(`UPDATE collections SET ${setClause.join(', ')} WHERE id = $1 AND user_id = $2`, values);
-    const res = await this.pool.query('SELECT * FROM collections WHERE id = $1 AND user_id = $2', [id, userId]);
+    await this.query(`UPDATE collections SET ${setClause.join(', ')} WHERE id = $1 AND user_id = $2`, values);
+    const res = await this.query('SELECT * FROM collections WHERE id = $1 AND user_id = $2', [id, userId]);
     if (res.rows.length === 0) return null;
     return mapCollectionRow(res.rows[0]);
   }
 
   async deleteCollection(userId: string, id: string) {
     // 1. Get all child subcollections
-    const subRes = await this.pool.query('SELECT id FROM collections WHERE parent_id = $1 AND user_id = $2', [id, userId]);
+    const subRes = await this.query('SELECT id FROM collections WHERE parent_id = $1 AND user_id = $2', [id, userId]);
     const allColIds = [id, ...subRes.rows.map((r: any) => r.id)];
 
     // 2. Cascade delete all links in this collection and its subcollections
-    await this.pool.query('DELETE FROM links WHERE collection_id = ANY($1::text[]) AND user_id = $2', [allColIds, userId]);
+    await this.query('DELETE FROM links WHERE collection_id = ANY($1::text[]) AND user_id = $2', [allColIds, userId]);
 
     // 3. Delete child subcollections
-    await this.pool.query('DELETE FROM collections WHERE parent_id = $1 AND user_id = $2', [id, userId]);
+    await this.query('DELETE FROM collections WHERE parent_id = $1 AND user_id = $2', [id, userId]);
 
     // 4. Delete the parent collection
-    const res = await this.pool.query('DELETE FROM collections WHERE id = $1 AND user_id = $2', [id, userId]);
+    const res = await this.query('DELETE FROM collections WHERE id = $1 AND user_id = $2', [id, userId]);
     return res.rowCount ? res.rowCount > 0 : false;
   }
 
@@ -857,7 +874,7 @@ export class StorageService {
 
     // 1. Total count query for current filter & user
     const countQuery = `SELECT COUNT(*)::int AS count FROM links WHERE ${whereClauses.join(' AND ')}`;
-    const countRes = await this.pool.query(countQuery, params);
+    const countRes = await this.query(countQuery, params);
     const total = countRes.rows[0]?.count || 0;
 
     // 2. Paginated data query
@@ -896,7 +913,7 @@ export class StorageService {
       dataParams.push(safeLimit + 1);
     }
 
-    const res = await this.pool.query(dataQuery, dataParams);
+    const res = await this.query(dataQuery, dataParams);
     const hasMore = res.rows.length > safeLimit;
     const rows = hasMore ? res.rows.slice(0, safeLimit) : res.rows;
     const mapped = rows.map(mapLinkRow);
@@ -927,7 +944,7 @@ export class StorageService {
     const rawTags = (data.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
     const cleanTags = Array.from(new Set(rawTags));
 
-    await this.pool.query(
+    await this.query(
       `INSERT INTO links (id, user_id, url, title, description, image_url, favicon, domain, collection_id, tags, is_pinned, is_new, is_video, is_saving, notes)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
       [
@@ -939,7 +956,7 @@ export class StorageService {
 
     if (cleanTags.length > 0) {
       for (const clean of cleanTags) {
-        await this.pool.query('INSERT INTO tags (user_id, tag) VALUES ($1, $2) ON CONFLICT (user_id, tag) DO NOTHING', [userId, clean]);
+        await this.query('INSERT INTO tags (user_id, tag) VALUES ($1, $2) ON CONFLICT (user_id, tag) DO NOTHING', [userId, clean]);
       }
     }
 
@@ -975,14 +992,14 @@ export class StorageService {
     setClause.push(`updated_at = NOW()`);
     if (setClause.length === 1) return null;
 
-    await this.pool.query(`UPDATE links SET ${setClause.join(', ')} WHERE id = $1 AND user_id = $2`, values);
+    await this.query(`UPDATE links SET ${setClause.join(', ')} WHERE id = $1 AND user_id = $2`, values);
     
     // Add new tags to master list
     if (updates.tags && updates.tags.length > 0) {
       for (const tag of updates.tags) {
         const clean = tag.trim().toLowerCase().replace(/^#/, '');
         if (clean) {
-          await this.pool.query('INSERT INTO tags (user_id, tag) VALUES ($1, $2) ON CONFLICT (user_id, tag) DO NOTHING', [userId, clean]);
+          await this.query('INSERT INTO tags (user_id, tag) VALUES ($1, $2) ON CONFLICT (user_id, tag) DO NOTHING', [userId, clean]);
         }
       }
     }
@@ -990,25 +1007,25 @@ export class StorageService {
     // Clean up any orphan tags that are no longer used by any link of this user
     await this.syncUserTags(userId);
     
-    const res = await this.pool.query('SELECT * FROM links WHERE id = $1 AND user_id = $2', [id, userId]);
+    const res = await this.query('SELECT * FROM links WHERE id = $1 AND user_id = $2', [id, userId]);
     if (res.rows.length === 0) return null;
     return mapLinkRow(res.rows[0]);
   }
 
   async deleteLink(userId: string, id: string) {
-    const res = await this.pool.query('DELETE FROM links WHERE id = $1 AND user_id = $2', [id, userId]);
+    const res = await this.query('DELETE FROM links WHERE id = $1 AND user_id = $2', [id, userId]);
     await this.syncUserTags(userId);
     return res.rowCount ? res.rowCount > 0 : false;
   }
 
   async bulkDeleteLinks(userId: string, ids: string[]) {
-    const res = await this.pool.query('DELETE FROM links WHERE user_id = $1 AND id = ANY($2)', [userId, ids]);
+    const res = await this.query('DELETE FROM links WHERE user_id = $1 AND id = ANY($2)', [userId, ids]);
     await this.syncUserTags(userId);
     return res.rowCount || 0;
   }
 
   async bulkMoveLinks(userId: string, ids: string[], targetCollectionId: string) {
-    const res = await this.pool.query('UPDATE links SET collection_id = $3, updated_at = NOW() WHERE user_id = $1 AND id = ANY($2)', [userId, ids, targetCollectionId]);
+    const res = await this.query('UPDATE links SET collection_id = $3, updated_at = NOW() WHERE user_id = $1 AND id = ANY($2)', [userId, ids, targetCollectionId]);
     return res.rowCount || 0;
   }
 
@@ -1049,7 +1066,7 @@ export class StorageService {
 
     linkQuery += ' ORDER BY is_pinned DESC, created_at DESC';
 
-    const linksRes = await this.pool.query(linkQuery, params);
+    const linksRes = await this.query(linkQuery, params);
 
     let colQuery = 'SELECT * FROM collections WHERE user_id = $1';
     let colParams: any[] = [userId];
@@ -1062,7 +1079,7 @@ export class StorageService {
     }
     
     colQuery += ' ORDER BY created_at DESC';
-    const colsRes = await this.pool.query(colQuery, colParams);
+    const colsRes = await this.query(colQuery, colParams);
 
     return {
       links: linksRes.rows.map(mapLinkRow),
@@ -1071,22 +1088,22 @@ export class StorageService {
   }
 
   async getTags(userId: string) {
-    const res = await this.pool.query('SELECT tag FROM tags WHERE user_id = $1 ORDER BY tag ASC', [userId]);
+    const res = await this.query('SELECT tag FROM tags WHERE user_id = $1 ORDER BY tag ASC', [userId]);
     return res.rows.map(r => r.tag);
   }
 
   async addTag(userId: string, tag: string) {
     const clean = tag.trim().toLowerCase().replace(/^#/, '');
     if (clean) {
-      await this.pool.query('INSERT INTO tags (user_id, tag) VALUES ($1, $2) ON CONFLICT (user_id, tag) DO NOTHING', [userId, clean]);
+      await this.query('INSERT INTO tags (user_id, tag) VALUES ($1, $2) ON CONFLICT (user_id, tag) DO NOTHING', [userId, clean]);
     }
     return this.getTags(userId);
   }
 
   async resetAll(userId: string) {
-    await this.pool.query('DELETE FROM links WHERE user_id = $1', [userId]);
-    await this.pool.query('DELETE FROM collections WHERE user_id = $1', [userId]);
-    await this.pool.query('DELETE FROM tags WHERE user_id = $1', [userId]);
+    await this.query('DELETE FROM links WHERE user_id = $1', [userId]);
+    await this.query('DELETE FROM collections WHERE user_id = $1', [userId]);
+    await this.query('DELETE FROM tags WHERE user_id = $1', [userId]);
   }
 
   async updateSettings(userId: string, settings: any) {
@@ -1107,10 +1124,10 @@ export class StorageService {
     }
 
     if (setClause.length > 0) {
-      await this.pool.query(`UPDATE settings SET ${setClause.join(', ')} WHERE user_id = $1`, values);
+      await this.query(`UPDATE settings SET ${setClause.join(', ')} WHERE user_id = $1`, values);
     }
 
-    const res = await this.pool.query('SELECT * FROM settings WHERE user_id = $1', [userId]);
+    const res = await this.query('SELECT * FROM settings WHERE user_id = $1', [userId]);
     if (res.rows.length === 0) return settings;
     const r = res.rows[0];
     return {
