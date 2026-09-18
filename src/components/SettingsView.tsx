@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { UserSettings, Collection, LinkItem } from '../types';
+import { triggerHaptic } from '../utils/haptics';
 import {
   ArrowLeft,
   Crown,
@@ -75,6 +76,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [isGoProModalOpen, setIsGoProModalOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
 
+  const userEmail = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('tucky_auth_user');
+      if (!raw) return '';
+      const parsed = JSON.parse(raw);
+      return parsed.user?.email || parsed.email || '';
+    } catch {
+      return '';
+    }
+  }, []);
+
   const handleInstallPwaClick = async () => {
     if (isInstallable) {
       const accepted = await install();
@@ -109,8 +121,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleToggleHaptic = () => {
     const next = !settings.hapticFeedback;
     onUpdateSettings({ hapticFeedback: next });
-    if (next && navigator.vibrate) {
-      navigator.vibrate([15, 30, 15]);
+    try {
+      localStorage.setItem('tucky_haptic_enabled', next ? 'true' : 'false');
+    } catch {}
+    if (next) {
+      triggerHaptic(true, [20, 35, 20]);
     }
   };
 
@@ -355,10 +370,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
 
-        {/* DOWNLOAD / INSTALL PWA SECTION */}
+        {/* DOWNLOAD / INSTALL SECTION - Friendly wording, no visible technical PWA jargon */}
         <div>
           <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
-            {isBR ? 'Aplicativo no Celular (PWA)' : 'Mobile App (PWA)'}
+            {isBR ? 'Aplicativo no Celular' : 'Mobile App'}
           </div>
           <div className="rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]">
             <div className="flex items-center justify-between gap-3 mb-3">
@@ -371,14 +386,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <span className="text-sm font-black text-neutral-900">
                       {isBR ? 'Baixar App no Celular' : 'Download App to Phone'}
                     </span>
-                    <span className="rounded-md border border-black bg-black px-1.5 py-0.5 text-[9px] font-black uppercase text-[#FDC835]">
-                      PWA
-                    </span>
                   </div>
                   <div className="text-[11px] text-neutral-500 font-semibold mt-0.5 leading-tight">
                     {isBR
-                      ? 'Instale na tela inicial: 100% offline, rápido e sem loja de apps.'
-                      : 'Install on home screen: 100% offline, fast, and no app store needed.'}
+                      ? 'Instale na sua tela inicial: 100% offline, rápido e sem precisar de loja de aplicativos.'
+                      : 'Install on your home screen: 100% offline, fast, and no app store needed.'}
                   </div>
                 </div>
               </div>
@@ -403,8 +415,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       ? 'Baixar e Instalar Agora'
                       : 'Download & Install Now'
                     : isBR
-                    ? 'Baixar App no Celular (PWA)'
-                    : 'Download App to Phone (PWA)'}
+                    ? 'Instalar Aplicativo no Celular'
+                    : 'Install Mobile Application'}
                 </span>
               </button>
             )}
@@ -420,17 +432,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* USER LOGIN & SESSION CARD */}
             <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-rose-100">
+                <div className="flex items-center gap-3 min-w-0 pr-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-rose-100 shrink-0">
                     <LogIn size={18} className="text-rose-800" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs font-black text-neutral-900">
                       {isBR ? 'Sair da Conta' : 'Sign Out'}
                     </div>
-                    <div className="text-[10px] text-neutral-500 font-semibold">
-                      {isBR ? 'Desconectar deste dispositivo' : 'Disconnect from this device'}
-                    </div>
+                    {userEmail ? (
+                      <div className="text-[11px] font-bold text-neutral-600 truncate max-w-[190px] sm:max-w-[240px]">
+                        {userEmail}
+                      </div>
+                    ) : (
+                      <div className="text-[10px] text-neutral-500 font-semibold">
+                        {isBR ? 'Desconectar deste dispositivo' : 'Disconnect from this device'}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <button
@@ -439,7 +457,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     localStorage.removeItem('tucky_auth_user');
                     window.location.reload();
                   }}
-                  className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-rose-500 px-3 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-rose-600 cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-rose-500 px-3 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-rose-600 cursor-pointer shrink-0"
                 >
                   <span>{isBR ? 'Sair' : 'Logout'}</span>
                 </button>

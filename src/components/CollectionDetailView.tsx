@@ -423,8 +423,8 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
           </div>
         )}
 
-        {/* Subcollections row at the top - straight horizontal draggable line (Max 24 for Pro) */}
-        {(subcollections.length > 0 || isPro) && (
+        {/* Subcollections row at the top - only for root collections, with strict plan limits (Free: 3, Pro: 24) */}
+        {!collection.parentId && (
           <div className="mt-3.5 pt-2.5 border-t border-black/10">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
@@ -432,15 +432,15 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                   {isBR ? 'Subcoleções' : 'Sub-collections'}
                 </span>
                 <span className="rounded-full border border-black bg-[#FDC835] px-2 py-0.5 text-[10px] font-black text-black">
-                  {subcollections.length}/24
+                  {subcollections.length}/{isPro ? 24 : 3}
                 </span>
               </div>
-              {subcollections.length < 24 && onCreateSubcollection && (
+              {onCreateSubcollection && (
                 <button
                   type="button"
                   onClick={() => {
-                    if (!isPro) {
-                      onOpenPremium?.();
+                    if (subcollections.length >= (isPro ? 24 : 3)) {
+                      if (!isPro) onOpenPremium?.();
                     } else {
                       onCreateSubcollection(collection);
                     }
@@ -448,7 +448,15 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                   className="flex items-center gap-1 text-[11px] font-black text-black hover:underline cursor-pointer"
                 >
                   <Plus size={13} strokeWidth={3} />
-                  <span>{isBR ? 'Adicionar' : 'Add'}</span>
+                  <span>
+                    {subcollections.length >= (isPro ? 24 : 3) && !isPro
+                      ? isBR
+                        ? 'Desbloquear mais'
+                        : 'Unlock more'
+                      : isBR
+                      ? 'Adicionar'
+                      : 'Add'}
+                  </span>
                 </button>
               )}
             </div>
@@ -490,13 +498,13 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                 );
               })}
 
-              {/* Add subcollection button in horizontal straight line */}
-              {subcollections.length < 24 && onCreateSubcollection && (
+              {/* Add subcollection button in horizontal line */}
+              {onCreateSubcollection && (
                 <button
                   type="button"
                   onClick={() => {
-                    if (!isPro) {
-                      onOpenPremium?.();
+                    if (subcollections.length >= (isPro ? 24 : 3)) {
+                      if (!isPro) onOpenPremium?.();
                     } else {
                       onCreateSubcollection(collection);
                     }
@@ -504,7 +512,15 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                   className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl border-2 border-dashed border-black/40 bg-neutral-50 hover:bg-amber-50 hover:border-black text-neutral-700 hover:text-black transition-all cursor-pointer text-xs font-black"
                 >
                   <Plus size={15} strokeWidth={2.5} />
-                  <span>{isBR ? 'Nova Subcoleção' : 'New Sub-collection'}</span>
+                  <span>
+                    {subcollections.length >= (isPro ? 24 : 3) && !isPro
+                      ? isBR
+                        ? 'Mais com Pro (até 24)'
+                        : 'More with Pro (up to 24)'
+                      : isBR
+                      ? 'Nova Subcoleção'
+                      : 'New Sub-collection'}
+                  </span>
                 </button>
               )}
             </div>

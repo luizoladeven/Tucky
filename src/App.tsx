@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Collection, LinkItem, UserSettings, ActiveScreen } from './types';
 import { api } from './services/api';
 import { MainHeader } from './components/MainHeader';
@@ -18,6 +18,8 @@ import { Onboarding } from './components/Onboarding';
 import { AlertModal } from './components/AlertModal';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { TuckyMascot } from './components/TuckyMascot';
+import { TuckyCrown } from './components/TuckyCrown';
+import { triggerHaptic } from './utils/haptics';
 import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn } from 'lucide-react';
 import { motion } from 'motion/react';
 import { I18nProvider, useI18n } from './context/I18nContext';
@@ -28,8 +30,16 @@ import { LandingView } from './components/landing/LandingView';
 function TuckyApp() {
   const { t, locale, country, setLocale, config, userProfile, updateUserId } = useI18n();
 
-  // Root View Mode: Login Screen vs Landing Page vs Full Web App
-  const [viewMode, setViewMode] = useState<'login' | 'landing' | 'app'>('login');
+  // Root View Mode: Synchronously check if user is already authenticated to eliminate the 4-second delay / login screen flicker
+  const [viewMode, setViewMode] = useState<'login' | 'landing' | 'app'>(() => {
+    try {
+      const authData = localStorage.getItem('tucky_auth_user');
+      if (authData) return 'app';
+      return 'landing';
+    } catch {
+      return 'landing';
+    }
+  });
   
   // App Data State
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -272,22 +282,62 @@ function TuckyApp() {
         if (selectedCollection?.id === data.id) {
           setSelectedCollection(updated);
         }
+        triggerHaptic(settings.hapticFeedback, 20);
         showToast(country === 'BR' ? `Coleção "${updated.name}" atualizada` : `Updated "${updated.name}"`);
       } else {
-        if (!settings.isPro && collections.length >= 3) {
-          setGoProSubtitle(
-            country === 'BR'
-              ? 'Mais de 3 coleções é um recurso Pro.\nVeja o que você ganha com o Pro:'
-              : "More than 3 collections is a Pro feature.\nHere's what you get with Pro:"
-          );
-          setIsGoProModalOpen(true);
-          return;
+        // Limits & Subcollection validation
+        if (data.parentId) {
+          // Check if parent is already a subcollection (prevent nesting)
+          const parentCol = collections.find((c) => c.id === data.parentId);
+          if (parentCol?.parentId) {
+            showToast(
+              country === 'BR'
+                ? 'Não é permitido criar subcoleção dentro de outra subcoleção.'
+                : 'Cannot create a subcollection inside another subcollection.',
+              'error'
+            );
+            return;
+          }
+
+          const existingSubs = collections.filter((c) => c.parentId === data.parentId);
+          const maxSubs = settings.isPro ? 24 : 3;
+          if (existingSubs.length >= maxSubs) {
+            if (!settings.isPro) {
+              setGoProSubtitle(
+                country === 'BR'
+                  ? 'O plano Free permite até 3 subcoleções por coleção. Faça o upgrade para o Pro para criar até 24!'
+                  : 'Free plan allows up to 3 sub-collections per collection. Upgrade to Pro to create up to 24!'
+              );
+              setIsGoProModalOpen(true);
+            } else {
+              showToast(
+                country === 'BR'
+                  ? 'Limite máximo de 24 subcoleções atingido nesta coleção.'
+                  : 'Maximum limit of 24 sub-collections reached in this collection.',
+                'error'
+              );
+            }
+            return;
+          }
+        } else {
+          // Root collection limit for Free plan (3 root collections)
+          const rootCount = collections.filter((c) => !c.parentId).length;
+          if (!settings.isPro && rootCount >= 3) {
+            setGoProSubtitle(
+              country === 'BR'
+                ? 'Mais de 3 coleções é um recurso Pro.\nVeja o que você ganha com o Pro:'
+                : "More than 3 collections is a Pro feature.\nHere's what you get with Pro:"
+            );
+            setIsGoProModalOpen(true);
+            return;
+          }
         }
 
         const created = await api.createCollection(data);
         setNewlyCreatedCollectionId(created.id);
         setTimeout(() => setNewlyCreatedCollectionId(null), 2500);
         setCollections((prev) => [created, ...prev]);
+        triggerHaptic(settings.hapticFeedback, [20, 30]);
         showToast(
           data.parentId
             ? country === 'BR'
@@ -298,8 +348,9 @@ function TuckyApp() {
             : `Created collection "${created.name}"`
         );
       }
-    } catch (err) {
-      showToast(country === 'BR' ? 'Erro ao salvar coleção' : 'Error saving collection', 'error');
+    } catch (err: any) {
+      const msg = err?.message || '';
+      showToast(msg || (country === 'BR' ? 'Erro ao salvar coleção' : 'Error saving collection'), 'error');
     }
   };
 
@@ -307,9 +358,16 @@ function TuckyApp() {
     if (skipConfirm || window.confirm(country === 'BR' ? `Excluir "${col.name}" e todos os links salvos nela?` : `Delete "${col.name}" and all its saved links?`)) {
       try {
         await api.deleteCollection(col.id);
-        setCollections((prev) => prev.filter((c) => c.id !== col.id));
-        setLinks((prev) => prev.filter((l) => l.collectionId !== col.id));
-        if (selectedCollection?.id === col.id) {
+        triggerHaptic(settings.hapticFeedback, [30, 40]);
+
+        // Cascade delete: find all subcollections of this collection
+        const subIds = collections.filter((c) => c.parentId === col.id).map((c) => c.id);
+        const removedCollectionIds = new Set([col.id, ...subIds]);
+
+        setCollections((prev) => prev.filter((c) => !removedCollectionIds.has(c.id)));
+        setLinks((prev) => prev.filter((l) => !removedCollectionIds.has(l.collectionId)));
+
+        if (selectedCollection && removedCollectionIds.has(selectedCollection.id)) {
           setSelectedCollection(null);
           setActiveScreen('main');
         }
@@ -582,7 +640,25 @@ function TuckyApp() {
   const bgClass = settings.theme === 'cozy' ? 'bg-[#FAF6EE]' : 'bg-neutral-50';
   const isBR = country === 'BR';
 
-  // If in Login mode, render the full Login screen
+  // Only root collections are displayed on the main home screen (Item 4)
+  const rootCollections = useMemo(
+    () => collections.filter((c) => !c.parentId),
+    [collections]
+  );
+
+  // Fast splash screen if app is already authenticated while loading state (Item 2)
+  if (viewMode === 'app' && isLoading) {
+    return (
+      <div className="min-h-screen w-full bg-[#FAF6EE] flex flex-col items-center justify-center select-none">
+        <div className="flex flex-col items-center animate-pulse">
+          <TuckyMascot size={64} withShadow />
+          <span className="mt-3 text-xs font-black text-neutral-800 tracking-wider uppercase">Tucky</span>
+        </div>
+      </div>
+    );
+  }
+
+  // If in Landing mode, render the full Landing screen
   if (viewMode === 'landing') {
     return <LandingView onOpenLogin={() => setViewMode('login')} />;
   }
@@ -620,7 +696,13 @@ function TuckyApp() {
 
         {/* SCREEN 1: Main Home Dashboard */}
         {activeScreen === 'main' && (
-          <div className="flex-1 flex flex-col">
+          <motion.div
+            key="main-screen"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
             {/* Header */}
             <MainHeader
               onOpenSettings={() => setActiveScreen('settings')}
@@ -645,14 +727,14 @@ function TuckyApp() {
               isLoading={isQuickSaving}
             />
 
-            {/* Notification Banner: Links Waiting (Screenshot 5) */}
+            {/* Notification Banner: Links Waiting */}
             {links.some((l) => l.isNew) && (
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 onClick={() => {
                   const newest = links.find((l) => l.isNew);
-                  const targetCol = collections.find((c) => c.id === newest?.collectionId) || collections[0];
+                  const targetCol = collections.find((c) => c.id === newest?.collectionId) || rootCollections[0];
                   if (targetCol) {
                     setSelectedCollection(targetCol);
                     setActiveScreen('collection');
@@ -687,13 +769,13 @@ function TuckyApp() {
                     {t.myCollections}
                   </h2>
                   <span className="rounded-full border border-black/30 bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-600">
-                    {collections.length}
+                    {rootCollections.length}
                   </span>
                 </div>
 
                 <button
                   onClick={() => {
-                    if (!settings.isPro && collections.length >= 3) {
+                    if (!settings.isPro && rootCollections.length >= 3) {
                       setGoProSubtitle(
                         country === 'BR'
                           ? 'Mais de 3 coleções é um recurso Pro.\nVeja o que você ganha com o Pro:'
@@ -712,10 +794,10 @@ function TuckyApp() {
                 </button>
               </div>
 
-              {/* Collections Grid */}
-              {collections.length > 0 ? (
+              {/* Collections Grid - Strictly Root Collections */}
+              {rootCollections.length > 0 ? (
                 <div className="grid grid-cols-2 gap-3.5">
-                  {collections.map((col) => {
+                  {rootCollections.map((col) => {
                     const colLinks = links.filter((l) => l.collectionId === col.id);
                     const hasNew = colLinks.some((l) => l.isNew);
                     return (
@@ -746,7 +828,7 @@ function TuckyApp() {
                   </p>
                   <button
                     onClick={() => {
-                      if (!settings.isPro && collections.length >= 3) {
+                      if (!settings.isPro && rootCollections.length >= 3) {
                         setGoProSubtitle(
                           country === 'BR'
                             ? 'Mais de 3 coleções é um recurso Pro.\nVeja o que você ganha com o Pro:'
@@ -766,14 +848,16 @@ function TuckyApp() {
                 </div>
               )}
 
-              {/* Pro Promotion banner if Free */}
+              {/* Pro Promotion banner if Free (Item 10: TuckyCrown in place of emoji) */}
               {!settings.isPro && (
                 <div
                   onClick={() => setIsPremiumOpen(true)}
-                  className="mt-6 cursor-pointer rounded-2xl border-2 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[2.5px_2.5px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
+                  className="mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xl">👑</span>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] shrink-0">
+                      <TuckyCrown size={20} />
+                    </div>
                     <div>
                       <h4 className="text-xs font-black text-neutral-900">
                         {isBR ? 'Desbloquear Tucky Pro' : 'Unlock Tucky Pro'}
@@ -791,134 +875,158 @@ function TuckyApp() {
                 </div>
               )}
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* SCREEN 2: Collection Detail Explorer */}
         {activeScreen === 'collection' && selectedCollection && (
-          <CollectionDetailView
-            collection={selectedCollection}
-            links={links.filter((l) => l.collectionId === selectedCollection.id)}
-            allCollections={collections}
-            allLinks={links}
-            isPro={settings.isPro}
-            onBack={() => {
-              if (selectedCollection.parentId) {
-                const parent = collections.find((c) => c.id === selectedCollection.parentId);
-                if (parent) {
-                  setSelectedCollection(parent);
+          <motion.div
+            key={`col-${selectedCollection.id}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
+            <CollectionDetailView
+              collection={selectedCollection}
+              links={links.filter((l) => l.collectionId === selectedCollection.id)}
+              allCollections={collections}
+              allLinks={links}
+              isPro={settings.isPro}
+              onBack={() => {
+                if (selectedCollection.parentId) {
+                  const parent = collections.find((c) => c.id === selectedCollection.parentId);
+                  if (parent) {
+                    setSelectedCollection(parent);
+                    return;
+                  }
+                }
+                setSelectedCollection(null);
+                setActiveScreen('main');
+              }}
+              onAddLink={() => {
+                const linksTodayCount = links.filter((l) => {
+                  const d = new Date(l.createdAt);
+                  const now = new Date();
+                  return (
+                    d.getDate() === now.getDate() &&
+                    d.getMonth() === now.getMonth() &&
+                    d.getFullYear() === now.getFullYear()
+                  );
+                }).length;
+
+                if (!settings.isPro && linksTodayCount >= 4) {
+                  setGoProSubtitle(
+                    country === 'BR'
+                      ? 'Salvar mais de 4 links por dia é um recurso Pro.\nVeja o que você ganha com o Pro:'
+                      : "Saving more than 4 links a day is a Pro feature.\nHere's what you get with Pro:"
+                  );
+                  setIsGoProModalOpen(true);
                   return;
                 }
-              }
-              setSelectedCollection(null);
-              setActiveScreen('main');
-            }}
-            onAddLink={() => {
-              const linksTodayCount = links.filter((l) => {
-                const d = new Date(l.createdAt);
-                const now = new Date();
-                return (
-                  d.getDate() === now.getDate() &&
-                  d.getMonth() === now.getMonth() &&
-                  d.getFullYear() === now.getFullYear()
-                );
-              }).length;
-
-              if (!settings.isPro && linksTodayCount >= 4) {
-                setGoProSubtitle(
-                  country === 'BR'
-                    ? 'Salvar mais de 4 links por dia é um recurso Pro.\nVeja o que você ganha com o Pro:'
-                    : "Saving more than 4 links a day is a Pro feature.\nHere's what you get with Pro:"
-                );
-                setIsGoProModalOpen(true);
-                return;
-              }
-              setEditingLink(null);
-              setAddLinkDefaultUrl('');
-              setIsAddLinkOpen(true);
-            }}
-            onEditCollection={(col) => {
-              setEditingCollection(col);
-              setSubcollectionParent(null);
-              setIsAddCollectionOpen(true);
-            }}
-            onDeleteCollection={handleDeleteCollection}
-            onOpenActions={(link) => {
-              setHoldLink(link);
-              setIsHoldActionsOpen(true);
-            }}
-            onOpenUrl={handleOpenUrl}
-            onBulkDelete={handleBulkDelete}
-            onBulkMove={handleBulkMove}
-            onShareCollection={handleShareCollection}
-            onCreateSubcollection={(parentCol) => {
-              setSubcollectionParent(parentCol);
-              setEditingCollection(null);
-              setIsAddCollectionOpen(true);
-            }}
-            onSelectCollection={(col) => {
-              setSelectedCollection(col);
-            }}
-            onOpenPremium={() => setIsPremiumOpen(true)}
-            onUpdateLink={async (id, updates) => {
-              await api.updateLink(id, updates);
-              setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
-            }}
-            onRefreshMetadata={handleRefreshMetadata}
-            onDeleteLink={handleDeleteLink}
-            onShareLink={handleShareLink}
-            onMoveLink={handleOpenMoveLink}
-          />
+                setEditingLink(null);
+                setAddLinkDefaultUrl('');
+                setIsAddLinkOpen(true);
+              }}
+              onEditCollection={(col) => {
+                setEditingCollection(col);
+                setSubcollectionParent(null);
+                setIsAddCollectionOpen(true);
+              }}
+              onDeleteCollection={handleDeleteCollection}
+              onOpenActions={(link) => {
+                setHoldLink(link);
+                setIsHoldActionsOpen(true);
+              }}
+              onOpenUrl={handleOpenUrl}
+              onBulkDelete={handleBulkDelete}
+              onBulkMove={handleBulkMove}
+              onShareCollection={handleShareCollection}
+              onCreateSubcollection={(parentCol) => {
+                setSubcollectionParent(parentCol);
+                setEditingCollection(null);
+                setIsAddCollectionOpen(true);
+              }}
+              onSelectCollection={(col) => {
+                setSelectedCollection(col);
+              }}
+              onOpenPremium={() => setIsPremiumOpen(true)}
+              onUpdateLink={async (id, updates) => {
+                await api.updateLink(id, updates);
+                setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
+              }}
+              onRefreshMetadata={handleRefreshMetadata}
+              onDeleteLink={handleDeleteLink}
+              onShareLink={handleShareLink}
+              onMoveLink={handleOpenMoveLink}
+            />
+          </motion.div>
         )}
 
         {/* SCREEN 3: Search Library View */}
         {activeScreen === 'search' && (
-          <LibrarySearchView
-            collections={collections}
-            links={links}
-            tags={tags}
-            onClose={() => setActiveScreen('main')}
-            onSelectCollection={(col) => {
-              setSelectedCollection(col);
-              setActiveScreen('collection');
-            }}
-            onOpenActions={(link) => {
-              setHoldLink(link);
-              setIsHoldActionsOpen(true);
-            }}
-            onOpenUrl={handleOpenUrl}
-            onHoldCollection={handleCollectionHold}
-            onUpdateLink={async (id, updates) => {
-              await api.updateLink(id, updates);
-              setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
-            }}
-            onRefreshMetadata={handleRefreshMetadata}
-            onDeleteLink={handleDeleteLink}
-            onShareLink={handleShareLink}
-            onMoveLink={handleOpenMoveLink}
-          />
+          <motion.div
+            key="search-screen"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
+            <LibrarySearchView
+              collections={collections}
+              links={links}
+              tags={tags}
+              onClose={() => setActiveScreen('main')}
+              onSelectCollection={(col) => {
+                setSelectedCollection(col);
+                setActiveScreen('collection');
+              }}
+              onOpenActions={(link) => {
+                setHoldLink(link);
+                setIsHoldActionsOpen(true);
+              }}
+              onOpenUrl={handleOpenUrl}
+              onHoldCollection={handleCollectionHold}
+              onUpdateLink={async (id, updates) => {
+                await api.updateLink(id, updates);
+                setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
+              }}
+              onRefreshMetadata={handleRefreshMetadata}
+              onDeleteLink={handleDeleteLink}
+              onShareLink={handleShareLink}
+              onMoveLink={handleOpenMoveLink}
+            />
+          </motion.div>
         )}
 
         {/* SCREEN 4: Settings View */}
         {activeScreen === 'settings' && (
-          <SettingsView
-            settings={settings}
-            collections={collections}
-            links={links}
-            onBack={() => setActiveScreen('main')}
-            onUpdateSettings={async (newSet) => {
-              const updated = await api.updateSettings(newSet);
-              setSettings((prev) => ({ ...prev, ...updated }));
-            }}
-            onOpenPremium={() => setIsPremiumOpen(true)}
-            onOpenHowTo={() => setIsOnboardingOpen(true)}
-            onExportBackup={handleExportBackup}
-            onImportBackup={handleImportBackup}
-            onClearAllData={handleClearAllData}
-            onShowToast={showToast}
-            
-            onOpenLogin={() => setViewMode('login')}
-          />
+          <motion.div
+            key="settings-screen"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
+            <SettingsView
+              settings={settings}
+              collections={collections}
+              links={links}
+              onBack={() => setActiveScreen('main')}
+              onUpdateSettings={async (newSet) => {
+                const updated = await api.updateSettings(newSet);
+                setSettings((prev) => ({ ...prev, ...updated }));
+              }}
+              onOpenPremium={() => setIsPremiumOpen(true)}
+              onOpenHowTo={() => setIsOnboardingOpen(true)}
+              onExportBackup={handleExportBackup}
+              onImportBackup={handleImportBackup}
+              onClearAllData={handleClearAllData}
+              onShowToast={showToast}
+              
+              onOpenLogin={() => setViewMode('login')}
+            />
+          </motion.div>
         )}
 
         {/* MODAL: Add / Edit Collection */}

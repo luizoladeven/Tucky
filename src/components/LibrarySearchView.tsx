@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Collection, LinkItem, LibraryFilter } from '../types';
 import {
@@ -84,13 +84,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
   const isBR = country === 'BR';
   const pinnedCount = links.filter((l) => l.isPinned).length;
 
-  // Computed unified list of tags from both tags prop and all links
+  // Computed list of tags: ONLY display tags currently present in at least one link
   const allAvailableTags = useMemo(() => {
     const set = new Set<string>();
-    (tags || []).forEach((t) => {
-      const clean = t.trim().toLowerCase().replace(/^#/, '');
-      if (clean) set.add(clean);
-    });
     (links || []).forEach((l) => {
       (l.tags || []).forEach((t) => {
         const clean = t.trim().toLowerCase().replace(/^#/, '');
@@ -98,7 +94,17 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
       });
     });
     return Array.from(set).sort();
-  }, [tags, links]);
+  }, [links]);
+
+  // If active selected tag no longer exists in any link, clear it immediately
+  useEffect(() => {
+    if (selectedTag) {
+      const clean = selectedTag.trim().toLowerCase().replace(/^#/, '');
+      if (!allAvailableTags.includes(clean)) {
+        setSelectedTag(null);
+      }
+    }
+  }, [allAvailableTags, selectedTag]);
 
   // Count links per tag
   const getTagCount = (tag: string) => {
@@ -324,10 +330,13 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
           <div className="flex items-center justify-between rounded-xl border-2 border-black bg-amber-100 px-3.5 py-2 text-xs font-bold text-black shadow-xs">
             <span>{isBR ? `Filtrando por #${selectedTag}` : `Filtering by #${selectedTag}`}</span>
             <button
-              onClick={() => setSelectedTag(null)}
-              className="text-neutral-700 hover:text-black underline font-extrabold cursor-pointer"
+              type="button"
+              onClick={() => {
+                setSelectedTag(null);
+              }}
+              className="text-neutral-900 hover:text-rose-700 underline font-extrabold cursor-pointer transition-colors"
             >
-              {isBR ? 'Limpar tag' : 'Clear tag'}
+              {isBR ? 'Limpar' : 'Clear'}
             </button>
           </div>
         )}
@@ -341,10 +350,13 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
               </div>
               {selectedTag && (
                 <button
-                  onClick={() => setSelectedTag(null)}
-                  className="text-xs font-black text-neutral-600 hover:text-black underline"
+                  type="button"
+                  onClick={() => {
+                    setSelectedTag(null);
+                  }}
+                  className="text-xs font-black text-rose-600 hover:text-rose-800 underline cursor-pointer transition-colors"
                 >
-                  {isBR ? 'Ver todas' : 'View all'}
+                  {isBR ? 'Limpar' : 'Clear'}
                 </button>
               )}
             </div>

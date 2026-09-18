@@ -233,6 +233,25 @@ export class StorageService {
     };
   }
 
+  // Helper to sync and cleanup orphan tags
+  async syncUserTags(userId: string) {
+    try {
+      // Delete tags that are no longer used by any link of this user
+      await this.pool.query(
+        `DELETE FROM tags 
+         WHERE user_id = $1 
+           AND tag NOT IN (
+             SELECT DISTINCT unnest(tags) 
+             FROM links 
+             WHERE user_id = $1
+           )`,
+        [userId]
+      );
+    } catch (e) {
+      // Non-blocking catch
+    }
+  }
+
   async getCollections(userId: string) {
     const res = await this.pool.query('SELECT * FROM collections WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
     return res.rows.map(mapCollectionRow);
@@ -243,21 +262,53 @@ export class StorageService {
 
     // Rule: Sub-collections (parentId provided)
     if (data.parentId) {
-      // Check if user is Pro
-      const settingsRes = await this.pool.query('SELECT is_pro FROM settings WHERE user_id = $1', [userId]);
-      const isPro = settingsRes.rows.length > 0 ? Boolean(settingsRes.rows[0].is_pro) : false;
-      if (!isPro) {
-        throw new Error('Apenas usuários Pro podem criar subcoleções.');
+      // 1. Verify parent collection exists and belongs to this user
+      const parentRes = await this.pool.query(
+        'SELECT id, parent_id FROM collections WHERE id = $1 AND user_id = $2',
+        [data.parentId, userId]
+      );
+      if (parentRes.rows.length === 0) {
+        throw new Error('Coleção pai não encontrada ou não pertence a este usuário.');
       }
 
-      // Pro users can create up to 24 subcollections per collection
+      const parentRow = parentRes.rows[0];
+
+      // 2. Prevent infinite hierarchy: subcollections cannot have child subcollections
+      if (parentRow.parent_id) {
+        throw new Error('Não é permitido criar subcoleções dentro de outra subcoleção.');
+      }
+
+      // 3. Plan limit validation: Free max 3 subcollections, Pro max 24 subcollections
+      const settingsRes = await this.pool.query('SELECT is_pro FROM settings WHERE user_id = $1', [userId]);
+      const isPro = settingsRes.rows.length > 0 ? Boolean(settingsRes.rows[0].is_pro) : false;
+      const maxSubcollections = isPro ? 24 : 3;
+
       const countRes = await this.pool.query(
         'SELECT COUNT(*) FROM collections WHERE user_id = $1 AND parent_id = $2',
         [userId, data.parentId]
       );
       const currentCount = parseInt(countRes.rows[0].count, 10);
-      if (currentCount >= 24) {
-        throw new Error('O usuário Pro só pode criar até 24 subcoleções por coleção.');
+
+      // Never exceed plan limit and absolute ceiling of 24
+      if (currentCount >= maxSubcollections || currentCount >= 24) {
+        if (!isPro) {
+          throw new Error('O plano Free permite até 3 subcoleções por coleção. Faça upgrade para o Tucky Pro para ter até 24!');
+        }
+        throw new Error('Limite máximo de 24 subcoleções por coleção atingido.');
+      }
+    } else {
+      // Rule: Free plan root collections limit (3 root collections)
+      const settingsRes = await this.pool.query('SELECT is_pro FROM settings WHERE user_id = $1', [userId]);
+      const isPro = settingsRes.rows.length > 0 ? Boolean(settingsRes.rows[0].is_pro) : false;
+      if (!isPro) {
+        const rootCountRes = await this.pool.query(
+          'SELECT COUNT(*) FROM collections WHERE user_id = $1 AND parent_id IS NULL',
+          [userId]
+        );
+        const rootCount = parseInt(rootCountRes.rows[0].count, 10);
+        if (rootCount >= 3) {
+          throw new Error('O plano Free permite até 3 coleções. Faça upgrade para o Tucky Pro para ter coleções ilimitadas!');
+        }
       }
     }
 
@@ -292,11 +343,18 @@ export class StorageService {
   }
 
   async deleteCollection(userId: string, id: string) {
-    const res = await this.pool.query('DELETE FROM collections WHERE id = $1 AND user_id = $2', [id, userId]);
-    // Also delete links in this collection
-    await this.pool.query('DELETE FROM links WHERE collection_id = $1 AND user_id = $2', [id, userId]);
-    // Also delete any subcollections belonging to this collection
+    // 1. Get all child subcollections
+    const subRes = await this.pool.query('SELECT id FROM collections WHERE parent_id = $1 AND user_id = $2', [id, userId]);
+    const allColIds = [id, ...subRes.rows.map((r: any) => r.id)];
+
+    // 2. Cascade delete all links in this collection and its subcollections
+    await this.pool.query('DELETE FROM links WHERE collection_id = ANY($1::text[]) AND user_id = $2', [allColIds, userId]);
+
+    // 3. Delete child subcollections
     await this.pool.query('DELETE FROM collections WHERE parent_id = $1 AND user_id = $2', [id, userId]);
+
+    // 4. Delete the parent collection
+    const res = await this.pool.query('DELETE FROM collections WHERE id = $1 AND user_id = $2', [id, userId]);
     return res.rowCount ? res.rowCount > 0 : false;
   }
 
@@ -315,7 +373,9 @@ export class StorageService {
   async addLink(userId: string, data: any) {
     await this.ensureUser(userId);
     const id = data.id || `link-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const cleanTags = (data.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
+    const rawTags = (data.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
+    const cleanTags = Array.from(new Set(rawTags));
+
     await this.pool.query(
       `INSERT INTO links (id, user_id, url, title, description, image_url, favicon, domain, collection_id, tags, is_pinned, is_new, is_video, is_saving, notes)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
@@ -332,7 +392,7 @@ export class StorageService {
       }
     }
 
-    return { id, ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    return { id, ...data, tags: cleanTags, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   }
 
   async updateLink(userId: string, id: string, updates: any) {
@@ -340,6 +400,11 @@ export class StorageService {
     const setClause: string[] = [];
     const values: any[] = [id, userId];
     let idx = 3;
+
+    if (updates.tags) {
+      const rawTags = (updates.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
+      updates.tags = Array.from(new Set(rawTags));
+    }
 
     const fields = ['url', 'title', 'description', 'image_url', 'favicon', 'domain', 'collection_id', 'tags', 'is_pinned', 'is_new', 'is_video', 'is_saving', 'notes'];
     
@@ -361,7 +426,7 @@ export class StorageService {
 
     await this.pool.query(`UPDATE links SET ${setClause.join(', ')} WHERE id = $1 AND user_id = $2`, values);
     
-    // Add new tags
+    // Add new tags to master list
     if (updates.tags && updates.tags.length > 0) {
       for (const tag of updates.tags) {
         const clean = tag.trim().toLowerCase().replace(/^#/, '');
@@ -370,6 +435,9 @@ export class StorageService {
         }
       }
     }
+
+    // Clean up any orphan tags that are no longer used by any link of this user
+    await this.syncUserTags(userId);
     
     const res = await this.pool.query('SELECT * FROM links WHERE id = $1 AND user_id = $2', [id, userId]);
     if (res.rows.length === 0) return null;
@@ -378,11 +446,13 @@ export class StorageService {
 
   async deleteLink(userId: string, id: string) {
     const res = await this.pool.query('DELETE FROM links WHERE id = $1 AND user_id = $2', [id, userId]);
+    await this.syncUserTags(userId);
     return res.rowCount ? res.rowCount > 0 : false;
   }
 
   async bulkDeleteLinks(userId: string, ids: string[]) {
     const res = await this.pool.query('DELETE FROM links WHERE user_id = $1 AND id = ANY($2)', [userId, ids]);
+    await this.syncUserTags(userId);
     return res.rowCount || 0;
   }
 

@@ -136,7 +136,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
       transition={
         isNewlyCreated
           ? {
-              duration: 0.65,
+              duration: 0.22,
               times: [0, 0.45, 0.7, 0.85, 1],
               ease: 'easeOut',
             }

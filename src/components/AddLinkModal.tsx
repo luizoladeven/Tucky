@@ -139,8 +139,9 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
       const clean = tagInput.trim().toLowerCase().replace(/^#/, '');
-      if (clean && !tags.includes(clean)) {
-        setTags([...tags, clean]);
+      if (clean) {
+        // Automatic replacement: if a link already has a tag and user enters a new one, replace the previous tag
+        setTags([clean]);
         setTagInput('');
       }
     }
@@ -150,9 +151,22 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
     setTags(tags.filter((t) => t !== tagToRemove));
   };
 
+  const editTag = (tagToEdit: string) => {
+    setTagInput(tagToEdit);
+    setTags(tags.filter((t) => t !== tagToEdit));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) return;
+
+    let finalTags = [...tags];
+    if (tagInput.trim()) {
+      const clean = tagInput.trim().toLowerCase().replace(/^#/, '');
+      if (clean) {
+        finalTags = [clean];
+      }
+    }
 
     onSave({
       id: initialLink?.id,
@@ -163,7 +177,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       favicon,
       domain: domain || 'link',
       collectionId: collectionId || (collections[0]?.id ?? ''),
-      tags,
+      tags: finalTags,
       isPinned,
       notes: notes.trim(),
     });
