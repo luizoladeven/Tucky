@@ -1,4 +1,4 @@
-import { AppState, Collection, LinkItem, UrlMetadata, UserSettings } from '../types';
+import { AppState, AuthUser, Collection, LinkItem, UrlMetadata, UserSettings } from '../types';
 
 const API_BASE = '/api';
 
@@ -8,7 +8,12 @@ function getHeaders() {
     const authData = localStorage.getItem('tucky_auth_user');
     if (authData) {
       const user = JSON.parse(authData);
-      if (user.id) headers['x-user-id'] = user.id;
+      if (user.token) {
+        headers['Authorization'] = `Bearer ${user.token}`;
+      }
+      if (user.id) {
+        headers['x-user-id'] = user.id;
+      }
     }
   } catch {}
   return headers;
@@ -184,5 +189,25 @@ export const api = {
       body: JSON.stringify(settings),
     });
     return parseJsonResponse<UserSettings>(res, 'Failed to update settings');
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        headers: getHeaders(),
+      });
+    } catch {}
+    localStorage.removeItem('tucky_auth_user');
+  },
+
+  async getMe(): Promise<{ user: AuthUser }> {
+    const res = await fetch(`${API_BASE}/auth/me`, { headers: getHeaders() });
+    return parseJsonResponse<{ user: AuthUser }>(res, 'Failed to fetch user session');
+  },
+
+  async verifyAdmin(): Promise<{ authorized: boolean; message: string; user: AuthUser }> {
+    const res = await fetch(`${API_BASE}/admin/verify`, { headers: getHeaders() });
+    return parseJsonResponse<{ authorized: boolean; message: string; user: AuthUser }>(res, 'Admin verification failed');
   },
 };

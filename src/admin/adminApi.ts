@@ -1,0 +1,372 @@
+import {
+  AdminOverview,
+  AdminUsersListResult,
+  AdminUserDetails,
+  AdminAuditLogsResult,
+  AdminSystemHealth,
+  AdminContentLinksResult,
+  AdminContentLinkItem,
+  DomainBlacklistItem,
+} from './types';
+import { AuthUser, UserRole, UserAccountStatus } from '../types';
+
+const ADMIN_API_BASE = '/api/admin';
+
+function getAdminHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+
+  try {
+    const authData = localStorage.getItem('tucky_auth_user');
+    if (authData) {
+      const user = JSON.parse(authData);
+      if (user.token) {
+        headers['Authorization'] = `Bearer ${user.token}`;
+      }
+      if (user.id) {
+        headers['x-user-id'] = user.id;
+      }
+    }
+  } catch {}
+
+  return headers;
+}
+
+export class AdminApiError extends Error {
+  status: number;
+  code?: string;
+  retryAfter?: number;
+
+  constructor(message: string, status: number, code?: string, retryAfter?: number) {
+    super(message);
+    this.name = 'AdminApiError';
+    this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+}
+
+async function handleResponse<T>(res: Response, defaultMessage: string): Promise<T> {
+  if (res.status === 429) {
+    const retryAfter = parseInt(res.headers.get('Retry-After') || '60', 10);
+    throw new AdminApiError(
+      `Limite de requisições excedido. Tente novamente em ${retryAfter} segundos.`,
+      429,
+      'RATE_LIMIT_EXCEEDED',
+      retryAfter
+    );
+  }
+
+  let body: any = null;
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    try {
+      body = await res.json();
+    } catch {
+      body = null;
+    }
+  }
+
+  if (!res.ok) {
+    const errMsg = body?.error || body?.message || `${defaultMessage} (Status ${res.status})`;
+    throw new AdminApiError(errMsg, res.status, body?.code);
+  }
+
+  return body as T;
+}
+
+export const adminApi = {
+  /**
+   * Fast verification of administrative session
+   */
+  async verifyAdmin(): Promise<{ authorized: boolean; message: string; user: AuthUser }> {
+    const res = await fetch(`${ADMIN_API_BASE}/verify`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ authorized: boolean; message: string; user: AuthUser }>(
+      res,
+      'Falha na verificação de acesso administrativo'
+    );
+  },
+
+  /**
+   * Real aggregate overview metrics
+   */
+  async getOverview(): Promise<AdminOverview> {
+    const res = await fetch(`${ADMIN_API_BASE}/overview`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminOverview>(res, 'Falha ao carregar visão geral');
+  },
+
+  /**
+   * Paginated users list with search and filters
+   */
+  async getUsers(params: {
+    q?: string;
+    role?: UserRole;
+    status?: UserAccountStatus;
+    isPro?: boolean;
+    limit?: number;
+    offset?: number;
+    cursor?: string;
+  }): Promise<AdminUsersListResult> {
+    const query = new URLSearchParams();
+    if (params.q?.trim()) query.set('q', params.q.trim());
+    if (params.role) query.set('role', params.role);
+    if (params.status) query.set('status', params.status);
+    if (typeof params.isPro === 'boolean') query.set('isPro', String(params.isPro));
+    if (params.limit !== undefined) query.set('limit', String(params.limit));
+    if (params.offset !== undefined) query.set('offset', String(params.offset));
+    if (params.cursor) query.set('cursor', params.cursor);
+
+    const res = await fetch(`${ADMIN_API_BASE}/users?${query.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminUsersListResult>(res, 'Falha ao buscar usuários');
+  },
+
+  /**
+   * Detailed single user stats and collections
+   */
+  async getUserDetails(userId: string): Promise<AdminUserDetails> {
+    const res = await fetch(`${ADMIN_API_BASE}/users/${encodeURIComponent(userId)}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminUserDetails>(res, 'Falha ao carregar detalhes do usuário');
+  },
+
+  /**
+   * Alter user plan (Free <-> Pro)
+   */
+  async updateUserPlan(
+    userId: string,
+    isPro: boolean
+  ): Promise<{ success: boolean; message: string; previousPlan: string; newPlan: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/users/${encodeURIComponent(userId)}/plan`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ isPro }),
+    });
+    return handleResponse<{ success: boolean; message: string; previousPlan: string; newPlan: string }>(
+      res,
+      'Falha ao atualizar plano do usuário'
+    );
+  },
+
+  /**
+   * Alter user status (active, suspended, banned)
+   */
+  async updateUserStatus(
+    userId: string,
+    status: UserAccountStatus,
+    reason?: string
+  ): Promise<{ success: boolean; message: string; previousStatus: string; newStatus: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/users/${encodeURIComponent(userId)}/status`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ status, reason }),
+    });
+    return handleResponse<{ success: boolean; message: string; previousStatus: string; newStatus: string }>(
+      res,
+      'Falha ao alterar status do usuário'
+    );
+  },
+
+  /**
+   * Alter user role (user, admin, superadmin) - Superadmin only
+   */
+  async updateUserRole(
+    userId: string,
+    role: UserRole,
+    reason?: string
+  ): Promise<{ success: boolean; message: string; previousRole: string; newRole: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/users/${encodeURIComponent(userId)}/role`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ role, reason }),
+    });
+    return handleResponse<{ success: boolean; message: string; previousRole: string; newRole: string }>(
+      res,
+      'Falha ao alterar função do usuário'
+    );
+  },
+
+  /**
+   * Paginated audit logs with search/filters
+   */
+  async getAuditLogs(params: {
+    adminId?: string;
+    action?: string;
+    targetType?: string;
+    targetId?: string;
+    startDate?: string;
+    endDate?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AdminAuditLogsResult> {
+    const query = new URLSearchParams();
+    if (params.adminId) query.set('adminId', params.adminId);
+    if (params.action) query.set('action', params.action);
+    if (params.targetType) query.set('targetType', params.targetType);
+    if (params.targetId) query.set('targetId', params.targetId);
+    if (params.startDate) query.set('startDate', params.startDate);
+    if (params.endDate) query.set('endDate', params.endDate);
+    if (params.limit !== undefined) query.set('limit', String(params.limit));
+    if (params.offset !== undefined) query.set('offset', String(params.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/audit-logs?${query.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminAuditLogsResult>(res, 'Falha ao buscar logs de auditoria');
+  },
+
+  /**
+   * Real database and system health check
+   */
+  async getSystemHealth(): Promise<AdminSystemHealth> {
+    const res = await fetch(`${ADMIN_API_BASE}/system/health`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminSystemHealth>(res, 'Falha ao verificar integridade do sistema');
+  },
+
+  /**
+   * Content links moderation search & list
+   */
+  async getContentLinks(params: {
+    q?: string;
+    isFlagged?: boolean;
+    isDeleted?: boolean;
+    domain?: string;
+    userId?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AdminContentLinksResult> {
+    const query = new URLSearchParams();
+    if (params.q) query.set('q', params.q);
+    if (params.isFlagged !== undefined) query.set('isFlagged', String(params.isFlagged));
+    if (params.isDeleted !== undefined) query.set('isDeleted', String(params.isDeleted));
+    if (params.domain) query.set('domain', params.domain);
+    if (params.userId) query.set('userId', params.userId);
+    if (params.limit !== undefined) query.set('limit', String(params.limit));
+    if (params.offset !== undefined) query.set('offset', String(params.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/content/links?${query.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminContentLinksResult>(res, 'Falha ao buscar links de conteúdo');
+  },
+
+  /**
+   * Flag or unflag a link
+   */
+  async flagLink(
+    linkId: string,
+    flagged: boolean,
+    reason?: string
+  ): Promise<{ success: boolean; message: string; linkId: string; isFlagged: boolean; flagReason?: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/links/${encodeURIComponent(linkId)}/flag`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ flagged, reason }),
+    });
+    return handleResponse<{ success: boolean; message: string; linkId: string; isFlagged: boolean; flagReason?: string }>(
+      res,
+      'Falha ao alterar sinalização do link'
+    );
+  },
+
+  /**
+   * Soft delete a link
+   */
+  async softDeleteLink(
+    linkId: string,
+    reason?: string
+  ): Promise<{ success: boolean; message: string; linkId: string; deletedAt?: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/links/${encodeURIComponent(linkId)}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ reason }),
+    });
+    return handleResponse<{ success: boolean; message: string; linkId: string; deletedAt?: string }>(
+      res,
+      'Falha ao excluir link'
+    );
+  },
+
+  /**
+   * Restore a soft-deleted link
+   */
+  async restoreLink(
+    linkId: string,
+    reason?: string
+  ): Promise<{ success: boolean; message: string; linkId: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/links/${encodeURIComponent(linkId)}/restore`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ reason }),
+    });
+    return handleResponse<{ success: boolean; message: string; linkId: string }>(
+      res,
+      'Falha ao restaurar link'
+    );
+  },
+
+  /**
+   * List domain blacklist
+   */
+  async getDomainBlacklist(): Promise<{ blacklist: DomainBlacklistItem[]; total: number }> {
+    const res = await fetch(`${ADMIN_API_BASE}/blacklist`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ blacklist: DomainBlacklistItem[]; total: number }>(
+      res,
+      'Falha ao buscar blacklist de domínios'
+    );
+  },
+
+  /**
+   * Add domain to blacklist
+   */
+  async addDomainBlacklist(
+    domain: string,
+    reason?: string
+  ): Promise<{ success: boolean; message: string; id: string; domain: string; reason: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/blacklist`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify({ domain, reason }),
+    });
+    return handleResponse<{ success: boolean; message: string; id: string; domain: string; reason: string }>(
+      res,
+      'Falha ao adicionar domínio à blacklist'
+    );
+  },
+
+  /**
+   * Remove domain from blacklist
+   */
+  async removeDomainBlacklist(
+    id: string
+  ): Promise<{ success: boolean; message: string; removedDomain: string }> {
+    const res = await fetch(`${ADMIN_API_BASE}/blacklist/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ success: boolean; message: string; removedDomain: string }>(
+      res,
+      'Falha ao remover domínio da blacklist'
+    );
+  },
+};

@@ -6,7 +6,7 @@ import { useI18n } from '../context/I18nContext';
 
 interface LoginViewProps {
   onBackToLanding?: () => void;
-  onSuccess: (userData: { id: string; email: string; name: string }) => void;
+  onSuccess: (userData: { id: string; email: string; name: string; role?: string; status?: string; token?: string }) => void;
 }
 
 type AuthMode = 'login' | 'register' | 'forgot';
@@ -74,7 +74,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
     try {
       const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
       const body = mode === 'login' 
-        ? { email: email.trim(), password }
+        ? { email: email.trim(), password, rememberMe }
         : { email: email.trim(), password, name: name.trim() };
 
       const res = await fetch(endpoint, {
@@ -99,6 +99,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
           data?.error ||
           (res.status === 401
             ? isBR ? 'E-mail ou senha incorretos.' : 'Incorrect email or password.'
+            : res.status === 403
+            ? data?.error || (isBR ? 'Acesso restrito ou conta bloqueada.' : 'Access restricted or account blocked.')
             : res.status === 404
             ? isBR ? 'Serviço de autenticação não encontrado (404).' : 'Auth service not found (404).'
             : isBR ? 'Falha na autenticação. Verifique os dados e tente novamente.' : 'Authentication failed. Please check details and try again.');
@@ -116,13 +118,23 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
             id: data.id,
             email: data.email,
             name: data.name,
+            role: data.role || 'user',
+            status: data.status || 'active',
+            token: data.token,
             loggedInAt: new Date().toISOString(),
             rememberMe,
           })
         );
       } catch {}
 
-      onSuccess({ id: data.id, email: data.email, name: data.name });
+      onSuccess({
+        id: data.id,
+        email: data.email,
+        name: data.name,
+        role: data.role || 'user',
+        status: data.status || 'active',
+        token: data.token,
+      });
 
     } catch (err: any) {
       setError(err.message);

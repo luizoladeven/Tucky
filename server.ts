@@ -3,17 +3,21 @@ import express from 'express';
 import path from 'path';
 import { db } from './server/db.js';
 import { fetchUrlMetadata } from './server/metadata.js';
+import { requireUser, requireAdmin, requireSuperAdmin } from './server/middleware/auth.js';
+import { metricsMiddleware } from './server/middleware/metrics.js';
+import { adminRouter } from './server/routes/admin.js';
 
 const app = express();
 const PORT = 3000;
 
+app.use(metricsMiddleware);
 app.use(express.json({ limit: '10mb' }));
 
 // CORS & Preflight handling for Vercel and cross-origin clients
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, x-user-id');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, x-user-id, Authorization, x-session-token');
   if (req.method === 'OPTIONS') {
     return res.sendStatus(200);
   }
@@ -31,13 +35,17 @@ app.get('/api/health', (req, res) => {
 
 // Auth
 app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, rememberMe } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
   try {
-    const user = await db.login(email, password);
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const ipAddress = (req.headers['x-forwarded-for'] || req.socket.remoteAddress) as string | undefined;
+    const user = await db.login(email, password, { userAgent, ipAddress, rememberMe });
     res.json(user);
   } catch (err: any) {
-    res.status(401).json({ error: err.message });
+    const isBlocked = err.message?.includes('suspensa') || err.message?.includes('banida');
+    const status = isBlocked ? 403 : 401;
+    res.status(status).json({ error: err.message });
   }
 });
 
@@ -45,22 +53,32 @@ app.post('/api/auth/register', async (req, res) => {
   const { email, password, name } = req.body;
   if (!email || !password || !name) return res.status(400).json({ error: 'Missing required fields' });
   try {
-    const user = await db.register(email, password, name);
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const ipAddress = (req.headers['x-forwarded-for'] || req.socket.remoteAddress) as string | undefined;
+    const user = await db.register(email, password, name, { userAgent, ipAddress });
     res.status(201).json(user);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
 });
 
-// Middleware to require User ID for data routes
-const requireUser = (req: any, res: any, next: any) => {
-  const userId = req.headers['x-user-id'];
-  if (!userId) {
-    return res.status(401).json({ error: 'Unauthorized: Missing x-user-id header' });
+app.post('/api/auth/logout', requireUser, async (req: any, res) => {
+  try {
+    if (req.sessionToken) {
+      await db.revokeSession(req.sessionToken);
+    }
+    res.json({ success: true, message: 'Sessão encerrada com sucesso.' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
-  req.userId = userId;
-  next();
-};
+});
+
+app.get('/api/auth/me', requireUser, async (req: any, res) => {
+  res.json({ user: req.user });
+});
+
+// Mount Administrative Router (/api/admin/*)
+app.use('/api/admin', adminRouter);
 
 // Full state sync with optimized initial payload
 app.get('/api/state', requireUser, async (req: any, res) => {

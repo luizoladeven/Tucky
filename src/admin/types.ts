@@ -1,0 +1,240 @@
+import { UserRole, UserAccountStatus } from '../types';
+
+export interface AdminOverview {
+  users: {
+    total: number;
+    active: number;
+    suspended: number;
+    banned: number;
+    admins: number;
+    superadmins: number;
+    new24h: number;
+    new7d: number;
+    new30d: number;
+  };
+  plans: {
+    free: number;
+    pro: number;
+    proRatio: number;
+  };
+  content: {
+    totalLinks: number;
+    totalCollections: number;
+    totalSubcollections: number;
+    totalTags: number;
+  };
+  activity: {
+    newUsersByDay: Array<{ date: string; count: number }>;
+    linksCreatedByDay: Array<{ date: string; count: number }>;
+    collectionsCreatedByDay: Array<{ date: string; count: number }>;
+  };
+  domains: {
+    topDomains: Array<{ domain: string; count: number }>;
+  };
+}
+
+export interface AdminUserListItem {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: UserAccountStatus;
+  createdAt: string;
+  lastLoginAt: string | null;
+  isPro: boolean;
+  linksCount: number;
+  collectionsCount: number;
+  subcollectionsCount: number;
+}
+
+export interface AdminUsersListResult {
+  users: AdminUserListItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
+export interface AdminUserDetails {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: UserRole;
+    status: UserAccountStatus;
+    createdAt: string;
+    updatedAt: string;
+    lastLoginAt: string | null;
+  };
+  plan: {
+    isPro: boolean;
+    locale: string;
+    theme: string;
+    country: string;
+    hapticFeedback: boolean;
+    reminders: boolean;
+  };
+  stats: {
+    linksCount: number;
+    collectionsCount: number;
+    subcollectionsCount: number;
+    tagsCount: number;
+    pinnedLinksCount: number;
+    videoLinksCount: number;
+    savingLinksCount: number;
+    newLinksCount: number;
+  };
+  collections: Array<{
+    id: string;
+    name: string;
+    icon: string;
+    color: string;
+    parentId?: string;
+    createdAt: string;
+    linkCount: number;
+  }>;
+  sessions: {
+    activeSessionsCount: number;
+    latestSession: {
+      ipAddress?: string;
+      userAgent?: string;
+      createdAt?: string;
+      lastUsedAt?: string;
+    } | null;
+  };
+  recentAuditLogs: Array<{
+    id: string;
+    action: string;
+    adminId: string;
+    adminName?: string;
+    adminEmail?: string;
+    details: any;
+    createdAt: string;
+  }>;
+}
+
+export interface AdminAuditLogItem {
+  id: string;
+  adminId: string | null;
+  adminName?: string;
+  adminEmail?: string;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  details: any;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+}
+
+export interface AdminAuditLogsResult {
+  logs: AdminAuditLogItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
+export interface AdminSystemHealth {
+  node: {
+    uptimeSeconds: number;
+    nodeVersion: string;
+    environment: string;
+    memory: {
+      rssMb: number;
+      heapTotalMb: number;
+      heapUsedMb: number;
+    };
+  };
+  postgres: {
+    status: 'healthy' | 'degraded' | 'error';
+    pingLatencyMs: number;
+    pool: {
+      totalConnections: number;
+      idleConnections: number;
+      waitingRequests: number;
+      isPooled: boolean;
+    };
+    tableRowCounts: {
+      users: number;
+      links: number;
+      flaggedLinks?: number;
+      deletedLinks?: number;
+      collections: number;
+      tags: number;
+      userSessions: number;
+      auditLogs: number;
+      domainBlacklist?: number;
+    };
+  };
+  httpMetrics?: {
+    totalRequests: number;
+    status2xx: number;
+    status3xx: number;
+    status4xx: number;
+    status5xx: number;
+    status429: number;
+    adminEndpoints: {
+      totalRequests: number;
+      avgLatencyMs: number;
+      maxLatencyMs: number;
+      recentLatenciesMs: number[];
+    };
+    recentErrors: Array<{
+      timestamp: string;
+      method: string;
+      path: string;
+      status: number;
+      durationMs: number;
+    }>;
+    startedAt: string;
+  };
+  timestamp: string;
+}
+
+export interface AdminContentLinkItem {
+  id: string;
+  userId: string;
+  url: string;
+  title: string;
+  description: string;
+  imageUrl?: string;
+  favicon?: string;
+  domain: string;
+  collectionId?: string;
+  tags: string[];
+  isPinned: boolean;
+  isFlagged: boolean;
+  flagReason?: string;
+  deletedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  owner: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+export interface AdminContentLinksResult {
+  links: AdminContentLinkItem[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
+export interface DomainBlacklistItem {
+  id: string;
+  domain: string;
+  reason: string;
+  createdBy?: string | null;
+  createdByName?: string;
+  createdByEmail?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AdminTab = 'overview' | 'users' | 'content' | 'audit' | 'system';
+

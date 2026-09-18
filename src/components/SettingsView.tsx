@@ -32,6 +32,7 @@ import { GoProFeatureModal } from './GoProFeatureModal';
 import { PWAInstallModal } from './PWAInstallModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useI18n } from '../context/I18nContext';
+import { api } from '../services/api';
 
 interface SettingsViewProps {
   settings: UserSettings;
@@ -47,6 +48,7 @@ interface SettingsViewProps {
   onShowToast: (msg: string) => void;
   
   onOpenLogin?: () => void;
+  onOpenAdmin?: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -63,6 +65,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onShowToast,
   
   onOpenLogin,
+  onOpenAdmin,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bookmarkInputRef = useRef<HTMLInputElement>(null);
@@ -76,16 +79,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [isGoProModalOpen, setIsGoProModalOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
 
-  const userEmail = useMemo(() => {
+  const authUser = useMemo(() => {
     try {
       const raw = localStorage.getItem('tucky_auth_user');
-      if (!raw) return '';
+      if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return parsed.user?.email || parsed.email || '';
+      return parsed.user || parsed;
     } catch {
-      return '';
+      return null;
     }
   }, []);
+
+  const userEmail = authUser?.email || '';
+  const isAdminOrSuper = authUser?.role === 'admin' || authUser?.role === 'superadmin';
 
   const handleInstallPwaClick = async () => {
     if (isInstallable) {
@@ -456,8 +462,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    localStorage.removeItem('tucky_auth_user');
+                  onClick={async () => {
+                    await api.logout();
                     window.location.reload();
                   }}
                   className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-rose-500 px-3 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-rose-600 cursor-pointer shrink-0"
@@ -466,6 +472,45 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* ADMIN ACCESS CARD (ONLY VISIBLE TO VERIFIED ADMIN / SUPERADMIN) */}
+            {isAdminOrSuper && (
+              <div className="rounded-2xl border-2.5 border-black bg-[#FFE600] p-3.5 shadow-[3px_3px_0px_#000000]">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3 min-w-0 pr-2">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-black text-[#FFE600] shrink-0">
+                      <Shield size={18} strokeWidth={2.5} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-black text-black flex items-center gap-1.5">
+                        Tucky Admin
+                        <span className="rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFE600] uppercase">
+                          {authUser?.role}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-neutral-800 font-semibold truncate">
+                        Painel de métricas, usuários e integridade
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onOpenAdmin) {
+                        onOpenAdmin();
+                      } else {
+                        window.history.pushState({}, '', '/admin');
+                        window.location.href = '/admin';
+                      }
+                    }}
+                    className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 cursor-pointer shrink-0"
+                  >
+                    <span>Acessar</span>
+                    <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* USER LOCATION & LANGUAGE IDENTIFIER */}
             <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">

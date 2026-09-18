@@ -20,19 +20,24 @@ import { ToastContainer, ToastMessage } from './components/Toast';
 import { TuckyMascot } from './components/TuckyMascot';
 import { TuckyCrown } from './components/TuckyCrown';
 import { triggerHaptic } from './utils/haptics';
-import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn } from 'lucide-react';
+import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { I18nProvider, useI18n } from './context/I18nContext';
 
 import { LoginView } from './components/LoginView';
 import { LandingView } from './components/landing/LandingView';
 
+const AdminApp = React.lazy(() => import('./admin/AdminApp'));
+
 function TuckyApp() {
   const { t, locale, country, setLocale, config, userProfile, updateUserId } = useI18n();
 
-  // Root View Mode: Synchronously check if user is already authenticated to eliminate the 4-second delay / login screen flicker
-  const [viewMode, setViewMode] = useState<'login' | 'landing' | 'app'>(() => {
+  // Root View Mode: Synchronously check if user is already authenticated or visiting /admin
+  const [viewMode, setViewMode] = useState<'login' | 'landing' | 'app' | 'admin'>(() => {
     try {
+      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+        return 'admin';
+      }
       const authData = localStorage.getItem('tucky_auth_user');
       if (authData) return 'app';
       return 'landing';
@@ -40,6 +45,20 @@ function TuckyApp() {
       return 'landing';
     }
   });
+
+  // Listen for browser navigation changes between /admin and normal app
+  useEffect(() => {
+    const handleLocationChange = () => {
+      if (window.location.pathname.startsWith('/admin')) {
+        setViewMode('admin');
+      } else if (viewMode === 'admin') {
+        const authData = localStorage.getItem('tucky_auth_user');
+        setViewMode(authData ? 'app' : 'landing');
+      }
+    };
+    window.addEventListener('popstate', handleLocationChange);
+    return () => window.removeEventListener('popstate', handleLocationChange);
+  }, [viewMode]);
   
   // App Data State
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -704,6 +723,37 @@ function TuckyApp() {
     [collections]
   );
 
+  // Dedicated Admin Panel View Mode (Lazy Loaded)
+  if (viewMode === 'admin') {
+    return (
+      <React.Suspense
+        fallback={
+          <div className="min-h-screen w-full bg-[#FAF6EE] flex items-center justify-center p-4">
+            <div className="w-full max-w-sm rounded-3xl border-3 border-black bg-white p-8 shadow-[6px_6px_0px_#000000] text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000] mx-auto mb-3">
+                <Shield className="text-black stroke-[2.5]" size={22} />
+              </div>
+              <p className="text-sm font-black text-neutral-900">Carregando Tucky Admin...</p>
+            </div>
+          </div>
+        }
+      >
+        <AdminApp
+          onExitAdmin={() => {
+            window.history.pushState({}, '', '/');
+            const authData = localStorage.getItem('tucky_auth_user');
+            setViewMode(authData ? 'app' : 'landing');
+          }}
+          onLogout={async () => {
+            await api.logout();
+            window.history.pushState({}, '', '/');
+            setViewMode('landing');
+          }}
+        />
+      </React.Suspense>
+    );
+  }
+
   // Fast splash screen if app is already authenticated while loading state (Item 2)
   if (viewMode === 'app' && isLoading) {
     return (
@@ -1087,6 +1137,10 @@ function TuckyApp() {
               onShowToast={showToast}
               
               onOpenLogin={() => setViewMode('login')}
+              onOpenAdmin={() => {
+                window.history.pushState({}, '', '/admin');
+                setViewMode('admin');
+              }}
             />
           </motion.div>
         )}

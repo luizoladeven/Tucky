@@ -1,6 +1,7 @@
 import pg from 'pg';
 import 'dotenv/config';
 import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 
 const { Pool } = pg;
 
@@ -31,7 +32,7 @@ declare global {
   var __neonIsPooled: boolean | undefined;
 }
 
-function getOrCreateNeonPool(): { pool: pg.Pool; isPooled: boolean } {
+export function getOrCreateNeonPool(): { pool: pg.Pool; isPooled: boolean } {
   const { connectionString, isPooled } = resolveNeonConnectionString(process.env.DATABASE_URL);
   
   if (globalThis.__neonPgPool) {
@@ -125,6 +126,9 @@ function mapLinkRow(r: any) {
     isVideo: Boolean(r.is_video),
     isSaving: Boolean(r.is_saving),
     notes: r.notes || '',
+    isFlagged: Boolean(r.is_flagged),
+    flagReason: r.flag_reason || undefined,
+    deletedAt: r.deleted_at ? new Date(r.deleted_at).toISOString() : undefined,
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
   };
@@ -139,6 +143,10 @@ export class StorageService {
     this.pool = pool;
     this.isPooled = isPooled;
     this.setupDatabase();
+  }
+
+  getPool(): pg.Pool {
+    return this.pool;
   }
 
   getPoolStats() {
@@ -160,8 +168,53 @@ export class StorageService {
             email TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             name TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            status TEXT NOT NULL DEFAULT 'active',
+            last_login_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+
+          -- Ensure existing users tables receive new security columns if created previously
+          ALTER TABLE users 
+            ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user',
+            ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
+            ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+          CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+          CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
+
+          CREATE TABLE IF NOT EXISTS user_sessions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL UNIQUE,
+            user_agent TEXT,
+            ip_address TEXT,
+            expires_at TIMESTAMPTZ NOT NULL,
+            revoked BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+
+          CREATE INDEX IF NOT EXISTS idx_user_sessions_token_hash ON user_sessions(token_hash);
+          CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+          CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at ON user_sessions(expires_at);
+
+          CREATE TABLE IF NOT EXISTS admin_audit_logs (
+            id TEXT PRIMARY KEY,
+            admin_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+            action TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            target_id TEXT,
+            details JSONB NOT NULL DEFAULT '{}'::jsonb,
+            ip_address TEXT,
+            user_agent TEXT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           );
+
+          CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON admin_audit_logs(created_at DESC);
+          CREATE INDEX IF NOT EXISTS idx_audit_logs_admin_id ON admin_audit_logs(admin_id);
 
           CREATE TABLE IF NOT EXISTS collections (
             id TEXT PRIMARY KEY,
@@ -218,6 +271,33 @@ export class StorageService {
           CREATE INDEX IF NOT EXISTS idx_links_user_pagination ON links(user_id, is_pinned DESC, created_at DESC, id DESC);
           CREATE INDEX IF NOT EXISTS idx_links_user_col_pagination ON links(user_id, collection_id, is_pinned DESC, created_at DESC, id DESC);
           CREATE INDEX IF NOT EXISTS idx_tags_user_id ON tags(user_id);
+          CREATE INDEX IF NOT EXISTS idx_links_domain ON links(domain);
+          CREATE INDEX IF NOT EXISTS idx_links_created_at ON links(created_at DESC);
+          CREATE INDEX IF NOT EXISTS idx_collections_created_at ON collections(created_at DESC);
+          CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
+          CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON admin_audit_logs(action);
+          CREATE INDEX IF NOT EXISTS idx_audit_logs_target_id ON admin_audit_logs(target_id);
+
+          -- Links content moderation and soft-delete columns
+          ALTER TABLE links 
+            ADD COLUMN IF NOT EXISTS is_flagged BOOLEAN NOT NULL DEFAULT FALSE,
+            ADD COLUMN IF NOT EXISTS flag_reason TEXT,
+            ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+          CREATE INDEX IF NOT EXISTS idx_links_is_flagged ON links(is_flagged);
+          CREATE INDEX IF NOT EXISTS idx_links_deleted_at ON links(deleted_at);
+
+          -- Domain Blacklist table
+          CREATE TABLE IF NOT EXISTS domain_blacklist (
+            id TEXT PRIMARY KEY,
+            domain TEXT UNIQUE NOT NULL,
+            reason TEXT,
+            created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+
+          CREATE INDEX IF NOT EXISTS idx_domain_blacklist_domain ON domain_blacklist(domain);
         `);
         console.log(`[Neon] Database schema initialized (Pooled: ${this.isPooled}).`);
       } finally {
@@ -232,8 +312,8 @@ export class StorageService {
     if (!userId) return;
     try {
       await this.pool.query(
-        `INSERT INTO users (id, email, password_hash, name)
-         VALUES ($1, $2, '', $3)
+        `INSERT INTO users (id, email, password_hash, name, role, status)
+         VALUES ($1, $2, '', $3, 'user', 'active')
          ON CONFLICT (id) DO NOTHING`,
         [userId, `${userId}@tucky.local`, name]
       );
@@ -248,63 +328,331 @@ export class StorageService {
     }
   }
 
-  private hashPassword(password: string): string {
-    return crypto.createHash('sha256').update(password).digest('hex');
+  // Password Security & Progressive Migration from SHA-256 to Bcrypt
+  private isBcryptHash(hash: string): boolean {
+    return typeof hash === 'string' && (hash.startsWith('$2a$') || hash.startsWith('$2b$') || hash.startsWith('$2y$'));
   }
 
-  // Auth
-  async login(email: string, password: string) {
-    const res = await this.pool.query('SELECT * FROM users WHERE email = $1', [email]);
+  private async verifyPasswordAndUpgrade(password: string, storedHash: string, userId: string): Promise<boolean> {
+    if (!storedHash) return false;
+
+    // Modern Bcrypt check
+    if (this.isBcryptHash(storedHash)) {
+      return bcrypt.compare(password, storedHash);
+    }
+
+    // Legacy SHA-256 fallback check (64 hex characters)
+    const legacyCandidate = crypto.createHash('sha256').update(password).digest('hex');
+    const isLegacyMatch = legacyCandidate.toLowerCase() === storedHash.toLowerCase();
+
+    if (isLegacyMatch) {
+      // Automatically and transparently upgrade legacy SHA-256 hash to Bcrypt
+      try {
+        const modernHash = await bcrypt.hash(password, 10);
+        await this.pool.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [modernHash, userId]);
+        console.log(`[Security] Usuário ${userId} atualizado com sucesso de SHA-256 legado para Bcrypt.`);
+      } catch (upgradeErr: any) {
+        console.warn(`[Security] Aviso: Falha na migração automática de senha para ${userId}:`, upgradeErr.message);
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  // Session Management
+  async createSession(userId: string, options?: { userAgent?: string; ipAddress?: string; rememberMe?: boolean }): Promise<{ token: string; expiresAt: Date; sessionId: string }> {
+    const rawToken = `tky_sec_${crypto.randomBytes(32).toString('hex')}`;
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const sessionId = `ses_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+
+    const durationDays = options?.rememberMe === false ? 7 : 30;
+    const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);
+
+    await this.pool.query(
+      `INSERT INTO user_sessions (id, user_id, token_hash, user_agent, ip_address, expires_at, revoked, created_at, last_used_at)
+       VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())`,
+      [sessionId, userId, tokenHash, options?.userAgent || null, options?.ipAddress || null, expiresAt]
+    );
+
+    return { token: rawToken, expiresAt, sessionId };
+  }
+
+  async validateSession(rawToken: string): Promise<{
+    isValid: boolean;
+    error?: string;
+    user?: {
+      id: string;
+      email: string;
+      name: string;
+      role: 'user' | 'admin' | 'superadmin';
+      status: 'active' | 'suspended' | 'banned';
+    };
+    sessionId?: string;
+  }> {
+    if (!rawToken || typeof rawToken !== 'string') {
+      return { isValid: false, error: 'Token de sessão ausente.' };
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
+
+    const res = await this.pool.query(
+      `SELECT s.id AS session_id, s.expires_at, s.revoked, 
+              u.id AS user_id, u.email, u.name, u.role, u.status
+       FROM user_sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = $1`,
+      [tokenHash]
+    );
+
+    if (res.rows.length === 0) {
+      return { isValid: false, error: 'Sessão não encontrada.' };
+    }
+
+    const row = res.rows[0];
+
+    if (row.revoked) {
+      return { isValid: false, error: 'Sessão revogada.' };
+    }
+
+    if (new Date(row.expires_at) <= new Date()) {
+      return { isValid: false, error: 'Sessão expirada.' };
+    }
+
+    if (row.status === 'suspended') {
+      return { isValid: false, error: 'Conta suspensa. Entre em contato com o suporte.' };
+    }
+
+    if (row.status === 'banned') {
+      return { isValid: false, error: 'Conta banida.' };
+    }
+
+    // Refresh last_used_at timestamp in background
+    this.pool.query('UPDATE user_sessions SET last_used_at = NOW() WHERE id = $1', [row.session_id]).catch(() => {});
+
+    return {
+      isValid: true,
+      sessionId: row.session_id,
+      user: {
+        id: row.user_id,
+        email: row.email,
+        name: row.name,
+        role: row.role || 'user',
+        status: row.status || 'active',
+      },
+    };
+  }
+
+  async revokeSession(rawToken: string): Promise<boolean> {
+    if (!rawToken) return false;
+    const tokenHash = crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
+    const res = await this.pool.query('UPDATE user_sessions SET revoked = TRUE WHERE token_hash = $1', [tokenHash]);
+    return (res.rowCount || 0) > 0;
+  }
+
+  async revokeAllUserSessions(userId: string): Promise<number> {
+    const res = await this.pool.query(
+      'UPDATE user_sessions SET revoked = TRUE WHERE user_id = $1 AND revoked = FALSE',
+      [userId]
+    );
+    return res.rowCount || 0;
+  }
+
+  async updateUserStatus(userId: string, status: 'active' | 'suspended' | 'banned', adminId?: string, reason?: string): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const prev = await client.query('SELECT status FROM users WHERE id = $1', [userId]);
+      if (prev.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return false;
+      }
+      const prevStatus = prev.rows[0].status;
+
+      await client.query('UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2', [status, userId]);
+
+      // If account is suspended or banned, immediately invalidate all active sessions!
+      if (status !== 'active') {
+        await client.query('UPDATE user_sessions SET revoked = TRUE WHERE user_id = $1 AND revoked = FALSE', [userId]);
+      }
+
+      if (adminId) {
+        const logId = `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        await client.query(
+          `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, created_at)
+           VALUES ($1, $2, 'USER_STATUS_CHANGE', 'user', $3, $4, NOW())`,
+          [logId, adminId, userId, JSON.stringify({ previousStatus: prevStatus, newStatus: status, reason: reason || 'Admin action' })]
+        );
+      }
+
+      await client.query('COMMIT');
+      return true;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async updateUserRole(userId: string, role: 'user' | 'admin' | 'superadmin', adminId?: string, reason?: string): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const prev = await client.query('SELECT role FROM users WHERE id = $1', [userId]);
+      if (prev.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return false;
+      }
+      const prevRole = prev.rows[0].role;
+
+      await client.query('UPDATE users SET role = $1, updated_at = NOW() WHERE id = $2', [role, userId]);
+
+      if (adminId) {
+        const logId = `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        await client.query(
+          `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, created_at)
+           VALUES ($1, $2, 'USER_ROLE_CHANGE', 'user', $3, $4, NOW())`,
+          [logId, adminId, userId, JSON.stringify({ previousRole: prevRole, newRole: role, reason: reason || 'Admin action' })]
+        );
+      }
+
+      await client.query('COMMIT');
+      return true;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  // Auth Operations
+  async login(email: string, password: string, options?: { userAgent?: string; ipAddress?: string; rememberMe?: boolean }) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const res = await this.pool.query('SELECT * FROM users WHERE LOWER(email) = $1', [cleanEmail]);
     if (res.rows.length === 0) throw new Error('User not found');
     const user = res.rows[0];
-    if (user.password_hash !== this.hashPassword(password)) throw new Error('Invalid password');
-    return { id: user.id, email: user.email, name: user.name };
+
+    // Check account status
+    if (user.status === 'suspended') {
+      throw new Error('Conta suspensa. Entre em contato com o suporte.');
+    }
+    if (user.status === 'banned') {
+      throw new Error('Conta banida.');
+    }
+
+    const isValid = await this.verifyPasswordAndUpgrade(password, user.password_hash, user.id);
+    if (!isValid) throw new Error('Invalid password');
+
+    // Record last login
+    await this.pool.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
+
+    // Issue cryptographic session token
+    const session = await this.createSession(user.id, options);
+
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: (user.role || 'user') as 'user' | 'admin' | 'superadmin',
+      status: (user.status || 'active') as 'active' | 'suspended' | 'banned',
+      token: session.token,
+      expiresAt: session.expiresAt.toISOString(),
+    };
   }
 
-  async register(email: string, password: string, name: string) {
+  async register(email: string, password: string, name: string, options?: { userAgent?: string; ipAddress?: string }) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanName = (name || 'User').trim();
     const id = `usr-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const hash = this.hashPassword(password);
+    
+    // Modern secure Bcrypt hash with salt rounds = 10
+    const hash = await bcrypt.hash(password, 10);
+
     try {
       await this.pool.query(
-        'INSERT INTO users (id, email, password_hash, name) VALUES ($1, $2, $3, $4)',
-        [id, email, hash, name]
+        `INSERT INTO users (id, email, password_hash, name, role, status, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, 'user', 'active', NOW(), NOW())`,
+        [id, cleanEmail, hash, cleanName]
       );
       // Initialize default settings for user
       await this.pool.query(
         'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [id, true, false, false, 'cozy', 'pt-BR', 'BR']
       );
-      return { id, email, name };
+
+      // Issue cryptographic session token
+      const session = await this.createSession(id, options);
+
+      return {
+        id,
+        email: cleanEmail,
+        name: cleanName,
+        role: 'user' as const,
+        status: 'active' as const,
+        token: session.token,
+        expiresAt: session.expiresAt.toISOString(),
+      };
     } catch (err: any) {
       if (err.code === '23505') throw new Error('Email already registered');
       throw err;
     }
   }
 
-  async loginOrRegisterGoogle(email: string, name: string) {
+  async loginOrRegisterGoogle(email: string, name: string, options?: { userAgent?: string; ipAddress?: string }) {
     const cleanEmail = (email || 'user@gmail.com').trim().toLowerCase();
     const cleanName = (name || 'Usuário Tucky').trim();
     try {
       const res = await this.pool.query('SELECT * FROM users WHERE LOWER(email) = $1', [cleanEmail]);
       if (res.rows.length > 0) {
         const user = res.rows[0];
-        return { id: user.id, email: user.email, name: user.name };
+
+        if (user.status === 'suspended') {
+          throw new Error('Conta suspensa. Entre em contato com o suporte.');
+        }
+        if (user.status === 'banned') {
+          throw new Error('Conta banida.');
+        }
+
+        await this.pool.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
+        const session = await this.createSession(user.id, options);
+
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: (user.role || 'user') as 'user' | 'admin' | 'superadmin',
+          status: (user.status || 'active') as 'active' | 'suspended' | 'banned',
+          token: session.token,
+          expiresAt: session.expiresAt.toISOString(),
+        };
       }
       const id = `usr-g-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
       await this.pool.query(
-        'INSERT INTO users (id, email, password_hash, name) VALUES ($1, $2, $3, $4)',
+        `INSERT INTO users (id, email, password_hash, name, role, status, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, 'user', 'active', NOW(), NOW())`,
         [id, cleanEmail, 'google_verified_account', cleanName]
       );
       await this.pool.query(
         'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [id, true, false, false, 'cozy', 'pt-BR', 'BR']
       );
-      return { id, email: cleanEmail, name: cleanName };
+
+      const session = await this.createSession(id, options);
+
+      return {
+        id,
+        email: cleanEmail,
+        name: cleanName,
+        role: 'user' as const,
+        status: 'active' as const,
+        token: session.token,
+        expiresAt: session.expiresAt.toISOString(),
+      };
     } catch (err: any) {
-      console.warn('[DB] Google login fallback mode:', err.message);
-      // Fallback user object if DB is unavailable
-      const fallbackId = `usr-g-${cleanEmail.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16) || Date.now()}`;
-      return { id: fallbackId, email: cleanEmail, name: cleanName };
+      console.warn('[DB] Google login error:', err.message);
+      throw err;
     }
   }
 
@@ -315,7 +663,7 @@ export class StorageService {
     const collectionsQuery = `
       SELECT c.*, COUNT(l.id)::int AS link_count
       FROM collections c
-      LEFT JOIN links l ON l.collection_id = c.id
+      LEFT JOIN links l ON l.collection_id = c.id AND l.deleted_at IS NULL
       WHERE c.user_id = $1
       GROUP BY c.id
       ORDER BY c.created_at DESC
@@ -329,7 +677,7 @@ export class StorageService {
       this.pool.query('SELECT * FROM settings WHERE user_id = $1', [userId]),
       isUnbounded
         ? this.pool.query(
-            'SELECT * FROM links WHERE user_id = $1 ORDER BY is_pinned DESC, created_at DESC, id DESC',
+            'SELECT * FROM links WHERE user_id = $1 AND deleted_at IS NULL ORDER BY is_pinned DESC, created_at DESC, id DESC',
             [userId]
           ).then(res => ({
             links: res.rows.map(mapLinkRow),
@@ -498,7 +846,7 @@ export class StorageService {
     const collectionId = options.collectionId;
     const cursor = decodeCursor(options.cursor);
 
-    const whereClauses: string[] = ['user_id = $1'];
+    const whereClauses: string[] = ['user_id = $1', 'deleted_at IS NULL'];
     const params: any[] = [userId];
     let paramIdx = 2;
 
@@ -667,7 +1015,7 @@ export class StorageService {
   
   async searchLibrary(userId: string, query: string, tag?: string, filter?: string) {
     await this.ensureUser(userId);
-    let linkQuery = 'SELECT * FROM links WHERE user_id = $1';
+    let linkQuery = 'SELECT * FROM links WHERE user_id = $1 AND deleted_at IS NULL';
     let params: any[] = [userId];
     let idx = 2;
 

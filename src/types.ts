@@ -30,6 +30,18 @@ export interface LinkItem {
 
 export type AppLocale = 'pt-BR' | 'en-US';
 
+export type UserRole = 'user' | 'admin' | 'superadmin';
+export type UserAccountStatus = 'active' | 'suspended' | 'banned';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  status: UserAccountStatus;
+  token?: string;
+}
+
 export interface UserProfile {
   id: string;
   country: 'BR' | 'US';
