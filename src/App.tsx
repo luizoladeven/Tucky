@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Collection, LinkItem, UserSettings, ActiveScreen } from './types';
 import { api } from './services/api';
 import { MainHeader } from './components/MainHeader';
@@ -114,6 +114,57 @@ function TuckyApp() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  const backgroundSyncAbortRef = useRef<boolean>(false);
+
+  const loadRemainingLinks = useCallback(async (initialCursor: string) => {
+    backgroundSyncAbortRef.current = false;
+    let cursor: string | null = initialCursor;
+
+    while (cursor && !backgroundSyncAbortRef.current) {
+      // Yield to browser execution to keep UI frame-rate pristine
+      await new Promise((r) => setTimeout(r, 120));
+      if (backgroundSyncAbortRef.current) break;
+
+      try {
+        const nextBatch = await api.getLinks({ cursor, limit: 100 });
+        if (nextBatch.links && nextBatch.links.length > 0) {
+          setLinks((prev) => {
+            const existingIds = new Set(prev.map((l) => l.id));
+            const newItems = nextBatch.links.filter((l) => !existingIds.has(l.id));
+            if (newItems.length === 0) return prev;
+            return [...prev, ...newItems];
+          });
+        }
+        cursor = nextBatch.hasMore ? nextBatch.nextCursor : null;
+      } catch (err) {
+        console.warn('[Tucky] Background links sync paused:', err);
+        break;
+      }
+    }
+  }, []);
+
+  // Fetch full links for active collection if it has more links than in memory
+  useEffect(() => {
+    if (!selectedCollection) return;
+    const colId = selectedCollection.id;
+    const loadedCount = links.filter((l) => l.collectionId === colId).length;
+    const totalExpected = selectedCollection.linkCount;
+    if (typeof totalExpected === 'number' && totalExpected > loadedCount) {
+      api.getLinks({ collectionId: colId, limit: 100 })
+        .then((res) => {
+          if (res.links && res.links.length > 0) {
+            setLinks((prev) => {
+              const existingIds = new Set(prev.map((l) => l.id));
+              const newItems = res.links.filter((l) => !existingIds.has(l.id));
+              if (newItems.length === 0) return prev;
+              return [...prev, ...newItems];
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [selectedCollection?.id]);
+
   // Initial Load
   useEffect(() => {
     async function loadInitialData() {
@@ -136,6 +187,11 @@ function TuckyApp() {
           }
         }
         setViewMode('app');
+
+        // Incremental load if user has more links than the initial batch
+        if (state.pagination?.hasMore && state.pagination?.nextCursor) {
+          loadRemainingLinks(state.pagination.nextCursor);
+        }
       } catch (err) {
         if (err instanceof Error && err.message === 'Unauthorized') {
           localStorage.removeItem('tucky_auth_user');
@@ -155,6 +211,10 @@ function TuckyApp() {
     }
 
     loadInitialData();
+
+    return () => {
+      backgroundSyncAbortRef.current = true;
+    };
   }, []);
 
   const completeOnboarding = () => {
@@ -677,6 +737,9 @@ function TuckyApp() {
             if (state.settings) {
               setSettings(state.settings);
             }
+            if (state.pagination?.hasMore && state.pagination?.nextCursor) {
+              loadRemainingLinks(state.pagination.nextCursor);
+            }
           } catch(e) {}
           setViewMode('app');
           showToast(isBR ? `Bem-vindo, ${userData.name}!` : `Welcome, ${userData.name}!`);
@@ -798,11 +861,12 @@ function TuckyApp() {
                   {rootCollections.map((col) => {
                     const colLinks = links.filter((l) => l.collectionId === col.id);
                     const hasNew = colLinks.some((l) => l.isNew);
+                    const totalCount = typeof col.linkCount === 'number' ? Math.max(col.linkCount, colLinks.length) : colLinks.length;
                     return (
                       <CollectionCard
                         key={col.id}
                         collection={col}
-                        linkCount={colLinks.length}
+                        linkCount={totalCount}
                         hasNewLinks={hasNew}
                         isNewlyCreated={newlyCreatedCollectionId === col.id}
                         onClick={() => {
@@ -1102,7 +1166,9 @@ function TuckyApp() {
           collection={collectionHoldTarget?.collection || null}
           linkCount={
             collectionHoldTarget
-              ? links.filter((l) => l.collectionId === collectionHoldTarget.collection.id).length
+              ? (typeof collectionHoldTarget.collection.linkCount === 'number'
+                  ? Math.max(collectionHoldTarget.collection.linkCount, links.filter((l) => l.collectionId === collectionHoldTarget.collection.id).length)
+                  : links.filter((l) => l.collectionId === collectionHoldTarget.collection.id).length)
               : 0
           }
           cardRect={collectionHoldTarget?.rect || null}

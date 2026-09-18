@@ -62,10 +62,11 @@ const requireUser = (req: any, res: any, next: any) => {
   next();
 };
 
-// Full state sync
+// Full state sync with optimized initial payload
 app.get('/api/state', requireUser, async (req: any, res) => {
   try {
-    const state = await db.getState(req.userId);
+    const rawLimit = req.query.limit !== undefined ? parseInt(req.query.limit as string, 10) : 50;
+    const state = await db.getState(req.userId, rawLimit);
     res.json(state);
   } catch (err: any) {
     res.status(500).json({ error: err.message });

@@ -6,6 +6,7 @@ export interface Collection {
   parentId?: string;
   createdAt: string;
   updatedAt: string;
+  linkCount?: number;
 }
 
 export interface LinkItem {
@@ -51,6 +52,12 @@ export interface AppState {
   links: LinkItem[];
   tags: string[];
   settings: UserSettings;
+  pagination?: {
+    nextCursor: string | null;
+    hasMore: boolean;
+    total: number;
+    limit: number;
+  };
 }
 
 export interface UrlMetadata {

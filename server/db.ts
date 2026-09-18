@@ -106,6 +106,7 @@ function mapCollectionRow(r: any) {
     parentId: r.parent_id || undefined,
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
+    linkCount: r.link_count !== undefined && r.link_count !== null ? Number(r.link_count) : undefined,
   };
 }
 function mapLinkRow(r: any) {
@@ -308,20 +309,42 @@ export class StorageService {
   }
 
   // State
-  async getState(userId: string) {
+  async getState(userId: string, linkLimit: number = 50) {
     if (!userId) throw new Error('userId is required');
-    
-    const [cols, lnks, tgs, sets] = await Promise.all([
-      this.pool.query('SELECT * FROM collections WHERE user_id = $1 ORDER BY created_at DESC', [userId]),
-      this.pool.query('SELECT * FROM links WHERE user_id = $1 ORDER BY is_pinned DESC, created_at DESC', [userId]),
+
+    const collectionsQuery = `
+      SELECT c.*, COUNT(l.id)::int AS link_count
+      FROM collections c
+      LEFT JOIN links l ON l.collection_id = c.id
+      WHERE c.user_id = $1
+      GROUP BY c.id
+      ORDER BY c.created_at DESC
+    `;
+
+    const isUnbounded = !Number.isFinite(linkLimit) || linkLimit <= 0;
+
+    const [cols, tagsRes, sets, linksResult] = await Promise.all([
+      this.pool.query(collectionsQuery, [userId]),
       this.pool.query('SELECT tag FROM tags WHERE user_id = $1 ORDER BY tag ASC', [userId]),
-      this.pool.query('SELECT * FROM settings WHERE user_id = $1', [userId])
+      this.pool.query('SELECT * FROM settings WHERE user_id = $1', [userId]),
+      isUnbounded
+        ? this.pool.query(
+            'SELECT * FROM links WHERE user_id = $1 ORDER BY is_pinned DESC, created_at DESC, id DESC',
+            [userId]
+          ).then(res => ({
+            links: res.rows.map(mapLinkRow),
+            nextCursor: null,
+            hasMore: false,
+            total: res.rows.length,
+            limit: res.rows.length,
+          }))
+        : this.getPaginatedLinks(userId, { limit: linkLimit })
     ]);
 
     return {
       collections: cols.rows.map(mapCollectionRow),
-      links: lnks.rows.map(mapLinkRow),
-      tags: tgs.rows.map((r: any) => r.tag),
+      links: linksResult.links,
+      tags: tagsRes.rows.map((r: any) => r.tag),
       settings: sets.rows[0] ? {
         hapticFeedback: sets.rows[0].haptic_feedback !== null && sets.rows[0].haptic_feedback !== undefined
           ? Boolean(sets.rows[0].haptic_feedback)
@@ -334,6 +357,12 @@ export class StorageService {
         country: sets.rows[0].country || 'BR',
       } : {
         hapticFeedback: true, reminders: false, isPro: false, theme: 'cozy', locale: 'pt-BR', country: 'BR'
+      },
+      pagination: {
+        nextCursor: linksResult.nextCursor,
+        hasMore: linksResult.hasMore,
+        total: linksResult.total,
+        limit: linksResult.limit,
       }
     };
   }

@@ -38,8 +38,9 @@ async function parseJsonResponse<T>(res: Response, fallbackError = 'Request fail
 }
 
 export const api = {
-  async getState(): Promise<AppState> {
-    const res = await fetch(`${API_BASE}/state`, { headers: getHeaders() });
+  async getState(limit?: number): Promise<AppState> {
+    const url = limit !== undefined ? `${API_BASE}/state?limit=${limit}` : `${API_BASE}/state`;
+    const res = await fetch(url, { headers: getHeaders() });
     if (!res.ok && res.status === 401) {
       throw new Error('Unauthorized');
     }
