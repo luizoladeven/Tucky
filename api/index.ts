@@ -1,4 +1,6 @@
-import app from '../server.js';
+import serverModule from '../dist/server.cjs';
+
+const app = serverModule.default || serverModule.app || serverModule;
 
 export default function handler(req: any, res: any) {
   // Na Vercel Serverless Function, se a rota reescrita vier sem /api (ex: /auth/login),
@@ -8,4 +10,5 @@ export default function handler(req: any, res: any) {
   }
   return app(req, res);
 }
+
 
