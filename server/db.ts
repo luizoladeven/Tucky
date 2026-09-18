@@ -1187,14 +1187,31 @@ export class StorageService {
     const client = await this.connect();
     try {
       await client.query('BEGIN');
-      const feedbackId = `fb_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-      const messageId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-
-      await client.query(
-        `INSERT INTO feedbacks (id, user_id, status, created_at, updated_at, last_message_at)
-         VALUES ($1, $2, 'open', NOW(), NOW(), NOW())`,
-        [feedbackId, userId]
+      
+      // Check for existing active conversation
+      const existing = await client.query(
+        "SELECT id FROM feedbacks WHERE user_id = $1 AND status IN ('open', 'in_progress') LIMIT 1",
+        [userId]
       );
+
+      let feedbackId;
+      if (existing.rows.length > 0) {
+        feedbackId = existing.rows[0].id;
+        // Update existing feedback last_message_at
+        await client.query(
+          `UPDATE feedbacks SET last_message_at = NOW(), updated_at = NOW(), status = 'in_progress' WHERE id = $1`,
+          [feedbackId]
+        );
+      } else {
+        feedbackId = `fb_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        await client.query(
+          `INSERT INTO feedbacks (id, user_id, status, created_at, updated_at, last_message_at)
+           VALUES ($1, $2, 'in_progress', NOW(), NOW(), NOW())`,
+          [feedbackId, userId]
+        );
+      }
+
+      const messageId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
       await client.query(
         `INSERT INTO feedback_messages (id, feedback_id, sender_type, sender_id, message, created_at)

@@ -14,15 +14,12 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
   const [total, setTotal] = useState(0);
   const [unreadTotal, setUnreadTotal] = useState(0);
 
-  const updateUnreadTotal = useCallback((val: number | ((prev: number) => number)) => {
-    setUnreadTotal((prev) => {
-      const next = typeof val === 'function' ? val(prev) : val;
-      if (onUpdateUnreadCount) {
-        onUpdateUnreadCount(next);
-      }
-      return next;
-    });
-  }, [onUpdateUnreadCount]);
+  // Propagate changes to parent after render
+  useEffect(() => {
+    if (onUpdateUnreadCount) {
+      onUpdateUnreadCount(unreadTotal);
+    }
+  }, [unreadTotal, onUpdateUnreadCount]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +47,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
       });
       setFeedbacks(res.feedbacks);
       setTotal(res.total);
-      updateUnreadTotal(res.unreadTotal);
+      setUnreadTotal(res.unreadTotal);
     } catch (err: any) {
       setError(err.message || 'Falha ao carregar feedbacks.');
     } finally {
@@ -71,7 +68,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
       setFeedbacks((prev) =>
         prev.map((f) => (f.id === id ? { ...f, hasUnread: false, adminLastReadAt: new Date().toISOString() } : f))
       );
-      updateUnreadTotal((prev) => Math.max(0, prev - 1));
+      setUnreadTotal((prev) => Math.max(0, prev - 1));
     } catch (err: any) {
       alert(err.message || 'Falha ao carregar detalhes do feedback.');
     } finally {
