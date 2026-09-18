@@ -22,6 +22,7 @@ import { LinkDetailModal } from './LinkDetailModal';
 import { TuckyMascot } from './TuckyMascot';
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
+import { triggerHaptic } from '../utils/haptics';
 
 interface LibrarySearchViewProps {
   collections: Collection[];
@@ -105,6 +106,17 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
       }
     }
   }, [allAvailableTags, selectedTag]);
+
+  const handleClearTag = (e?: React.SyntheticEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    triggerHaptic(true, 40);
+    setSelectedTag(null);
+    setActiveFilter('all');
+    setSearchResults(null);
+  };
 
   // Count links per tag
   const getTagCount = (tag: string) => {
@@ -307,8 +319,12 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
             {/* 4. Tags */}
             <button
               onClick={() => {
-                setActiveFilter(activeFilter === 'tags' ? 'all' : 'tags');
-                if (activeFilter === 'tags') setSelectedTag(null);
+                if (activeFilter === 'tags') {
+                  handleClearTag();
+                } else {
+                  triggerHaptic(true, 30);
+                  setActiveFilter('tags');
+                }
               }}
               className={`flex flex-col items-center justify-center py-1 cursor-pointer active:scale-95 transition-transform ${
                 activeFilter === 'tags' ? 'opacity-100 font-extrabold' : 'opacity-95'
@@ -325,18 +341,16 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
           </div>
         </div>
 
-        {/* Selected Tag Active Filter Banner */}
-        {selectedTag && (
+        {/* Selected Tag Active Filter Banner (Only shown outside Browse by Tag to prevent duplicate clear button) */}
+        {selectedTag && activeFilter !== 'tags' && (
           <div className="flex items-center justify-between rounded-xl border-2 border-black bg-amber-100 px-3.5 py-2 text-xs font-bold text-black shadow-xs">
             <span>{isBR ? `Filtrando por #${selectedTag}` : `Filtering by #${selectedTag}`}</span>
             <button
               type="button"
-              onClick={() => {
-                setSelectedTag(null);
-              }}
-              className="text-neutral-900 hover:text-rose-700 underline font-extrabold cursor-pointer transition-colors"
+              onClick={handleClearTag}
+              className="text-neutral-900 hover:text-rose-700 underline font-extrabold cursor-pointer transition-colors px-2 py-1"
             >
-              {isBR ? 'Limpar' : 'Clear'}
+              {isBR ? 'Limpar tag' : 'Clear tag'}
             </button>
           </div>
         )}
@@ -351,12 +365,11 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
               {selectedTag && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedTag(null);
-                  }}
-                  className="text-xs font-black text-rose-600 hover:text-rose-800 underline cursor-pointer transition-colors"
+                  onClick={handleClearTag}
+                  className="flex items-center gap-1 text-xs font-black text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg px-2.5 py-1 transition-all cursor-pointer touch-manipulation active:scale-95"
                 >
-                  {isBR ? 'Limpar' : 'Clear'}
+                  <X size={13} strokeWidth={2.5} />
+                  <span>{isBR ? 'Limpar tag' : 'Clear tag'}</span>
                 </button>
               )}
             </div>
@@ -368,7 +381,15 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                   return (
                     <button
                       key={tag}
-                      onClick={() => setSelectedTag(isSelected ? null : tag)}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          handleClearTag();
+                        } else {
+                          triggerHaptic(true, 35);
+                          setSelectedTag(tag);
+                        }
+                      }}
                       className={`flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-black text-white'
@@ -551,8 +572,12 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
               <button
                 onClick={() => {
-                  setActiveFilter(activeFilter === 'tags' ? 'all' : 'tags');
-                  if (activeFilter === 'tags') setSelectedTag(null);
+                  if (activeFilter === 'tags') {
+                    handleClearTag();
+                  } else {
+                    triggerHaptic(true, 30);
+                    setActiveFilter('tags');
+                  }
                 }}
                 className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
                   activeFilter === 'tags'

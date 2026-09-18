@@ -104,9 +104,7 @@ function TuckyApp() {
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`;
     setToasts((prev) => [...prev, { id, message, type }]);
-    if (settings.hapticFeedback && navigator.vibrate) {
-      navigator.vibrate(20);
-    }
+    triggerHaptic(settings.hapticFeedback, 45);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3000);
@@ -282,7 +280,7 @@ function TuckyApp() {
         if (selectedCollection?.id === data.id) {
           setSelectedCollection(updated);
         }
-        triggerHaptic(settings.hapticFeedback, 20);
+        triggerHaptic(settings.hapticFeedback, 50);
         showToast(country === 'BR' ? `Coleção "${updated.name}" atualizada` : `Updated "${updated.name}"`);
       } else {
         // Limits & Subcollection validation
@@ -337,7 +335,7 @@ function TuckyApp() {
         setNewlyCreatedCollectionId(created.id);
         setTimeout(() => setNewlyCreatedCollectionId(null), 2500);
         setCollections((prev) => [created, ...prev]);
-        triggerHaptic(settings.hapticFeedback, [20, 30]);
+        triggerHaptic(settings.hapticFeedback, [50, 40, 60]);
         showToast(
           data.parentId
             ? country === 'BR'
@@ -358,7 +356,7 @@ function TuckyApp() {
     if (skipConfirm || window.confirm(country === 'BR' ? `Excluir "${col.name}" e todos os links salvos nela?` : `Delete "${col.name}" and all its saved links?`)) {
       try {
         await api.deleteCollection(col.id);
-        triggerHaptic(settings.hapticFeedback, [30, 40]);
+        triggerHaptic(settings.hapticFeedback, [60, 50, 70]);
 
         // Cascade delete: find all subcollections of this collection
         const subIds = collections.filter((c) => c.parentId === col.id).map((c) => c.id);

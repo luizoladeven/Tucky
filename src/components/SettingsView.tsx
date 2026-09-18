@@ -120,13 +120,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleToggleHaptic = () => {
     const next = !settings.hapticFeedback;
+    // Trigger immediately on direct user gesture before async update
+    if (next) {
+      triggerHaptic(true, [60, 40, 60]);
+    } else {
+      triggerHaptic(true, 30);
+    }
     onUpdateSettings({ hapticFeedback: next });
     try {
       localStorage.setItem('tucky_haptic_enabled', next ? 'true' : 'false');
     } catch {}
-    if (next) {
-      triggerHaptic(true, [20, 35, 20]);
-    }
   };
 
   const handleToggleReminders = () => {
@@ -265,8 +268,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Top Row: Mascot + Plan Name + Badge */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-13 w-13 items-center justify-center rounded-full border-2.5 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] shrink-0 p-1">
-                <TuckyMascot size={36} />
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border-2.5 border-black bg-white shadow-[2px_2px_0px_#000000] shrink-0 p-1">
+                <TuckyMascot size={46} />
               </div>
               <h3 className="text-lg font-black text-neutral-900">
                 {settings.isPro ? t.tuckyPro : t.tuckyFree}
@@ -778,7 +781,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Mascot & Version */}
         <div className="pt-4 text-center">
-          <TuckyMascot size={42} className="mx-auto mb-2 opacity-80" />
+          <TuckyMascot size={64} className="mx-auto mb-2.5" withShadow />
           <p className="text-xs font-black text-neutral-800">{t.appName} - {t.appSubtitle}</p>
           <p className="text-[10px] font-semibold text-neutral-400 mt-0.5">{t.version}</p>
         </div>

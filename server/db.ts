@@ -220,7 +220,9 @@ export class StorageService {
       links: lnks.rows.map(mapLinkRow),
       tags: tgs.rows.map((r: any) => r.tag),
       settings: sets.rows[0] ? {
-        hapticFeedback: Boolean(sets.rows[0].haptic_feedback),
+        hapticFeedback: sets.rows[0].haptic_feedback !== null && sets.rows[0].haptic_feedback !== undefined
+          ? Boolean(sets.rows[0].haptic_feedback)
+          : true,
         reminders: Boolean(sets.rows[0].reminders),
         isPro: Boolean(sets.rows[0].is_pro),
         theme: sets.rows[0].theme || 'cozy',
@@ -563,7 +565,7 @@ export class StorageService {
     if (res.rows.length === 0) return settings;
     const r = res.rows[0];
     return {
-      hapticFeedback: Boolean(r.haptic_feedback),
+      hapticFeedback: r.haptic_feedback !== null && r.haptic_feedback !== undefined ? Boolean(r.haptic_feedback) : true,
       reminders: Boolean(r.reminders),
       isPro: Boolean(r.is_pro),
       theme: r.theme || 'cozy',
