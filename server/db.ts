@@ -4,6 +4,98 @@ import crypto from 'crypto';
 
 const { Pool } = pg;
 
+// Helper to ensure Neon connection uses the pooled host (-pooler.)
+function resolveNeonConnectionString(originalUrl?: string): { connectionString: string; isPooled: boolean } {
+  if (!originalUrl) return { connectionString: '', isPooled: false };
+  try {
+    const parsed = new URL(originalUrl);
+    if (parsed.host.includes('.neon.tech')) {
+      if (parsed.host.includes('-pooler.')) {
+        return { connectionString: originalUrl, isPooled: true };
+      }
+      // Insert -pooler before the first dot of the Neon host
+      const hostParts = parsed.host.split('.');
+      hostParts[0] = `${hostParts[0]}-pooler`;
+      parsed.host = hostParts.join('.');
+      return { connectionString: parsed.toString(), isPooled: true };
+    }
+    return { connectionString: originalUrl, isPooled: false };
+  } catch {
+    return { connectionString: originalUrl, isPooled: false };
+  }
+}
+
+// Global pool cache to prevent connection leaks across hot-reloads / serverless invocations
+declare global {
+  var __neonPgPool: pg.Pool | undefined;
+  var __neonIsPooled: boolean | undefined;
+}
+
+function getOrCreateNeonPool(): { pool: pg.Pool; isPooled: boolean } {
+  const { connectionString, isPooled } = resolveNeonConnectionString(process.env.DATABASE_URL);
+  
+  if (globalThis.__neonPgPool) {
+    return { pool: globalThis.__neonPgPool, isPooled: Boolean(globalThis.__neonIsPooled) };
+  }
+
+  const maxPoolSize = process.env.PG_POOL_MAX ? parseInt(process.env.PG_POOL_MAX, 10) : 10;
+
+  const pool = new Pool({
+    connectionString,
+    ssl: { rejectUnauthorized: false },
+    max: maxPoolSize,
+    min: 0,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+  });
+
+  // Handle idle connection drops gracefully so Node.js process does not crash
+  pool.on('error', (err: any) => {
+    console.warn('[Neon Pool] Background client drop (connection will be re-established):', err.message);
+  });
+
+  globalThis.__neonPgPool = pool;
+  globalThis.__neonIsPooled = isPooled;
+
+  return { pool, isPooled };
+}
+
+export interface LinkPaginationOptions {
+  collectionId?: string;
+  limit?: number;
+  cursor?: string;
+  page?: number;
+  offset?: number;
+}
+
+export interface PaginatedLinksResult {
+  links: any[];
+  items: any[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  total: number;
+  limit: number;
+  page?: number;
+}
+
+function decodeCursor(cursorStr?: string): { p: number; t: string; id: string } | null {
+  if (!cursorStr || typeof cursorStr !== 'string') return null;
+  try {
+    const raw = Buffer.from(cursorStr, 'base64url').toString('utf8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length >= 3) {
+      return { p: Number(parsed[0]) ? 1 : 0, t: String(parsed[1]), id: String(parsed[2]) };
+    }
+  } catch {}
+  return null;
+}
+
+function encodeCursor(item: { isPinned?: boolean; createdAt?: string; id?: string }): string {
+  const p = item.isPinned ? 1 : 0;
+  const t = item.createdAt || new Date().toISOString();
+  const id = item.id || '';
+  return Buffer.from(JSON.stringify([p, t, id])).toString('base64url');
+}
 
 function mapCollectionRow(r: any) {
   return {
@@ -39,13 +131,22 @@ function mapLinkRow(r: any) {
 
 export class StorageService {
   private pool: pg.Pool;
+  public readonly isPooled: boolean;
 
   constructor() {
-    this.pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
-    });
+    const { pool, isPooled } = getOrCreateNeonPool();
+    this.pool = pool;
+    this.isPooled = isPooled;
     this.setupDatabase();
+  }
+
+  getPoolStats() {
+    return {
+      totalCount: this.pool.totalCount,
+      idleCount: this.pool.idleCount,
+      waitingCount: this.pool.waitingCount,
+      isPooled: this.isPooled,
+    };
   }
 
   private async setupDatabase() {
@@ -113,9 +214,11 @@ export class StorageService {
           CREATE INDEX IF NOT EXISTS idx_links_user_id ON links(user_id);
           CREATE INDEX IF NOT EXISTS idx_links_collection_id ON links(collection_id);
           CREATE INDEX IF NOT EXISTS idx_links_is_pinned ON links(is_pinned);
+          CREATE INDEX IF NOT EXISTS idx_links_user_pagination ON links(user_id, is_pinned DESC, created_at DESC, id DESC);
+          CREATE INDEX IF NOT EXISTS idx_links_user_col_pagination ON links(user_id, collection_id, is_pinned DESC, created_at DESC, id DESC);
           CREATE INDEX IF NOT EXISTS idx_tags_user_id ON tags(user_id);
         `);
-        console.log('[Neon] Database schema initialized.');
+        console.log(`[Neon] Database schema initialized (Pooled: ${this.isPooled}).`);
       } finally {
         client.release();
       }
@@ -360,16 +463,85 @@ export class StorageService {
     return res.rowCount ? res.rowCount > 0 : false;
   }
 
-  async getLinks(userId: string, collectionId?: string) {
-    let q = 'SELECT * FROM links WHERE user_id = $1';
-    let params: any[] = [userId];
+  async getPaginatedLinks(userId: string, options: LinkPaginationOptions = {}): Promise<PaginatedLinksResult> {
+    const rawLimit = Number(options.limit);
+    const safeLimit = Math.max(1, Math.min(Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : 50, 100));
+    const collectionId = options.collectionId;
+    const cursor = decodeCursor(options.cursor);
+
+    const whereClauses: string[] = ['user_id = $1'];
+    const params: any[] = [userId];
+    let paramIdx = 2;
+
     if (collectionId) {
-      q += ' AND collection_id = $2';
+      whereClauses.push(`collection_id = $${paramIdx++}`);
       params.push(collectionId);
     }
-    q += ' ORDER BY is_pinned DESC, created_at DESC';
-    const res = await this.pool.query(q, params);
-    return res.rows.map(mapLinkRow);
+
+    // 1. Total count query for current filter & user
+    const countQuery = `SELECT COUNT(*)::int AS count FROM links WHERE ${whereClauses.join(' AND ')}`;
+    const countRes = await this.pool.query(countQuery, params);
+    const total = countRes.rows[0]?.count || 0;
+
+    // 2. Paginated data query
+    let dataQuery = `SELECT * FROM links WHERE ${whereClauses.join(' AND ')}`;
+    const dataParams = [...params];
+
+    if (cursor) {
+      const cursorPinned = cursor.p === 1;
+      const cursorDate = new Date(cursor.t);
+      const cursorId = cursor.id;
+
+      dataQuery += ` AND (
+        (is_pinned < $${paramIdx++})
+        OR (is_pinned = $${paramIdx++} AND created_at < $${paramIdx++})
+        OR (is_pinned = $${paramIdx++} AND created_at = $${paramIdx++} AND id < $${paramIdx++})
+      )`;
+      dataParams.push(cursorPinned, cursorPinned, cursorDate, cursorPinned, cursorDate, cursorId);
+    }
+
+    dataQuery += ` ORDER BY is_pinned DESC, created_at DESC, id DESC`;
+
+    // Handle offset / page fallback if cursor is not provided
+    if (!cursor && (options.page !== undefined || options.offset !== undefined)) {
+      let offset = 0;
+      if (options.offset !== undefined && Number.isFinite(Number(options.offset))) {
+        offset = Math.max(0, Math.floor(Number(options.offset)));
+      } else if (options.page !== undefined && Number.isFinite(Number(options.page))) {
+        const pageNum = Math.max(1, Math.floor(Number(options.page)));
+        offset = (pageNum - 1) * safeLimit;
+      }
+      dataQuery += ` LIMIT $${paramIdx++} OFFSET $${paramIdx++}`;
+      dataParams.push(safeLimit + 1, offset);
+    } else {
+      // Keyset cursor or initial page
+      dataQuery += ` LIMIT $${paramIdx++}`;
+      dataParams.push(safeLimit + 1);
+    }
+
+    const res = await this.pool.query(dataQuery, dataParams);
+    const hasMore = res.rows.length > safeLimit;
+    const rows = hasMore ? res.rows.slice(0, safeLimit) : res.rows;
+    const mapped = rows.map(mapLinkRow);
+
+    const nextCursor = (hasMore && mapped.length > 0)
+      ? encodeCursor(mapped[mapped.length - 1])
+      : null;
+
+    return {
+      links: mapped,
+      items: mapped,
+      nextCursor,
+      hasMore,
+      total,
+      limit: safeLimit,
+      page: options.page,
+    };
+  }
+
+  async getLinks(userId: string, collectionId?: string, limit = 50) {
+    const paginated = await this.getPaginatedLinks(userId, { collectionId, limit });
+    return paginated.links;
   }
 
   async addLink(userId: string, data: any) {

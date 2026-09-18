@@ -91,6 +91,18 @@ export const api = {
     return res.ok;
   },
 
+  async getLinks(params?: { collectionId?: string; limit?: number; cursor?: string; page?: number; offset?: number }): Promise<{ links: LinkItem[]; items: LinkItem[]; nextCursor: string | null; hasMore: boolean; total: number; limit: number }> {
+    const q = new URLSearchParams();
+    if (params?.collectionId) q.append('collectionId', params.collectionId);
+    if (params?.limit) q.append('limit', String(params.limit));
+    if (params?.cursor) q.append('cursor', params.cursor);
+    if (params?.page) q.append('page', String(params.page));
+    if (params?.offset !== undefined) q.append('offset', String(params.offset));
+    const url = `${API_BASE}/links${q.toString() ? `?${q.toString()}` : ''}`;
+    const res = await fetch(url, { headers: getHeaders() });
+    return parseJsonResponse(res, 'Failed to fetch links');
+  },
+
   async createLink(data: Partial<LinkItem>): Promise<LinkItem> {
     const res = await fetch(`${API_BASE}/links`, {
       method: 'POST',

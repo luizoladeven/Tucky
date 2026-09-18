@@ -128,8 +128,32 @@ app.delete('/api/collections/:id', requireUser, async (req: any, res) => {
 // Links
 app.get('/api/links', requireUser, async (req: any, res) => {
   try {
-    const links = await db.getLinks(req.userId, req.query.collectionId as string | undefined);
-    res.json(links);
+    const { collectionId, limit, cursor, page, offset, format } = req.query;
+
+    const parsedLimit = limit !== undefined ? parseInt(limit as string, 10) : 50;
+    const parsedPage = page !== undefined ? parseInt(page as string, 10) : undefined;
+    const parsedOffset = offset !== undefined ? parseInt(offset as string, 10) : undefined;
+
+    const result = await db.getPaginatedLinks(req.userId, {
+      collectionId: collectionId as string | undefined,
+      limit: parsedLimit,
+      cursor: cursor as string | undefined,
+      page: parsedPage,
+      offset: parsedOffset,
+    });
+
+    // HTTP pagination response headers
+    res.setHeader('X-Next-Cursor', result.nextCursor || '');
+    res.setHeader('X-Has-More', String(result.hasMore));
+    res.setHeader('X-Total-Count', String(result.total));
+    res.setHeader('X-Limit', String(result.limit));
+
+    // Compatibility: if format === 'array', return raw array directly
+    if (format === 'array') {
+      return res.json(result.links);
+    }
+
+    res.json(result);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
