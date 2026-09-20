@@ -54,11 +54,47 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
   const yearlyPriceStr = `${currencySym} ${config.yearlyPrice}`;
   const perMonthStr = `${currencySym} ${config.yearlyPerMonth}`;
 
+  // Reset loading states if user returns to window/tab without completing checkout
+  useEffect(() => {
+    const handleReturn = () => {
+      if (document.visibilityState === 'visible' || document.hasFocus?.()) {
+        setIsCheckoutLoading(false);
+        setIsPortalLoading(false);
+      }
+    };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setIsCheckoutLoading(false);
+        setIsPortalLoading(false);
+      }
+    };
+
+    window.addEventListener('focus', handleReturn);
+    document.addEventListener('visibilitychange', handleReturn);
+    window.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+      window.removeEventListener('focus', handleReturn);
+      document.removeEventListener('visibilitychange', handleReturn);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setIsCheckoutLoading(false);
+      setIsPortalLoading(false);
+      setCheckoutError(null);
+    }
+  }, [isOpen]);
+
   const handleStartCheckout = async () => {
     if (isPro) {
       handleOpenCustomerPortal();
       return;
     }
+
+    if (isCheckoutLoading) return;
 
     setIsCheckoutLoading(true);
     setCheckoutError(null);
@@ -83,11 +119,14 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
             ? 'Falha ao conectar com o checkout. Verifique sua conexão e tente novamente.'
             : 'Failed to connect to checkout. Please check your connection and try again.')
       );
+    } finally {
       setIsCheckoutLoading(false);
     }
   };
 
   const handleOpenCustomerPortal = async () => {
+    if (isPortalLoading) return;
+
     setIsPortalLoading(true);
     setCheckoutError(null);
     try {
