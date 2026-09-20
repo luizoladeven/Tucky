@@ -9,6 +9,7 @@ import {
   DomainBlacklistItem,
   AdminFeedbacksResult,
   AdminFeedbackDetails,
+  AdminBillingResult,
 } from './types';
 import { AuthUser, UserRole, UserAccountStatus } from '../types';
 
@@ -410,5 +411,29 @@ export const adminApi = {
       body: JSON.stringify({ message }),
     });
     return handleResponse<AdminFeedbackDetails>(res, 'Falha ao enviar resposta ao feedback');
+  },
+
+  /**
+   * Get real billing analytics and subscriptions
+   */
+  async getBilling(options?: {
+    q?: string;
+    status?: string;
+    plan?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AdminBillingResult> {
+    const params = new URLSearchParams();
+    if (options?.q) params.set('q', options.q);
+    if (options?.status) params.set('status', options.status);
+    if (options?.plan) params.set('plan', options.plan);
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.offset) params.set('offset', String(options.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/billing?${params.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminBillingResult>(res, 'Falha ao carregar métricas de assinaturas e faturamento');
   },
 };

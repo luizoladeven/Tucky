@@ -27,18 +27,18 @@ export const LOCALE_CONFIGS: Record<AppLocale, LocaleConfig> = {
     country: 'BR',
     currency: 'BRL',
     currencySymbol: 'R$',
-    monthlyPrice: '24,99',
-    yearlyPrice: '154,99',
-    yearlyPerMonth: '12,91',
+    monthlyPrice: '16,99',
+    yearlyPrice: '119,99',
+    yearlyPerMonth: '10,00',
   },
   'en-US': {
     locale: 'en-US',
     country: 'US',
     currency: 'USD',
     currencySymbol: '$',
-    monthlyPrice: '24.99',
-    yearlyPrice: '154.99',
-    yearlyPerMonth: '12.91',
+    monthlyPrice: '13.99',
+    yearlyPrice: '119.99',
+    yearlyPerMonth: '10.00',
   },
 };
 
@@ -277,12 +277,12 @@ export const translations = {
     proV2ReadySubtitle: 'Para quem encara salvar links como construir um segundo cérebro.',
     monthlyPlanTitle: 'Mensal',
     monthlyPlanPriceText: 'Um cafezinho com o Tucky',
-    monthlyBadge: '3 DIAS DE TESTE GRÁTIS',
-    monthlyPriceOnly: 'R$ 24,99',
+    monthlyBadge: 'MAIS FLEXÍVEL',
+    monthlyPriceOnly: 'R$ 16,99',
     yearlyPlanTitle: 'Anual',
     yearlyPlanPriceText: 'Morando juntos (agora é sério)',
-    yearlyBadge: 'ECONOMIZE 48%',
-    yearlyPriceOnly: 'R$ 154,99',
+    yearlyBadge: 'ECONOMIZE 41%',
+    yearlyPriceOnly: 'R$ 119,99',
     perMonthSuffix: '/ mês',
 
     // Comparison Table
@@ -330,19 +330,19 @@ export const translations = {
     monthlyPlanName: 'Tucky Pro Mensal',
     yearlyPlanName: 'Tucky Pro Anual',
     paymentMethod: 'Forma de Pagamento',
-    appStoreOrPlayBilling: 'Faturamento via Loja / Cartão Seguro',
+    appStoreOrPlayBilling: 'Checkout Seguro Polar',
     billingDisclosure: 'Cobrança recorrente. Você pode cancelar a qualquer momento nas configurações.',
-    trialDisclosure: 'Após os 3 dias grátis, será cobrado automaticamente.',
-    startTrialAndSubscribeBtn: 'Confirmar Assinatura',
-    authorizingSubscription: 'Processando assinatura segura...',
+    trialDisclosure: 'Pagamento processado com segurança de ponta a ponta pela Polar.',
+    startTrialAndSubscribeBtn: 'Ir para o Checkout Seguro',
+    authorizingSubscription: 'Iniciando checkout Polar...',
     subscriptionActivated: 'Assinatura Ativada com Sucesso! 👑',
     subscriptionActivatedDesc: 'Sua assinatura do Tucky Pro está ativa! Aproveite links ilimitados, coleções sem limites e backups seguros.',
-    cancelSubscription: 'Cancelar Assinatura',
-    cancelSubscriptionConfirm: 'Deseja realmente cancelar a assinatura do Tucky Pro e retornar ao Plano Gratuito?',
-    continueYearlyBtn: 'Continuar com Anual (R$ 154,99)',
-    continueMonthlyBtn: 'Continuar por R$ 24,99 / mês',
+    cancelSubscription: 'Gerenciar Assinatura',
+    cancelSubscriptionConfirm: 'Para alterar sua forma de pagamento ou cancelar sua assinatura, você será direcionado ao portal seguro da Polar.',
+    continueYearlyBtn: 'Continuar com Anual (R$ 119,99)',
+    continueMonthlyBtn: 'Continuar por R$ 16,99 / mês',
     continueBtnPrefix: 'Continuar por',
-    afterTrialText: (price: string) => `${price}/mês após 3 dias de teste grátis. Cancele quando quiser.`,
+    afterTrialText: (price: string) => `${price}/mês. Cancele quando quiser.`,
     yearlyBilledText: (price: string, perMonth: string) => `${price}/ano (${perMonth}/mês). Cancele quando quiser.`,
     switchBackFree: 'Voltar para o Plano Gratuito',
     cancelAnytime: 'Cancele a qualquer momento',
@@ -609,12 +609,12 @@ export const translations = {
     proV2ReadySubtitle: 'For those who treat bookmarking like building a second brain.',
     monthlyPlanTitle: 'Monthly',
     monthlyPlanPriceText: 'A coffee date with Tucky',
-    monthlyBadge: '3-DAY FREE TRIAL',
-    monthlyPriceOnly: '$24.99',
+    monthlyBadge: 'MOST FLEXIBLE',
+    monthlyPriceOnly: '$13.99',
     yearlyPlanTitle: 'Yearly',
     yearlyPlanPriceText: "Moving in together (we're serious now)",
-    yearlyBadge: 'SAVE 48%',
-    yearlyPriceOnly: '$154.99',
+    yearlyBadge: 'SAVE 29%',
+    yearlyPriceOnly: '$119.99',
     perMonthSuffix: '/ month',
 
     // Comparison Table
@@ -662,19 +662,19 @@ export const translations = {
     monthlyPlanName: 'Tucky Pro Monthly',
     yearlyPlanName: 'Tucky Pro Yearly',
     paymentMethod: 'Payment Method',
-    appStoreOrPlayBilling: 'Secure Store / Card Billing',
+    appStoreOrPlayBilling: 'Polar Secure Checkout',
     billingDisclosure: 'Recurring billing. Cancel anytime in your account settings.',
-    trialDisclosure: 'After 3-day free trial, you will be billed automatically.',
-    startTrialAndSubscribeBtn: 'Confirm Subscription',
-    authorizingSubscription: 'Processing secure subscription...',
+    trialDisclosure: 'Payments processed with end-to-end encryption by Polar.',
+    startTrialAndSubscribeBtn: 'Proceed to Secure Checkout',
+    authorizingSubscription: 'Initiating Polar checkout...',
     subscriptionActivated: 'Subscription Activated Successfully! 👑',
     subscriptionActivatedDesc: 'Your Tucky Pro subscription is now active! Enjoy unlimited links, unlimited collections, and secure backups.',
-    cancelSubscription: 'Cancel Subscription',
-    cancelSubscriptionConfirm: 'Are you sure you want to cancel your Tucky Pro subscription and switch back to Free Plan?',
-    continueYearlyBtn: 'Continue with Yearly ($154.99)',
-    continueMonthlyBtn: 'Continue for $24.99 / month',
+    cancelSubscription: 'Manage Subscription',
+    cancelSubscriptionConfirm: 'To update your payment method or cancel your subscription, you will be redirected to the secure Polar portal.',
+    continueYearlyBtn: 'Continue with Yearly ($119.99)',
+    continueMonthlyBtn: 'Continue for $13.99 / month',
     continueBtnPrefix: 'Continue for',
-    afterTrialText: (price: string) => `${price}/month after a 3-day free trial. Cancel anytime.`,
+    afterTrialText: (price: string) => `${price}/month. Cancel anytime.`,
     yearlyBilledText: (price: string, perMonth: string) => `${price}/year (${perMonth}/month). Cancel anytime.`,
     switchBackFree: 'Switch back to Free Plan',
     cancelAnytime: 'Cancel anytime',
@@ -713,14 +713,16 @@ export const translations = {
  */
 export function detectUserLocaleAndProfile(): UserProfile {
   // Check if already stored in localStorage
-  const savedProfile = localStorage.getItem('tucky_user_profile');
-  if (savedProfile) {
-    try {
-      const parsed = JSON.parse(savedProfile);
-      if (parsed.locale && (parsed.locale === 'pt-BR' || parsed.locale === 'en-US')) {
-        return parsed;
-      }
-    } catch {}
+  if (typeof localStorage !== 'undefined') {
+    const savedProfile = localStorage.getItem('tucky_user_profile');
+    if (savedProfile) {
+      try {
+        const parsed = JSON.parse(savedProfile);
+        if (parsed.locale && (parsed.locale === 'pt-BR' || parsed.locale === 'en-US')) {
+          return parsed;
+        }
+      } catch {}
+    }
   }
 
   // Detect location from browser language & timezone
@@ -728,30 +730,32 @@ export function detectUserLocaleAndProfile(): UserProfile {
   let detectedCountry: 'BR' | 'US' = 'US';
 
   try {
-    const navLangs = navigator.languages || [navigator.language || 'en-US'];
-    const isPortuguese = navLangs.some(
-      (lang) => lang.toLowerCase().startsWith('pt') || lang.toLowerCase().includes('br')
-    );
+    if (typeof navigator !== 'undefined') {
+      const navLangs = navigator.languages || [navigator.language || 'en-US'];
+      const isPortuguese = navLangs.some(
+        (lang) => lang.toLowerCase().startsWith('pt') || lang.toLowerCase().includes('br')
+      );
 
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const isBrazilTz =
-      tz.includes('Sao_Paulo') ||
-      tz.includes('Fortaleza') ||
-      tz.includes('Manaus') ||
-      tz.includes('Recife') ||
-      tz.includes('Belem') ||
-      tz.includes('Cuiaba') ||
-      tz.includes('Bahia') ||
-      tz.includes('Maceio') ||
-      tz.includes('Noronha') ||
-      tz.includes('Porto_Velho') ||
-      tz.includes('Rio_Branco') ||
-      tz.includes('Campo_Grande') ||
-      tz.toLowerCase().includes('brazil');
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      const isBrazilTz =
+        tz.includes('Sao_Paulo') ||
+        tz.includes('Fortaleza') ||
+        tz.includes('Manaus') ||
+        tz.includes('Recife') ||
+        tz.includes('Belem') ||
+        tz.includes('Cuiaba') ||
+        tz.includes('Bahia') ||
+        tz.includes('Maceio') ||
+        tz.includes('Noronha') ||
+        tz.includes('Porto_Velho') ||
+        tz.includes('Rio_Branco') ||
+        tz.includes('Campo_Grande') ||
+        tz.toLowerCase().includes('brazil');
 
-    if (isPortuguese || isBrazilTz) {
-      detectedLocale = 'pt-BR';
-      detectedCountry = 'BR';
+      if (isPortuguese || isBrazilTz) {
+        detectedLocale = 'pt-BR';
+        detectedCountry = 'BR';
+      }
     }
   } catch (e) {
     // Default to en-US

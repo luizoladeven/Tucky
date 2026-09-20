@@ -252,4 +252,42 @@ export const api = {
     const data = await parseJsonResponse<any>(res, 'Falha ao marcar notificação como lida');
     return data.success;
   },
+
+  // Authoritative Billing & Polar Methods
+  async getBillingEntitlement(): Promise<UserEntitlement> {
+    const res = await fetch(`${API_BASE}/billing/me`, { headers: getHeaders() });
+    return parseJsonResponse<UserEntitlement>(res, 'Falha ao consultar assinatura');
+  },
+
+  async createCheckoutSession(
+    plan: 'monthly' | 'annual',
+    successUrl?: string
+  ): Promise<{ url: string; id: string; plan: string }> {
+    const res = await fetch(`${API_BASE}/billing/checkout`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ plan, successUrl }),
+    });
+    return parseJsonResponse<{ url: string; id: string; plan: string }>(res, 'Falha ao iniciar checkout Polar');
+  },
+
+  async getCustomerPortalSession(
+    returnUrl?: string
+  ): Promise<{ url: string }> {
+    const res = await fetch(`${API_BASE}/billing/portal`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ returnUrl }),
+    });
+    return parseJsonResponse<{ url: string }>(res, 'Falha ao acessar portal da Polar');
+  },
 };
+
+export interface UserEntitlement {
+  isPro: boolean;
+  plan: 'monthly' | 'annual' | null;
+  status: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  subscriptionId: string | null;
+}

@@ -273,5 +273,46 @@ export interface AdminFeedbackDetails {
   messages: AdminFeedbackMessage[];
 }
 
-export type AdminTab = 'overview' | 'users' | 'content' | 'audit' | 'system' | 'feedbacks';
+export interface AdminBillingMetrics {
+  totalSubscriptions: number;
+  activeSubscriptions: number;
+  monthlySubscriptions: number;
+  annualSubscriptions: number;
+  trialingSubscriptions: number;
+  pastDueSubscriptions: number;
+  canceledSubscriptions: number;
+  estimatedMrrBrl: number;
+  estimatedMrrUsd: number;
+}
+
+export interface AdminSubscriptionItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  plan: 'monthly' | 'annual';
+  status: string;
+  currency: string;
+  amount: number | null;
+  recurringInterval: string | null;
+  polarSubscriptionId: string;
+  polarCustomerId: string;
+  polarProductId: string;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminBillingResult {
+  metrics: AdminBillingMetrics;
+  subscriptions: AdminSubscriptionItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export type AdminTab = 'overview' | 'users' | 'billing' | 'content' | 'audit' | 'system' | 'feedbacks';
 

@@ -12,6 +12,7 @@ import { ContentView } from './views/ContentView';
 import { AuditView } from './views/AuditView';
 import { SystemView } from './views/SystemView';
 import { FeedbacksView } from './views/FeedbacksView';
+import { BillingView } from './views/BillingView';
 
 interface AdminAppProps {
   onExitAdmin: () => void;
@@ -34,6 +35,7 @@ export default function AdminApp({
     if (initialTab) return initialTab;
     const path = window.location.pathname;
     if (path.startsWith('/admin/users')) return 'users';
+    if (path.startsWith('/admin/billing')) return 'billing';
     if (path.startsWith('/admin/content')) return 'content';
     if (path.startsWith('/admin/audit')) return 'audit';
     if (path.startsWith('/admin/system')) return 'system';
@@ -110,6 +112,7 @@ export default function AdminApp({
     const handlePopState = () => {
       const path = window.location.pathname;
       if (path.startsWith('/admin/users')) setCurrentTab('users');
+      else if (path.startsWith('/admin/billing')) setCurrentTab('billing');
       else if (path.startsWith('/admin/content')) setCurrentTab('content');
       else if (path.startsWith('/admin/audit')) setCurrentTab('audit');
       else if (path.startsWith('/admin/system')) setCurrentTab('system');
@@ -254,6 +257,7 @@ export default function AdminApp({
             <DashboardView onNavigateToUsers={() => handleSelectTab('users')} />
           )}
           {currentTab === 'users' && <UsersView currentUser={currentUser} />}
+          {currentTab === 'billing' && <BillingView />}
           {currentTab === 'content' && <ContentView />}
           {currentTab === 'audit' && <AuditView />}
           {currentTab === 'system' && <SystemView />}

@@ -18,8 +18,10 @@ import {
   ShieldCheck,
   Loader2,
   AlertTriangle,
+  ExternalLink,
 } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
+import { api } from '../services/api';
 import { TuckyPremiumIllustration } from './TuckyPremiumIllustration';
 import { PinkHeartIcon } from './PinkHeartIcon';
 import { CharacterAvatar, CharacterType } from './CharacterAvatar';
@@ -41,10 +43,9 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly'>('monthly');
   const [infoModal, setInfoModal] = useState<{ title: string; content: string } | null>(null);
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
-  const [isSubscribing, setIsSubscribing] = useState(false);
-  const [subscriptionSuccess, setSubscriptionSuccess] = useState(false);
-  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
+  const [isPortalLoading, setIsPortalLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const { t, config, country } = useI18n();
 
   const isBR = country === 'BR';
@@ -53,34 +54,65 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
   const yearlyPriceStr = `${currencySym} ${config.yearlyPrice}`;
   const perMonthStr = `${currencySym} ${config.yearlyPerMonth}`;
 
-  const handleUpgrade = () => {
+  const handleStartCheckout = async () => {
     if (isPro) {
-      onClose();
+      handleOpenCustomerPortal();
       return;
     }
-    setSubscriptionSuccess(false);
-    setShowCheckoutModal(true);
-  };
 
-  const handleConfirmSubscription = async () => {
-    setIsSubscribing(true);
+    setIsCheckoutLoading(true);
+    setCheckoutError(null);
     try {
-      await new Promise((res) => setTimeout(res, 1000));
-      onTogglePro(true);
-      setSubscriptionSuccess(true);
-    } finally {
-      setIsSubscribing(false);
+      const plan = selectedPlan === 'yearly' ? 'annual' : 'monthly';
+      const successUrl = `${window.location.origin}?billing_status=success`;
+      const session = await api.createCheckoutSession(plan, successUrl);
+      if (session && session.url) {
+        window.location.href = session.url;
+      } else {
+        throw new Error(
+          isBR
+            ? 'Não foi possível gerar a sessão de checkout seguro da Polar.'
+            : 'Unable to initialize secure Polar checkout session.'
+        );
+      }
+    } catch (err: any) {
+      console.error('Checkout error:', err);
+      setCheckoutError(
+        err.message ||
+          (isBR
+            ? 'Falha ao conectar com o checkout. Verifique sua conexão e tente novamente.'
+            : 'Failed to connect to checkout. Please check your connection and try again.')
+      );
+      setIsCheckoutLoading(false);
     }
   };
 
-  const handleDowngrade = () => {
-    setShowCancelModal(true);
-  };
-
-  const handleConfirmCancel = () => {
-    onTogglePro(false);
-    setShowCancelModal(false);
-    onClose();
+  const handleOpenCustomerPortal = async () => {
+    setIsPortalLoading(true);
+    setCheckoutError(null);
+    try {
+      const returnUrl = window.location.href;
+      const session = await api.getCustomerPortalSession(returnUrl);
+      if (session && session.url) {
+        window.location.href = session.url;
+      } else {
+        throw new Error(
+          isBR
+            ? 'Não foi possível abrir o portal de gerenciamento da Polar.'
+            : 'Unable to open Polar subscription portal.'
+        );
+      }
+    } catch (err: any) {
+      console.error('Portal error:', err);
+      setCheckoutError(
+        err.message ||
+          (isBR
+            ? 'Falha ao carregar portal de assinaturas.'
+            : 'Failed to load subscription portal.')
+      );
+    } finally {
+      setIsPortalLoading(false);
+    }
   };
 
   // Auto-scrolling Testimonials state and ref
@@ -581,53 +613,101 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
 
             {/* FIXED BOTTOM STICKY BAR */}
             <div className="absolute bottom-0 left-0 right-0 z-30 border-t-2.5 border-black bg-white/95 backdrop-blur-md px-5 pt-3 pb-5 shadow-[0px_-4px_12px_rgba(0,0,0,0.05)]">
-              {/* Cancel Anytime Indicator */}
-              <div className="flex items-center justify-center gap-1.5 mb-2.5 text-xs font-black text-neutral-900">
-                <div className="flex h-4 w-4 items-center justify-center rounded-full bg-[#22C55E] text-white">
-                  <Check size={10} strokeWidth={3.5} />
+              {/* Error notice if checkout fails */}
+              {checkoutError && (
+                <div className="mb-2.5 flex items-center gap-2 rounded-xl border-2 border-rose-600 bg-rose-50 p-2.5 text-xs font-bold text-rose-800">
+                  <AlertTriangle size={16} className="shrink-0 text-rose-600" />
+                  <span className="flex-1">{checkoutError}</span>
+                  <button
+                    onClick={() => setCheckoutError(null)}
+                    className="p-1 hover:text-black cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
                 </div>
-                <span>{t.cancelAnytime}</span>
-              </div>
+              )}
 
-              {/* Big Yellow Neo-Brutalist CTA Button */}
-              <button
-                onClick={handleUpgrade}
-                className="w-full rounded-2xl border-3 border-black bg-[#FDC835] py-4 px-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3d] transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
+              {/* Cancel Anytime Indicator or Pro Status */}
+              <div className="flex items-center justify-center gap-1.5 mb-2.5 text-xs font-black text-neutral-900">
                 {isPro ? (
                   <>
-                    <Crown size={18} className="fill-black" />
-                    <span>{t.keepProActive}</span>
+                    <Crown size={14} className="fill-[#FDC835] text-black" />
+                    <span>{isBR ? 'Assinatura Tucky Pro Ativa' : 'Tucky Pro Subscription Active'}</span>
                   </>
-                ) : selectedPlan === 'monthly' ? (
-                  <span>
-                    {t.continueBtnPrefix} {monthlyPriceStr}
-                    {isBR ? ' / mês' : ' / month'}
-                  </span>
                 ) : (
-                  <span>
-                    {t.continueBtnPrefix} {yearlyPriceStr}
-                    {isBR ? ' / ano' : ' / year'}
-                  </span>
+                  <>
+                    <div className="flex h-4 w-4 items-center justify-center rounded-full bg-[#22C55E] text-white">
+                      <Check size={10} strokeWidth={3.5} />
+                    </div>
+                    <span>{t.cancelAnytime}</span>
+                  </>
                 )}
-              </button>
+              </div>
+
+              {/* Big Neo-Brutalist CTA Button */}
+              {isPro ? (
+                <button
+                  type="button"
+                  disabled={isPortalLoading}
+                  onClick={handleOpenCustomerPortal}
+                  className="w-full rounded-2xl border-3 border-black bg-[#FEF1C9] py-4 px-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffefa8] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  {isPortalLoading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin text-black" />
+                      <span>{isBR ? 'Acessando Portal Polar...' : 'Opening Polar Portal...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ExternalLink size={18} strokeWidth={2.5} />
+                      <span>{t.manageSubscription}</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isCheckoutLoading}
+                  onClick={handleStartCheckout}
+                  className="w-full rounded-2xl border-3 border-black bg-[#FDC835] py-4 px-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3d] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  {isCheckoutLoading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin text-black" />
+                      <span>{isBR ? 'Conectando ao checkout Polar...' : 'Connecting to Polar checkout...'}</span>
+                    </>
+                  ) : selectedPlan === 'monthly' ? (
+                    <span>
+                      {t.continueBtnPrefix} {monthlyPriceStr}
+                      {isBR ? ' / mês' : ' / month'}
+                    </span>
+                  ) : (
+                    <span>
+                      {t.continueBtnPrefix} {yearlyPriceStr}
+                      {isBR ? ' / ano' : ' / year'}
+                    </span>
+                  )}
+                </button>
+              )}
 
               {/* Fine Print Subtitle */}
-              <p className="text-[11px] font-semibold text-neutral-500 text-center mt-2">
-                {selectedPlan === 'monthly'
-                  ? t.afterTrialText(monthlyPriceStr)
-                  : t.yearlyBilledText(yearlyPriceStr, perMonthStr)}
-              </p>
+              {!isPro && (
+                <p className="text-[11px] font-semibold text-neutral-500 text-center mt-2">
+                  {selectedPlan === 'monthly'
+                    ? t.afterTrialText(monthlyPriceStr)
+                    : t.yearlyBilledText(yearlyPriceStr, perMonthStr)}
+                </p>
+              )}
 
-              {/* Footer Links: Terms | Privacy (Restore Purchases removed as requested) */}
+              {/* Footer Links: Terms | Privacy */}
               <div className="flex items-center justify-center gap-3 mt-2 text-[11px] font-bold text-neutral-500">
                 <button
                   onClick={() =>
                     setInfoModal({
                       title: t.terms,
                       content: isBR
-                        ? 'O Tucky Pro oferece acesso a armazenamento ilimitado de links e coleções, tags inteligentes, busca avançada e backup local seguro. A assinatura pode ser cancelada a qualquer momento nas configurações da sua conta antes da renovação.'
-                        : 'Tucky Pro grants unlimited links, unlimited collections, tags, advanced search, and offline backups. Subscriptions can be canceled at any time prior to renewal in your account settings.',
+                        ? 'O Tucky Pro oferece acesso a armazenamento ilimitado de links e coleções, tags inteligentes, busca avançada e backup local seguro. A assinatura pode ser gerenciada e cancelada a qualquer momento antes da renovação através do portal Polar.'
+                        : 'Tucky Pro grants unlimited links, unlimited collections, tags, advanced search, and offline backups. Subscriptions can be managed and canceled at any time prior to renewal via the Polar portal.',
                     })
                   }
                   className="hover:text-black underline cursor-pointer"
@@ -674,161 +754,6 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                     {t.ok}
                   </button>
                 </div>
-              </div>
-            )}
-
-            {/* SUBSCRIPTION CHECKOUT SHEET / MODAL */}
-            {showCheckoutModal && (
-              <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.94 }}
-                  className="w-full max-w-sm rounded-3xl border-3 border-black bg-white p-5 shadow-[6px_6px_0px_#000000]"
-                >
-                  {subscriptionSuccess ? (
-                    /* SUCCESS STATE */
-                    <div className="text-center py-2">
-                      <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] shadow-[3px_3px_0px_#000000]">
-                        <Crown size={30} className="fill-black text-black" />
-                      </div>
-                      <h3 className="text-lg font-black text-neutral-900 mb-1.5">
-                        {t.subscriptionActivated}
-                      </h3>
-                      <p className="text-xs font-semibold text-neutral-600 mb-5 leading-relaxed">
-                        {t.subscriptionActivatedDesc}
-                      </p>
-                      <button
-                        onClick={() => {
-                          setShowCheckoutModal(false);
-                          setSubscriptionSuccess(false);
-                          onClose();
-                        }}
-                        className="w-full rounded-2xl border-2.5 border-black bg-[#22C55E] py-3.5 text-sm font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] cursor-pointer"
-                      >
-                        {t.ok}
-                      </button>
-                    </div>
-                  ) : (
-                    /* CHECKOUT DETAILS */
-                    <div>
-                      <div className="flex items-center justify-between mb-3 border-b-2 border-black/10 pb-3">
-                        <div className="flex items-center gap-2">
-                          <Crown size={18} className="fill-[#FDC835] text-black" />
-                          <h3 className="text-base font-black text-neutral-900">
-                            {t.confirmSubscriptionTitle}
-                          </h3>
-                        </div>
-                        <button
-                          disabled={isSubscribing}
-                          onClick={() => setShowCheckoutModal(false)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-neutral-100 hover:bg-neutral-200 transition-colors cursor-pointer"
-                        >
-                          <X size={16} />
-                        </button>
-                      </div>
-
-                      {/* Plan Summary Box */}
-                      <div className="rounded-2xl border-2 border-black bg-[#FAF6EE] p-3.5 mb-3 shadow-[2px_2px_0px_#000000]">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-black text-neutral-900">
-                            {selectedPlan === 'monthly' ? t.monthlyPlanName : t.yearlyPlanName}
-                          </span>
-                          <span className="text-xs font-black text-neutral-900">
-                            {selectedPlan === 'monthly' ? `${monthlyPriceStr}/mo` : `${yearlyPriceStr}/yr`}
-                          </span>
-                        </div>
-                        <p className="text-[11px] font-semibold text-neutral-600">
-                          {selectedPlan === 'monthly'
-                            ? t.afterTrialText(monthlyPriceStr)
-                            : t.yearlyBilledText(yearlyPriceStr, perMonthStr)}
-                        </p>
-                      </div>
-
-                      {/* Payment Method / Store Billing Badge */}
-                      <div className="flex items-center justify-between rounded-xl border border-black bg-neutral-50 px-3 py-2.5 mb-3 text-xs font-bold text-neutral-700">
-                        <div className="flex items-center gap-2">
-                          <CreditCard size={16} className="text-neutral-700" />
-                          <span>{t.paymentMethod}</span>
-                        </div>
-                        <div className="flex items-center gap-1 text-[11px] font-semibold text-neutral-600">
-                          <ShieldCheck size={14} className="text-[#22C55E]" />
-                          <span>{t.appStoreOrPlayBilling}</span>
-                        </div>
-                      </div>
-
-                      {/* Disclosures */}
-                      <div className="rounded-xl bg-neutral-100/80 p-2.5 mb-4 text-[10px] font-semibold text-neutral-500 leading-snug">
-                        <p className="mb-1">{t.trialDisclosure}</p>
-                        <p>{t.billingDisclosure}</p>
-                      </div>
-
-                      {/* Confirm Subscribe Button */}
-                      <button
-                        disabled={isSubscribing}
-                        onClick={handleConfirmSubscription}
-                        className="w-full rounded-2xl border-2.5 border-black bg-[#FDC835] py-3.5 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3d] transition-all cursor-pointer flex items-center justify-center gap-2 mb-2 disabled:opacity-60"
-                      >
-                        {isSubscribing ? (
-                          <>
-                            <Loader2 size={16} className="animate-spin" />
-                            <span>{t.authorizingSubscription}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Crown size={16} className="fill-black" />
-                            <span>{t.startTrialAndSubscribeBtn}</span>
-                          </>
-                        )}
-                      </button>
-
-                      {/* Cancel Checkout button */}
-                      <button
-                        disabled={isSubscribing}
-                        onClick={() => setShowCheckoutModal(false)}
-                        className="w-full py-1.5 text-center text-xs font-bold text-neutral-500 hover:text-black cursor-pointer"
-                      >
-                        {t.cancel}
-                      </button>
-                    </div>
-                  )}
-                </motion.div>
-              </div>
-            )}
-
-            {/* CONFIRM CANCEL SUBSCRIPTION MODAL */}
-            {showCancelModal && (
-              <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.94 }}
-                  className="w-full max-w-sm rounded-3xl border-3 border-black bg-white p-5 shadow-[6px_6px_0px_#000000]"
-                >
-                  <div className="flex items-center gap-2 text-rose-600 mb-2">
-                    <AlertTriangle size={20} strokeWidth={2.5} />
-                    <h3 className="text-base font-black text-neutral-900">
-                      {t.cancelSubscription}
-                    </h3>
-                  </div>
-                  <p className="text-xs font-semibold text-neutral-600 leading-relaxed mb-4">
-                    {t.cancelSubscriptionConfirm}
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setShowCancelModal(false)}
-                      className="flex-1 rounded-xl border-2 border-black bg-neutral-100 py-2.5 text-xs font-black text-neutral-800 shadow-[2px_2px_0px_#000000] hover:bg-white cursor-pointer"
-                    >
-                      {t.cancel}
-                    </button>
-                    <button
-                      onClick={handleConfirmCancel}
-                      className="flex-1 rounded-xl border-2 border-black bg-rose-500 py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
-                    >
-                      {t.cancelSubscription}
-                    </button>
-                  </div>
-                </motion.div>
               </div>
             )}
           </motion.div>

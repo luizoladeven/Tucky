@@ -35,6 +35,32 @@ adminRouter.get('/overview', requireAdmin, async (req: Request, res: Response) =
 });
 
 /**
+ * GET /api/admin/billing
+ * Real Polar subscriptions and billing analytics from subscriptions table
+ */
+adminRouter.get('/billing', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const { q, status, plan, limit, offset } = req.query;
+
+    const parsedLimit = limit ? parseInt(limit as string, 10) : undefined;
+    const parsedOffset = offset ? parseInt(offset as string, 10) : undefined;
+
+    const result = await adminService.getSubscriptionsBilling({
+      q: typeof q === 'string' ? q : undefined,
+      status: typeof status === 'string' ? status : undefined,
+      plan: typeof plan === 'string' ? plan : undefined,
+      limit: parsedLimit,
+      offset: parsedOffset,
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Billing Error]:', err);
+    res.status(500).json({ error: 'Erro ao consultar faturamento e assinaturas', details: err.message });
+  }
+});
+
+/**
  * GET /api/admin/users
  * Paginated users list with search and filters
  */

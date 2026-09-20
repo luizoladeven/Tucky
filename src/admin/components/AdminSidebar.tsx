@@ -12,6 +12,7 @@ import {
   X,
   ExternalLink,
   MessageSquare,
+  CreditCard,
 } from 'lucide-react';
 import { AdminTab } from '../types';
 import { AuthUser } from '../../types';
@@ -54,6 +55,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       id: 'users',
       label: 'Usuários',
       icon: Users,
+    },
+    {
+      id: 'billing',
+      label: 'Assinaturas & Billing',
+      icon: CreditCard,
     },
     {
       id: 'content',

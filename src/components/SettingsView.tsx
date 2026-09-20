@@ -26,13 +26,15 @@ import {
   Clock,
   Download,
   CheckCircle2,
+  ExternalLink,
+  Loader2,
 } from 'lucide-react';
 import { TuckyMascot } from './TuckyMascot';
 import { GoProFeatureModal } from './GoProFeatureModal';
 import { PWAInstallModal } from './PWAInstallModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useI18n } from '../context/I18nContext';
-import { api } from '../services/api';
+import { api, UserEntitlement } from '../services/api';
 
 interface SettingsViewProps {
   settings: UserSettings;
@@ -55,8 +57,8 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
-  collections,
-  links,
+  collections = [],
+  links = [],
   onBack,
   onUpdateSettings,
   onOpenPremium,
@@ -65,7 +67,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onImportBackup,
   onClearAllData,
   onShowToast,
-  notifications,
+  notifications = [],
   onOpenFeedbackHistory,
   
   onOpenLogin,
@@ -87,6 +89,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return (notifications || []).filter((n) => n.type === 'feedback_reply' && !n.readAt).length;
   }, [notifications]);
 
+  const [entitlement, setEntitlement] = useState<UserEntitlement | null>(null);
+  const [isPortalLoading, setIsPortalLoading] = useState(false);
+
   const authUser = useMemo(() => {
     try {
       const raw = localStorage.getItem('tucky_auth_user');
@@ -97,6 +102,48 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return null;
     }
   }, []);
+
+  useEffect(() => {
+    if (authUser) {
+      api.getBillingEntitlement()
+        .then((ent) => {
+          setEntitlement(ent);
+          if (ent.isPro !== settings.isPro) {
+            onUpdateSettings({ isPro: ent.isPro });
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to load entitlement in Settings:', err);
+        });
+    }
+  }, [authUser]);
+
+  const handleManageSubscription = async () => {
+    setIsPortalLoading(true);
+    try {
+      const returnUrl = window.location.href;
+      const session = await api.getCustomerPortalSession(returnUrl);
+      if (session && session.url) {
+        window.location.href = session.url;
+      } else {
+        throw new Error(
+          isBR
+            ? 'Portal de gerenciamento indisponível no momento.'
+            : 'Subscription management portal currently unavailable.'
+        );
+      }
+    } catch (err: any) {
+      console.error('Customer portal error:', err);
+      onShowToast(
+        err.message ||
+          (isBR
+            ? 'Não foi possível acessar o portal de assinaturas.'
+            : 'Unable to access subscription portal.')
+      );
+    } finally {
+      setIsPortalLoading(false);
+    }
+  };
 
   const userEmail = authUser?.email || '';
   const isAdminOrSuper = authUser?.role === 'admin' || authUser?.role === 'superadmin';
@@ -254,7 +301,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const linksToday = links.filter((l) => {
+  const linksToday = (links || []).filter((l) => {
     const d = new Date(l.createdAt);
     const now = new Date();
     return (
@@ -290,15 +337,43 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex h-14 w-14 items-center justify-center rounded-full border-2.5 border-black bg-white shadow-[2px_2px_0px_#000000] shrink-0 p-1">
                 <TuckyMascot size={46} />
               </div>
-              <h3 className="text-lg font-black text-neutral-900">
-                {settings.isPro ? t.tuckyPro : t.tuckyFree}
-              </h3>
+              <div>
+                <h3 className="text-lg font-black text-neutral-900 leading-tight">
+                  {settings.isPro ? t.tuckyPro : t.tuckyFree}
+                </h3>
+                {settings.isPro && entitlement?.plan && (
+                  <p className="text-xs font-bold text-neutral-800 mt-0.5">
+                    {entitlement.plan === 'annual' ? (isBR ? 'Plano Anual' : 'Annual Plan') : (isBR ? 'Plano Mensal' : 'Monthly Plan')}
+                  </p>
+                )}
+              </div>
             </div>
 
-            <div className="rounded-lg border-2 border-black bg-white px-3 py-1 text-[11px] font-black uppercase tracking-wider shadow-[1.5px_1.5px_0px_#000000]">
-              {settings.isPro ? t.proActive : t.freePlan}
+            <div className="flex flex-col items-end gap-1">
+              <div className="rounded-lg border-2 border-black bg-white px-3 py-1 text-[11px] font-black uppercase tracking-wider shadow-[1.5px_1.5px_0px_#000000]">
+                {settings.isPro ? t.proActive : t.freePlan}
+              </div>
+              {settings.isPro && entitlement?.cancelAtPeriodEnd && (
+                <span className="text-[10px] font-bold text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded border border-black">
+                  {isBR ? 'Cancela no fim do ciclo' : 'Cancels at period end'}
+                </span>
+              )}
             </div>
           </div>
+
+          {/* If Pro and active, show renewal info */}
+          {settings.isPro && entitlement?.currentPeriodEnd && (
+            <div className="mt-3 rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-xs font-medium text-neutral-800 flex items-center justify-between">
+              <span>{entitlement.cancelAtPeriodEnd ? (isBR ? 'Acesso Pro ativo até:' : 'Pro access active until:') : (isBR ? 'Próxima renovação:' : 'Next renewal:')}</span>
+              <span className="font-bold text-neutral-900">
+                {new Date(entitlement.currentPeriodEnd).toLocaleDateString(isBR ? 'pt-BR' : 'en-US', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                })}
+              </span>
+            </div>
+          )}
 
           {/* Divider */}
           <div className="my-4 border-b border-black" />
@@ -382,14 +457,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
 
-          {/* Bottom Upgrade Button */}
-          <button
-            onClick={onOpenPremium}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FEF1C9] py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#ffefa8] transition-all cursor-pointer"
-          >
-            <span>{settings.isPro ? t.manageSubscription : t.upgradeForMoreArrow}</span>
-            <ArrowRight size={16} strokeWidth={2.5} />
-          </button>
+          {/* Action Button: Manage in Polar if Pro, or Upgrade if Free */}
+          {settings.isPro ? (
+            <button
+              onClick={handleManageSubscription}
+              disabled={isPortalLoading}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-white py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all cursor-pointer disabled:opacity-60"
+            >
+              {isPortalLoading ? (
+                <>
+                  <Loader2 size={16} className="animate-spin text-black" />
+                  <span>{isBR ? 'Acessando Portal Polar...' : 'Opening Polar Portal...'}</span>
+                </>
+              ) : (
+                <>
+                  <ExternalLink size={16} strokeWidth={2.5} />
+                  <span>{t.manageSubscription}</span>
+                </>
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={onOpenPremium}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FEF1C9] py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#ffefa8] transition-all cursor-pointer"
+            >
+              <span>{t.upgradeForMoreArrow}</span>
+              <ArrowRight size={16} strokeWidth={2.5} />
+            </button>
+          )}
         </div>
 
         {/* DOWNLOAD / INSTALL SECTION - Friendly wording, no visible technical PWA jargon */}

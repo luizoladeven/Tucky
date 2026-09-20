@@ -1569,6 +1569,181 @@ export class AdminService {
       client.release();
     }
   }
+
+  /**
+   * Retrieves real billing metrics and paginated subscription list from the subscriptions table
+   */
+  async getSubscriptionsBilling(options: {
+    q?: string;
+    status?: string;
+    plan?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AdminBillingResult> {
+    const limit = Math.min(Math.max(options.limit || 50, 1), 100);
+    const offset = Math.max(options.offset || 0, 0);
+
+    // 1. Real metrics calculated directly from subscriptions
+    const metricsRes = await db.query(`
+      SELECT 
+        COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE status IN ('active', 'trialing')) AS active,
+        COUNT(*) FILTER (WHERE status = 'active' AND plan = 'monthly') AS monthly,
+        COUNT(*) FILTER (WHERE status = 'active' AND plan = 'annual') AS annual,
+        COUNT(*) FILTER (WHERE status = 'trialing') AS trialing,
+        COUNT(*) FILTER (WHERE status = 'past_due') AS past_due,
+        COUNT(*) FILTER (WHERE status = 'canceled') AS canceled,
+        COALESCE(SUM(CASE 
+          WHEN status IN ('active', 'trialing') AND plan = 'monthly' THEN 16.99
+          WHEN status IN ('active', 'trialing') AND plan = 'annual' THEN 119.99 / 12.0
+          ELSE 0 
+        END), 0) AS estimated_mrr_brl,
+        COALESCE(SUM(CASE 
+          WHEN status IN ('active', 'trialing') AND plan = 'monthly' THEN 13.99
+          WHEN status IN ('active', 'trialing') AND plan = 'annual' THEN 119.99 / 12.0
+          ELSE 0 
+        END), 0) AS estimated_mrr_usd
+      FROM subscriptions
+    `);
+
+    const m = metricsRes.rows[0];
+
+    // 2. Filtered list query
+    const whereClauses: string[] = [];
+    const params: any[] = [];
+
+    if (options.status) {
+      params.push(options.status.toLowerCase());
+      whereClauses.push(`LOWER(s.status) = $${params.length}`);
+    }
+
+    if (options.plan) {
+      params.push(options.plan.toLowerCase());
+      whereClauses.push(`LOWER(s.plan) = $${params.length}`);
+    }
+
+    if (options.q && options.q.trim()) {
+      params.push(`%${options.q.trim()}%`);
+      whereClauses.push(`(
+        u.name ILIKE $${params.length} OR 
+        u.email ILIKE $${params.length} OR 
+        s.user_id ILIKE $${params.length} OR 
+        s.polar_subscription_id ILIKE $${params.length} OR 
+        s.polar_customer_id ILIKE $${params.length}
+      )`);
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const countRes = await db.query(
+      `SELECT COUNT(*) FROM subscriptions s LEFT JOIN users u ON s.user_id = u.id ${whereSql}`,
+      params
+    );
+    const total = parseInt(countRes.rows[0].count, 10);
+
+    const listParams = [...params, limit, offset];
+    const listRes = await db.query(
+      `SELECT 
+        s.id,
+        s.user_id,
+        COALESCE(u.name, 'Usuário') AS user_name,
+        COALESCE(u.email, s.user_id) AS user_email,
+        s.plan,
+        s.status,
+        s.currency,
+        s.amount,
+        s.recurring_interval,
+        s.polar_subscription_id,
+        s.polar_customer_id,
+        s.polar_product_id,
+        s.current_period_start,
+        s.current_period_end,
+        s.cancel_at_period_end,
+        s.canceled_at,
+        s.created_at,
+        s.updated_at
+      FROM subscriptions s
+      LEFT JOIN users u ON s.user_id = u.id
+      ${whereSql}
+      ORDER BY s.created_at DESC
+      LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+      listParams
+    );
+
+    return {
+      metrics: {
+        totalSubscriptions: parseInt(m.total, 10) || 0,
+        activeSubscriptions: parseInt(m.active, 10) || 0,
+        monthlySubscriptions: parseInt(m.monthly, 10) || 0,
+        annualSubscriptions: parseInt(m.annual, 10) || 0,
+        trialingSubscriptions: parseInt(m.trialing, 10) || 0,
+        pastDueSubscriptions: parseInt(m.past_due, 10) || 0,
+        canceledSubscriptions: parseInt(m.canceled, 10) || 0,
+        estimatedMrrBrl: Math.round(parseFloat(m.estimated_mrr_brl || '0') * 100) / 100,
+        estimatedMrrUsd: Math.round(parseFloat(m.estimated_mrr_usd || '0') * 100) / 100,
+      },
+      subscriptions: listRes.rows.map((row) => ({
+        id: row.id,
+        userId: row.user_id,
+        userName: row.user_name,
+        userEmail: row.user_email,
+        plan: row.plan === 'annual' ? 'annual' : 'monthly',
+        status: row.status,
+        currency: row.currency || 'BRL',
+        amount: row.amount,
+        recurringInterval: row.recurring_interval,
+        polarSubscriptionId: row.polar_subscription_id,
+        polarCustomerId: row.polar_customer_id,
+        polarProductId: row.polar_product_id,
+        currentPeriodStart: row.current_period_start ? new Date(row.current_period_start).toISOString() : null,
+        currentPeriodEnd: row.current_period_end ? new Date(row.current_period_end).toISOString() : null,
+        cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
+        canceledAt: row.canceled_at ? new Date(row.canceled_at).toISOString() : null,
+        createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+        updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
+      })),
+      total,
+      limit,
+      offset,
+    };
+  }
+}
+
+export interface AdminBillingResult {
+  metrics: {
+    totalSubscriptions: number;
+    activeSubscriptions: number;
+    monthlySubscriptions: number;
+    annualSubscriptions: number;
+    trialingSubscriptions: number;
+    pastDueSubscriptions: number;
+    canceledSubscriptions: number;
+    estimatedMrrBrl: number;
+    estimatedMrrUsd: number;
+  };
+  subscriptions: Array<{
+    id: string;
+    userId: string;
+    userName: string;
+    userEmail: string;
+    plan: 'monthly' | 'annual';
+    status: string;
+    currency: string;
+    amount: number | null;
+    recurringInterval: string | null;
+    polarSubscriptionId: string;
+    polarCustomerId: string;
+    polarProductId: string;
+    currentPeriodStart: string | null;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    canceledAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }>;
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export const adminService = new AdminService();

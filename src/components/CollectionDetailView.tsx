@@ -93,7 +93,7 @@ interface CollectionDetailViewProps {
 
 export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   collection,
-  links,
+  links = [],
   allCollections,
   allLinks = [],
   isPro = false,

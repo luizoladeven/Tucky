@@ -227,6 +227,44 @@ function TuckyApp() {
         }
         setViewMode('app');
 
+        // Check if returning from checkout
+        const urlParams = new URLSearchParams(window.location.search);
+        const billingStatus = urlParams.get('billing_status');
+        if (billingStatus === 'success') {
+          // Re-fetch entitlement to ensure instant pro access
+          api.getBillingEntitlement()
+            .then((ent) => {
+              if (ent.isPro) {
+                setSettings((prev) => ({ ...prev, isPro: true }));
+              }
+            })
+            .catch(console.error);
+
+          showToast(
+            country === 'BR'
+              ? '🎉 Bem-vindo ao Tucky Pro! Sua assinatura foi ativada com sucesso.'
+              : '🎉 Welcome to Tucky Pro! Your subscription has been activated successfully.',
+            'success'
+          );
+
+          // Clean URL params cleanly without reloading
+          urlParams.delete('billing_status');
+          const newQuery = urlParams.toString();
+          const newUrl = window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash;
+          window.history.replaceState({}, document.title, newUrl);
+        } else if (billingStatus === 'cancel') {
+          showToast(
+            country === 'BR'
+              ? 'O processo de checkout foi cancelado. Nenhuma cobrança foi efetuada.'
+              : 'Checkout process was canceled. No charges were made.',
+            'info'
+          );
+          urlParams.delete('billing_status');
+          const newQuery = urlParams.toString();
+          const newUrl = window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash;
+          window.history.replaceState({}, document.title, newUrl);
+        }
+
         // Incremental load if user has more links than the initial batch
         if (state.pagination?.hasMore && state.pagination?.nextCursor) {
           loadRemainingLinks(state.pagination.nextCursor);

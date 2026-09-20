@@ -7,12 +7,19 @@ import { requireUser, requireAdmin, requireSuperAdmin } from './server/middlewar
 import { metricsMiddleware } from './server/middleware/metrics.js';
 import { adminRouter } from './server/routes/admin.js';
 import { feedbacksRouter } from './server/routes/feedbacks.js';
+import { billingRouter } from './server/routes/billing.js';
+import { webhooksRouter } from './server/routes/webhooks.js';
 
 const app = express();
 const PORT = 3000;
 
 app.use(metricsMiddleware);
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({
+  limit: '10mb',
+  verify: (req: any, _res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 
 // CORS & Preflight handling for Vercel and cross-origin clients
 app.use((req, res, next) => {
@@ -81,6 +88,8 @@ app.get('/api/auth/me', requireUser, async (req: any, res) => {
 // Mount Administrative Router (/api/admin/*)
 app.use('/api/admin', adminRouter);
 app.use('/api/feedbacks', feedbacksRouter);
+app.use('/api/billing', billingRouter);
+app.use('/api/webhooks', webhooksRouter);
 
 // Top-level User Notifications Endpoints
 app.get('/api/notifications', requireUser, async (req: any, res) => {

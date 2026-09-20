@@ -5,12 +5,22 @@ import { TuckyMascot } from '../TuckyMascot';
 import { useI18n } from '../../context/I18nContext';
 
 interface LandingViewProps {
-  onOpenLogin: () => void;
+  onOpenLogin?: () => void;
+  onGetStarted?: () => void;
+  onLogin?: () => void;
+  isBR?: boolean;
 }
 
-export const LandingView: React.FC<LandingViewProps> = ({ onOpenLogin }) => {
+export const LandingView: React.FC<LandingViewProps> = ({
+  onOpenLogin,
+  onGetStarted,
+  onLogin,
+  isBR: propIsBR,
+}) => {
   const { locale, setLocale } = useI18n();
-  const isBR = locale === 'pt-BR';
+  const isBR = propIsBR ?? (locale === 'pt-BR');
+  const handleOpenAuth = onLogin || onOpenLogin || (() => {});
+  const handleGetStarted = onGetStarted || handleOpenAuth;
 
   return (
     <div className="min-h-screen bg-[#FAF6EE] text-neutral-900 font-sans selection:bg-amber-200">
@@ -26,7 +36,7 @@ export const LandingView: React.FC<LandingViewProps> = ({ onOpenLogin }) => {
           <button onClick={() => setLocale(isBR ? 'en-US' : 'pt-BR')} className="text-xs font-black hover:underline cursor-pointer">
             {isBR ? 'EN' : 'PT'}
           </button>
-          <button onClick={onOpenLogin} className="flex items-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-2 text-xs font-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-neutral-50 cursor-pointer">
+          <button onClick={handleOpenAuth} className="flex items-center gap-2 rounded-xl border-2 border-black bg-white px-4 py-2 text-xs font-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-neutral-50 cursor-pointer">
             <LogIn size={16} />
             {isBR ? 'Entrar' : 'Sign In'}
           </button>
@@ -52,7 +62,7 @@ export const LandingView: React.FC<LandingViewProps> = ({ onOpenLogin }) => {
           <motion.div 
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
           >
-            <button onClick={onOpenLogin} className="mt-4 flex items-center gap-2 rounded-2xl border-3 border-black bg-[#FDC835] px-8 py-4 text-base font-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all hover:bg-[#ffcf40] cursor-pointer">
+            <button onClick={handleGetStarted} className="mt-4 flex items-center gap-2 rounded-2xl border-3 border-black bg-[#FDC835] px-8 py-4 text-base font-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all hover:bg-[#ffcf40] cursor-pointer">
               {isBR ? 'Começar a usar' : 'Start using Tucky'}
               <ArrowRight size={20} strokeWidth={3} />
             </button>
