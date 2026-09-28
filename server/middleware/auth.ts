@@ -7,6 +7,8 @@ export interface AuthenticatedUser {
   name: string;
   role: 'user' | 'admin' | 'superadmin';
   status: 'active' | 'suspended' | 'banned';
+  avatarUrl?: string | null;
+  bio?: string | null;
   sessionId?: string;
 }
 
@@ -82,6 +84,8 @@ export async function requireUser(req: Request, res: Response, next: NextFunctio
       name: sessionResult.user.name,
       role: sessionResult.user.role,
       status: sessionResult.user.status,
+      avatarUrl: sessionResult.user.avatarUrl || null,
+      bio: sessionResult.user.bio || null,
       sessionId: sessionResult.sessionId,
     };
 

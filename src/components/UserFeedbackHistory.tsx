@@ -68,8 +68,9 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
       setFeedbackDetails(details);
 
       // Handle marking notifications as read
-      const unreadNotifs = notifications.filter(
-        (n) => n.feedbackId === id && !n.readAt
+      const list = Array.isArray(notifications) ? notifications : [];
+      const unreadNotifs = list.filter(
+        (n) => n && n.feedbackId === id && !n.readAt
       );
       if (unreadNotifs.length > 0) {
         await Promise.all(

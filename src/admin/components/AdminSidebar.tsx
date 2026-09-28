@@ -13,6 +13,9 @@ import {
   ExternalLink,
   MessageSquare,
   CreditCard,
+  Megaphone,
+  Star,
+  FileText,
 } from 'lucide-react';
 import { AdminTab } from '../types';
 import { AuthUser } from '../../types';
@@ -62,6 +65,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       icon: CreditCard,
     },
     {
+      id: 'announcements',
+      label: 'Comunicados',
+      icon: Megaphone,
+    },
+    {
       id: 'content',
       label: 'Moderação & Links',
       icon: ShieldAlert,
@@ -81,6 +89,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       label: 'Feedbacks & Suporte',
       icon: MessageSquare,
       badge: unreadFeedbackCount && unreadFeedbackCount > 0 ? String(unreadFeedbackCount) : undefined,
+    },
+    {
+      id: 'reviews',
+      label: 'Avaliações',
+      icon: Star,
+    },
+    {
+      id: 'blog',
+      label: 'Blog',
+      icon: FileText,
     },
   ];
 

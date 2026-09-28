@@ -244,7 +244,10 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                     src={link.imageUrl}
                     alt=""
                     referrerPolicy="no-referrer"
-                    className={`w-full h-full transition-opacity duration-300 ${
+                    draggable={false}
+                    onContextMenu={(e) => e.preventDefault()}
+                    style={{ WebkitTouchCallout: 'none' }}
+                    className={`w-full h-full transition-opacity duration-300 select-none [-webkit-touch-callout:none] ${
                       imageFit === 'cover' ? 'object-cover' : 'object-contain'
                     }`}
                   />

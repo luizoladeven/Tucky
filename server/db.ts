@@ -194,7 +194,9 @@ export class StorageService {
                 ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user',
                 ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
                 ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ,
-                ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+                ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                ADD COLUMN IF NOT EXISTS avatar_url TEXT,
+                ADD COLUMN IF NOT EXISTS bio TEXT;
 
               CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
               CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
@@ -272,10 +274,14 @@ export class StorageService {
                 haptic_feedback BOOLEAN DEFAULT TRUE,
                 reminders BOOLEAN DEFAULT FALSE,            
                 is_pro BOOLEAN DEFAULT FALSE,
+                is_manual_pro BOOLEAN DEFAULT FALSE,
                 theme TEXT DEFAULT 'cozy',
                 locale TEXT DEFAULT 'pt-BR',
                 country TEXT DEFAULT 'BR'
               );
+
+              ALTER TABLE settings
+                ADD COLUMN IF NOT EXISTS is_manual_pro BOOLEAN DEFAULT FALSE;
 
               CREATE INDEX IF NOT EXISTS idx_collections_user_id ON collections(user_id);
               CREATE INDEX IF NOT EXISTS idx_collections_parent_id ON collections(parent_id);
@@ -309,11 +315,54 @@ export class StorageService {
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
               );
 
+              CREATE TABLE IF NOT EXISTS user_reviews (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+                review TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'PENDING',
+                show_on_landing BOOLEAN NOT NULL DEFAULT FALSE,
+                show_on_plans BOOLEAN NOT NULL DEFAULT FALSE,
+                moderation_note TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                reviewed_at TIMESTAMPTZ,
+                reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL
+              );
+
+              CREATE UNIQUE INDEX IF NOT EXISTS idx_user_reviews_user_id ON user_reviews(user_id);
+              CREATE INDEX IF NOT EXISTS idx_user_reviews_status ON user_reviews(status);
+              CREATE INDEX IF NOT EXISTS idx_user_reviews_landing ON user_reviews(show_on_landing) WHERE status = 'APPROVED';
+              CREATE INDEX IF NOT EXISTS idx_user_reviews_plans ON user_reviews(show_on_plans) WHERE status = 'APPROVED';
+              CREATE INDEX IF NOT EXISTS idx_user_reviews_created_at ON user_reviews(created_at DESC);
+
+              CREATE TABLE IF NOT EXISTS blog_posts (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                subtitle TEXT,
+                content TEXT NOT NULL,
+                image_url TEXT,
+                slug TEXT UNIQUE NOT NULL,
+                status TEXT NOT NULL DEFAULT 'DRAFT',
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                published_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+
+              CREATE UNIQUE INDEX IF NOT EXISTS idx_blog_posts_slug ON blog_posts(slug);
+              CREATE INDEX IF NOT EXISTS idx_blog_posts_status ON blog_posts(status);
+              CREATE INDEX IF NOT EXISTS idx_blog_posts_published_at ON blog_posts(published_at DESC) WHERE status = 'PUBLISHED';
+              CREATE INDEX IF NOT EXISTS idx_blog_posts_created_at ON blog_posts(created_at DESC);
+
               CREATE INDEX IF NOT EXISTS idx_domain_blacklist_domain ON domain_blacklist(domain);
 
               CREATE TABLE IF NOT EXISTS feedbacks (
                 id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+                origin TEXT NOT NULL DEFAULT 'APP',
+                visitor_name TEXT,
+                visitor_email TEXT,
                 status TEXT NOT NULL DEFAULT 'open',
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -322,7 +371,18 @@ export class StorageService {
                 user_last_read_at TIMESTAMPTZ
               );
 
+              ALTER TABLE feedbacks 
+                ADD COLUMN IF NOT EXISTS origin TEXT NOT NULL DEFAULT 'APP',
+                ADD COLUMN IF NOT EXISTS visitor_name TEXT,
+                ADD COLUMN IF NOT EXISTS visitor_email TEXT;
+
+              DO $$ BEGIN
+                ALTER TABLE feedbacks ALTER COLUMN user_id DROP NOT NULL;
+              EXCEPTION WHEN OTHERS THEN NULL;
+              END $$;
+
               CREATE INDEX IF NOT EXISTS idx_feedbacks_user_id ON feedbacks(user_id);
+              CREATE INDEX IF NOT EXISTS idx_feedbacks_origin ON feedbacks(origin);
               CREATE INDEX IF NOT EXISTS idx_feedbacks_status ON feedbacks(status);
               CREATE INDEX IF NOT EXISTS idx_feedbacks_created_at ON feedbacks(created_at DESC);
               CREATE INDEX IF NOT EXISTS idx_feedbacks_last_message_at ON feedbacks(last_message_at DESC);
@@ -331,10 +391,19 @@ export class StorageService {
                 id TEXT PRIMARY KEY,
                 feedback_id TEXT NOT NULL REFERENCES feedbacks(id) ON DELETE CASCADE,
                 sender_type TEXT NOT NULL,
-                sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                sender_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+                sender_email TEXT,
                 message TEXT NOT NULL,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
               );
+
+              DO $$ BEGIN
+                ALTER TABLE feedback_messages ALTER COLUMN sender_id DROP NOT NULL;
+              EXCEPTION WHEN OTHERS THEN NULL;
+              END $$;
+
+              ALTER TABLE feedback_messages
+                ADD COLUMN IF NOT EXISTS sender_email TEXT;
 
               CREATE INDEX IF NOT EXISTS idx_feedback_messages_feedback_id ON feedback_messages(feedback_id);
 
@@ -382,6 +451,10 @@ export class StorageService {
               CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON subscriptions(status);
               CREATE INDEX IF NOT EXISTS idx_subscriptions_current_period_end ON subscriptions(current_period_end);
 
+              -- Safe cleanup: Purge only fake subscriptions created for manual admin grants,
+              -- strictly preserving all real Polar subscriptions.
+              DELETE FROM subscriptions WHERE polar_subscription_id LIKE 'manual_%';
+
               CREATE TABLE IF NOT EXISTS polar_webhook_events (
                 id TEXT PRIMARY KEY,
                 event_id TEXT NOT NULL UNIQUE,
@@ -394,6 +467,49 @@ export class StorageService {
 
               CREATE INDEX IF NOT EXISTS idx_polar_webhook_events_event_id ON polar_webhook_events(event_id);
               CREATE INDEX IF NOT EXISTS idx_polar_webhook_events_created_at ON polar_webhook_events(created_at DESC);
+
+              CREATE TABLE IF NOT EXISTS announcements (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                type TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'DRAFT',
+                audience_type TEXT NOT NULL DEFAULT 'ALL',
+                audience_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+                created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                published_at TIMESTAMPTZ,
+                archived_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+
+              CREATE INDEX IF NOT EXISTS idx_announcements_status ON announcements(status);
+              CREATE INDEX IF NOT EXISTS idx_announcements_published_at ON announcements(published_at DESC);
+              CREATE INDEX IF NOT EXISTS idx_announcements_type ON announcements(type);
+              CREATE INDEX IF NOT EXISTS idx_announcements_created_at ON announcements(created_at DESC);
+              CREATE INDEX IF NOT EXISTS idx_announcements_audience_type ON announcements(audience_type);
+
+              CREATE TABLE IF NOT EXISTS announcement_recipients (
+                id TEXT PRIMARY KEY,
+                announcement_id TEXT NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                notification_id TEXT REFERENCES notifications(id) ON DELETE SET NULL,
+                delivered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                viewed_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                CONSTRAINT uq_announcement_user UNIQUE (announcement_id, user_id)
+              );
+
+              CREATE INDEX IF NOT EXISTS idx_announcement_recipients_announcement_id ON announcement_recipients(announcement_id);
+              CREATE INDEX IF NOT EXISTS idx_announcement_recipients_user_id ON announcement_recipients(user_id);
+              CREATE INDEX IF NOT EXISTS idx_announcement_recipients_viewed_at ON announcement_recipients(viewed_at);
+              CREATE INDEX IF NOT EXISTS idx_announcement_recipients_ann_user ON announcement_recipients(announcement_id, user_id);
+
+              ALTER TABLE notifications 
+                ADD COLUMN IF NOT EXISTS announcement_id TEXT REFERENCES announcements(id) ON DELETE CASCADE;
+
+              CREATE INDEX IF NOT EXISTS idx_notifications_announcement_id ON notifications(announcement_id);
             `);
             console.log(`[Neon] Database schema initialized safely (Pooled: ${this.isPooled}).`);
           } finally {
@@ -419,8 +535,8 @@ export class StorageService {
         [userId, `${userId}@tucky.local`, name]
       );
       await this.query(
-        `INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country)
-         VALUES ($1, true, false, false, 'cozy', 'pt-BR', 'BR')
+        `INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, is_manual_pro, theme, locale, country)
+         VALUES ($1, true, false, false, false, 'cozy', 'pt-BR', 'BR')
          ON CONFLICT (user_id) DO NOTHING`,
         [userId]
       );
@@ -488,6 +604,8 @@ export class StorageService {
       name: string;
       role: 'user' | 'admin' | 'superadmin';
       status: 'active' | 'suspended' | 'banned';
+      avatarUrl?: string | null;
+      bio?: string | null;
     };
     sessionId?: string;
   }> {
@@ -499,7 +617,7 @@ export class StorageService {
 
     const res = await this.query(
       `SELECT s.id AS session_id, s.expires_at, s.revoked, 
-              u.id AS user_id, u.email, u.name, u.role, u.status
+              u.id AS user_id, u.email, u.name, u.role, u.status, u.avatar_url, u.bio
        FROM user_sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = $1`,
@@ -540,6 +658,8 @@ export class StorageService {
         name: row.name,
         role: row.role || 'user',
         status: row.status || 'active',
+        avatarUrl: row.avatar_url || null,
+        bio: row.bio || null,
       },
     };
   }
@@ -658,6 +778,8 @@ export class StorageService {
       name: user.name,
       role: (user.role || 'user') as 'user' | 'admin' | 'superadmin',
       status: (user.status || 'active') as 'active' | 'suspended' | 'banned',
+      avatarUrl: user.avatar_url || null,
+      bio: user.bio || null,
       token: session.token,
       expiresAt: session.expiresAt.toISOString(),
     };
@@ -679,8 +801,8 @@ export class StorageService {
       );
       // Initialize default settings for user
       await this.query(
-        'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [id, true, false, false, 'cozy', 'pt-BR', 'BR']
+        'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, is_manual_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+        [id, true, false, false, false, 'cozy', 'pt-BR', 'BR']
       );
 
       // Issue cryptographic session token
@@ -692,6 +814,8 @@ export class StorageService {
         name: cleanName,
         role: 'user' as const,
         status: 'active' as const,
+        avatarUrl: null,
+        bio: null,
         token: session.token,
         expiresAt: session.expiresAt.toISOString(),
       };
@@ -1022,8 +1146,30 @@ export class StorageService {
     return paginated.links;
   }
 
+  async checkSubcollectionLimit(userId: string, collectionId: string | null, additionalCount = 1, excludeLinkId?: string) {
+    if (!collectionId) return;
+    const colRes = await this.query('SELECT parent_id FROM collections WHERE id = $1 AND user_id = $2', [collectionId, userId]);
+    if (colRes.rows.length === 0 || !colRes.rows[0].parent_id) {
+      return; // Not a subcollection
+    }
+    let countQuery = 'SELECT COUNT(*)::int AS count FROM links WHERE collection_id = $1 AND user_id = $2 AND deleted_at IS NULL';
+    const params: any[] = [collectionId, userId];
+    if (excludeLinkId) {
+      countQuery += ' AND id != $3';
+      params.push(excludeLinkId);
+    }
+    const countRes = await this.query(countQuery, params);
+    const currentCount = countRes.rows[0]?.count || 0;
+    if (currentCount + additionalCount > 10) {
+      throw new Error('SUBCOLLECTION_LIMIT_REACHED');
+    }
+  }
+
   async addLink(userId: string, data: any) {
     await this.ensureUser(userId);
+    const targetCollectionId = data.collectionId || null;
+    await this.checkSubcollectionLimit(userId, targetCollectionId, 1);
+
     const id = data.id || `link-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const rawTags = (data.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
     const cleanTags = Array.from(new Set(rawTags));
@@ -1033,7 +1179,7 @@ export class StorageService {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
       [
         id, userId, data.url, data.title, data.description || '', data.imageUrl || null, data.favicon || null,
-        data.domain || 'link', data.collectionId || null, cleanTags, data.isPinned || false,
+        data.domain || 'link', targetCollectionId, cleanTags, data.isPinned || false,
         data.isNew !== undefined ? data.isNew : true, data.isVideo || false, data.isSaving || false, data.notes || ''
       ]
     );
@@ -1044,11 +1190,20 @@ export class StorageService {
       }
     }
 
-    return { id, ...data, tags: cleanTags, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    return { id, ...data, collectionId: targetCollectionId, tags: cleanTags, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   }
 
   async updateLink(userId: string, id: string, updates: any) {
     await this.ensureUser(userId);
+    const targetCol = updates.collectionId !== undefined ? updates.collectionId : updates.collection_id;
+    if (targetCol !== undefined) {
+      const curRes = await this.query('SELECT collection_id FROM links WHERE id = $1 AND user_id = $2', [id, userId]);
+      const oldCol = curRes.rows[0]?.collection_id;
+      if (oldCol !== targetCol) {
+        await this.checkSubcollectionLimit(userId, targetCol, 1, id);
+      }
+    }
+
     const setClause: string[] = [];
     const values: any[] = [id, userId];
     let idx = 3;
@@ -1109,6 +1264,7 @@ export class StorageService {
   }
 
   async bulkMoveLinks(userId: string, ids: string[], targetCollectionId: string) {
+    await this.checkSubcollectionLimit(userId, targetCollectionId, ids.length);
     const res = await this.query('UPDATE links SET collection_id = $3, updated_at = NOW() WHERE user_id = $1 AND id = ANY($2)', [userId, ids, targetCollectionId]);
     return res.rowCount || 0;
   }
@@ -1200,11 +1356,19 @@ export class StorageService {
       hapticFeedback: 'haptic_feedback', reminders: 'reminders', theme: 'theme', locale: 'locale', country: 'country'
     };
 
+    const allowedThemes = ['cozy', 'light', 'cozy-dark', 'zen'];
+
     for (const key of Object.keys(settings)) {
       const col = mapping[key];
       if (col) {
+        let val = settings[key];
+        if (col === 'theme') {
+          if (!allowedThemes.includes(val)) {
+            val = 'cozy';
+          }
+        }
         setClause.push(`${col} = $${idx++}`);
-        values.push(settings[key]);
+        values.push(val);
       }
     }
 
@@ -1224,6 +1388,69 @@ export class StorageService {
       userId: r.user_id,
       country: r.country || 'BR',
     };
+  }
+
+  async getUserProfile(userId: string) {
+    const res = await this.query(
+      `SELECT u.id, u.email, u.name, u.role, u.status, u.avatar_url, u.bio, u.created_at,
+              s.is_pro, s.is_manual_pro, s.theme, s.locale, s.country, s.haptic_feedback, s.reminders
+       FROM users u
+       LEFT JOIN settings s ON u.id = s.user_id
+       WHERE u.id = $1`,
+      [userId]
+    );
+    if (res.rows.length === 0) return null;
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      email: r.email,
+      name: r.name,
+      role: r.role,
+      status: r.status,
+      avatarUrl: r.avatar_url || null,
+      bio: r.bio || null,
+      createdAt: new Date(r.created_at).toISOString(),
+      isPro: Boolean(r.is_pro),
+      isManualPro: Boolean(r.is_manual_pro),
+      settings: {
+        hapticFeedback: r.haptic_feedback !== null && r.haptic_feedback !== undefined ? Boolean(r.haptic_feedback) : true,
+        reminders: Boolean(r.reminders),
+        isPro: Boolean(r.is_pro),
+        theme: r.theme || 'cozy',
+        locale: r.locale || 'pt-BR',
+        country: r.country || 'BR',
+      },
+    };
+  }
+
+  async updateUserProfile(userId: string, data: { name?: string; avatarUrl?: string | null; bio?: string | null }) {
+    const setClauses: string[] = [];
+    const values: any[] = [userId];
+    let idx = 2;
+
+    if (data.name !== undefined) {
+      const cleanName = data.name.trim();
+      if (!cleanName) throw new Error('Nome não pode estar vazio.');
+      setClauses.push(`name = $${idx++}`);
+      values.push(cleanName.slice(0, 100));
+    }
+
+    if (data.avatarUrl !== undefined) {
+      setClauses.push(`avatar_url = $${idx++}`);
+      values.push(data.avatarUrl ? data.avatarUrl.trim() : null);
+    }
+
+    if (data.bio !== undefined) {
+      setClauses.push(`bio = $${idx++}`);
+      values.push(data.bio ? data.bio.trim().slice(0, 500) : null);
+    }
+
+    if (setClauses.length > 0) {
+      setClauses.push(`updated_at = NOW()`);
+      await this.query(`UPDATE users SET ${setClauses.join(', ')} WHERE id = $1`, values);
+    }
+
+    return this.getUserProfile(userId);
   }
 
   async createFeedback(userId: string, messageText: string) {
@@ -1248,8 +1475,8 @@ export class StorageService {
       } else {
         feedbackId = `fb_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
         await client.query(
-          `INSERT INTO feedbacks (id, user_id, status, created_at, updated_at, last_message_at)
-           VALUES ($1, $2, 'in_progress', NOW(), NOW(), NOW())`,
+          `INSERT INTO feedbacks (id, user_id, origin, status, created_at, updated_at, last_message_at)
+           VALUES ($1, $2, 'APP', 'in_progress', NOW(), NOW(), NOW())`,
           [feedbackId, userId]
         );
       }
@@ -1264,6 +1491,73 @@ export class StorageService {
 
       await client.query('COMMIT');
       return this.getUserFeedbackDetails(userId, feedbackId);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async createPublicFeedback(data: { name?: string; email?: string; message: string; ipAddress?: string; userAgent?: string }) {
+    const client = await this.connect();
+    try {
+      await client.query('BEGIN');
+
+      const messageText = data.message.trim();
+      const visitorName = (data.name || '').trim().slice(0, 100) || null;
+      const visitorEmail = (data.email || '').trim().toLowerCase().slice(0, 255) || null;
+
+      // Check if visitor email matches an existing user in users table
+      let matchedUserId: string | null = null;
+      if (visitorEmail) {
+        const userCheck = await client.query('SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1', [visitorEmail]);
+        if (userCheck.rows.length > 0) {
+          matchedUserId = userCheck.rows[0].id;
+        }
+      }
+
+      // Check for active open feedback from same visitor (matched user or email)
+      let existingFeedbackId: string | null = null;
+      if (matchedUserId) {
+        const ex = await client.query(
+          "SELECT id FROM feedbacks WHERE user_id = $1 AND status IN ('open', 'in_progress') ORDER BY last_message_at DESC LIMIT 1",
+          [matchedUserId]
+        );
+        if (ex.rows.length > 0) existingFeedbackId = ex.rows[0].id;
+      } else if (visitorEmail) {
+        const ex = await client.query(
+          "SELECT id FROM feedbacks WHERE visitor_email = $1 AND status IN ('open', 'in_progress') ORDER BY last_message_at DESC LIMIT 1",
+          [visitorEmail]
+        );
+        if (ex.rows.length > 0) existingFeedbackId = ex.rows[0].id;
+      }
+
+      let feedbackId: string;
+      if (existingFeedbackId) {
+        feedbackId = existingFeedbackId;
+        await client.query(
+          `UPDATE feedbacks SET last_message_at = NOW(), updated_at = NOW(), status = 'open' WHERE id = $1`,
+          [feedbackId]
+        );
+      } else {
+        feedbackId = `fb_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        await client.query(
+          `INSERT INTO feedbacks (id, user_id, origin, visitor_name, visitor_email, status, created_at, updated_at, last_message_at)
+           VALUES ($1, $2, 'LANDING_PAGE', $3, $4, 'open', NOW(), NOW(), NOW())`,
+          [feedbackId, matchedUserId, visitorName, visitorEmail]
+        );
+      }
+
+      const messageId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      await client.query(
+        `INSERT INTO feedback_messages (id, feedback_id, sender_type, sender_id, sender_email, message, created_at)
+         VALUES ($1, $2, 'visitor', $3, $4, $5, NOW())`,
+        [messageId, feedbackId, matchedUserId, visitorEmail, messageText]
+      );
+
+      await client.query('COMMIT');
+      return { success: true, feedbackId, message: 'Mensagem enviada com sucesso!' };
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -1369,6 +1663,7 @@ export class StorageService {
       userId: n.user_id,
       type: n.type,
       feedbackId: n.feedback_id,
+      announcementId: n.announcement_id,
       title: n.title,
       message: n.message,
       readAt: n.read_at,

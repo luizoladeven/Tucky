@@ -240,6 +240,7 @@ export const translations = {
     appearanceMode: 'Modo de Aparência',
     cozyPaper: 'Papel Aconchegante (Cozy)',
     cleanLight: 'Claro Moderno (Clean)',
+    cozyDark: 'Cozy Dark (Escuro Confortável)',
     themeSet: (t: string) => `Tema alterado para ${t}`,
 
     yourTuckyDataTitle: 'SEUS DADOS NO TUCKY',
@@ -572,6 +573,7 @@ export const translations = {
     appearanceMode: 'Appearance Mode',
     cozyPaper: 'Cozy Warm Paper',
     cleanLight: 'Clean Modern Light',
+    cozyDark: 'Cozy Dark (Warm Dark)',
     themeSet: (t: string) => `Theme set to ${t}`,
 
     yourTuckyDataTitle: 'YOUR TUCKY DATA',

@@ -10,6 +10,9 @@ import {
   AdminFeedbacksResult,
   AdminFeedbackDetails,
   AdminBillingResult,
+  AdminAnnouncementsResult,
+  AdminAnnouncementItem,
+  AdminAnnouncementRecipientsResult,
 } from './types';
 import { AuthUser, UserRole, UserAccountStatus } from '../types';
 
@@ -376,10 +379,11 @@ export const adminApi = {
   /**
    * List admin feedbacks
    */
-  async getFeedbacks(options?: { q?: string; status?: string; limit?: number; offset?: number }): Promise<AdminFeedbacksResult> {
+  async getFeedbacks(options?: { q?: string; status?: string; origin?: string; limit?: number; offset?: number }): Promise<AdminFeedbacksResult> {
     const params = new URLSearchParams();
     if (options?.q) params.set('q', options.q);
     if (options?.status) params.set('status', options.status);
+    if (options?.origin) params.set('origin', options.origin);
     if (options?.limit) params.set('limit', String(options.limit));
     if (options?.offset) params.set('offset', String(options.offset));
 
@@ -436,4 +440,214 @@ export const adminApi = {
     });
     return handleResponse<AdminBillingResult>(res, 'Falha ao carregar métricas de assinaturas e faturamento');
   },
+
+  /**
+   * List announcements with filtering and pagination
+   */
+  async listAnnouncements(options?: {
+    q?: string;
+    status?: string;
+    type?: string;
+    audienceType?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AdminAnnouncementsResult> {
+    const params = new URLSearchParams();
+    if (options?.q) params.set('q', options.q);
+    if (options?.status) params.set('status', options.status);
+    if (options?.type) params.set('type', options.type);
+    if (options?.audienceType) params.set('audienceType', options.audienceType);
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.offset) params.set('offset', String(options.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/announcements?${params.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminAnnouncementsResult>(res, 'Falha ao listar comunicados');
+  },
+
+  /**
+   * Get single announcement details
+   */
+  async getAnnouncement(id: string): Promise<{ announcement: AdminAnnouncementItem }> {
+    const res = await fetch(`${ADMIN_API_BASE}/announcements/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ announcement: AdminAnnouncementItem }>(res, 'Falha ao carregar detalhes do comunicado');
+  },
+
+  /**
+   * Create announcement draft
+   */
+  async createAnnouncement(data: {
+    title: string;
+    message: string;
+    type: string;
+    audienceType: string;
+    audienceConfig?: any;
+  }): Promise<{ announcement: AdminAnnouncementItem }> {
+    const res = await fetch(`${ADMIN_API_BASE}/announcements`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<{ announcement: AdminAnnouncementItem }>(res, 'Falha ao criar comunicado');
+  },
+
+  /**
+   * Update announcement
+   */
+  async updateAnnouncement(id: string, data: {
+    title?: string;
+    message?: string;
+    type?: string;
+    audienceType?: string;
+    audienceConfig?: any;
+  }): Promise<{ announcement: AdminAnnouncementItem }> {
+    const res = await fetch(`${ADMIN_API_BASE}/announcements/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<{ announcement: AdminAnnouncementItem }>(res, 'Falha ao atualizar comunicado');
+  },
+
+  /**
+   * Publish announcement
+   */
+  async publishAnnouncement(id: string): Promise<{ success: boolean; publishedCount: number }> {
+    const res = await fetch(`${ADMIN_API_BASE}/announcements/${encodeURIComponent(id)}/publish`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ success: boolean; publishedCount: number }>(res, 'Falha ao publicar comunicado');
+  },
+
+  /**
+   * Archive announcement
+   */
+  async archiveAnnouncement(id: string): Promise<{ success: boolean }> {
+    const res = await fetch(`${ADMIN_API_BASE}/announcements/${encodeURIComponent(id)}/archive`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ success: boolean }>(res, 'Falha ao arquivar comunicado');
+  },
+
+  /**
+   * Get announcement metrics
+   */
+  async getAnnouncementMetrics(id: string): Promise<{ metrics: any }> {
+    const res = await fetch(`${ADMIN_API_BASE}/announcements/${encodeURIComponent(id)}/metrics`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ metrics: any }>(res, 'Falha ao carregar métricas do comunicado');
+  },
+
+  /**
+   * Get announcement recipients
+   */
+  async getAnnouncementRecipients(id: string, options?: { limit?: number; offset?: number }): Promise<AdminAnnouncementRecipientsResult> {
+    const params = new URLSearchParams();
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.offset) params.set('offset', String(options.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/announcements/${encodeURIComponent(id)}/recipients?${params.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminAnnouncementRecipientsResult>(res, 'Falha ao carregar destinatários do comunicado');
+  },
+
+  async getReviews(options?: { status?: string; placement?: string; q?: string; limit?: number; offset?: number }): Promise<any> {
+    const params = new URLSearchParams();
+    if (options?.status) params.set('status', options.status);
+    if (options?.placement) params.set('placement', options.placement);
+    if (options?.q) params.set('q', options.q);
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.offset) params.set('offset', String(options.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/reviews?${params.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<any>(res, 'Falha ao listar avaliações');
+  },
+
+  async getReviewDetails(id: string): Promise<any> {
+    const res = await fetch(`${ADMIN_API_BASE}/reviews/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<any>(res, 'Falha ao carregar detalhes da avaliação');
+  },
+
+  async moderateReview(id: string, data: { status?: string; showOnLanding?: boolean; showOnPlans?: boolean; moderationNote?: string }): Promise<any> {
+    const res = await fetch(`${ADMIN_API_BASE}/reviews/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<any>(res, 'Falha ao moderar avaliação');
+  },
+
+  async getBlogPosts(options?: { status?: string; q?: string; limit?: number; offset?: number }): Promise<any> {
+    const params = new URLSearchParams();
+    if (options?.status) params.set('status', options.status);
+    if (options?.q) params.set('q', options.q);
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.offset) params.set('offset', String(options.offset));
+
+    const res = await fetch(`${ADMIN_API_BASE}/blog?${params.toString()}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<any>(res, 'Falha ao listar posts do blog');
+  },
+
+  async getBlogPostDetails(id: string): Promise<any> {
+    const res = await fetch(`${ADMIN_API_BASE}/blog/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<any>(res, 'Falha ao carregar detalhes da publicação');
+  },
+
+  async createBlogPost(data: { title: string; subtitle?: string; content: string; imageUrl?: string | null; slug?: string; status?: string }): Promise<any> {
+    const res = await fetch(`${ADMIN_API_BASE}/blog`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<any>(res, 'Falha ao criar publicação');
+  },
+
+  async updateBlogPost(id: string, data: { title?: string; subtitle?: string; content?: string; imageUrl?: string | null; slug?: string; status?: string }): Promise<any> {
+    const res = await fetch(`${ADMIN_API_BASE}/blog/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<any>(res, 'Falha ao atualizar publicação');
+  },
+
+  async publishBlogPost(id: string): Promise<any> {
+    const res = await fetch(`${ADMIN_API_BASE}/blog/${encodeURIComponent(id)}/publish`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<any>(res, 'Falha ao publicar artigo');
+  },
+
+  async archiveBlogPost(id: string): Promise<any> {
+    const res = await fetch(`${ADMIN_API_BASE}/blog/${encodeURIComponent(id)}/archive`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<any>(res, 'Falha ao arquivar artigo');
+  },
 };
+

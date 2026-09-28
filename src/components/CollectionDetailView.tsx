@@ -76,6 +76,7 @@ interface CollectionDetailViewProps {
   onAddLink: () => void;
   onEditCollection: (col: Collection) => void;
   onDeleteCollection: (col: Collection) => void;
+  onHoldCollection?: (col: Collection, rect: DOMRect) => void;
   onOpenActions: (link: LinkItem) => void;
   onOpenUrl: (url: string) => void;
   onBulkDelete: (ids: string[]) => void;
@@ -91,6 +92,108 @@ interface CollectionDetailViewProps {
   onMoveLink?: (link: LinkItem) => void;
 }
 
+const SubcollectionItem: React.FC<{
+  sub: Collection;
+  subCount: number;
+  isDraggingSub: boolean;
+  onSelect: () => void;
+  onHold?: (col: Collection, rect: DOMRect) => void;
+}> = ({ sub, subCount, isDraggingSub, onSelect, onHold }) => {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const startPosRef = useRef<{ x: number; y: number } | null>(null);
+  const isHeldRef = useRef(false);
+
+  const startHoldTimer = (clientX: number, clientY: number) => {
+    isHeldRef.current = false;
+    startPosRef.current = { x: clientX, y: clientY };
+    timerRef.current = setTimeout(() => {
+      isHeldRef.current = true;
+      if (cardRef.current && onHold) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate([30]); } catch {}
+        }
+        const rect = cardRef.current.getBoundingClientRect();
+        onHold(sub, rect);
+      }
+    }, 270);
+  };
+
+  const cancelHoldTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      onTouchStart={(e) => {
+        const touch = e.touches[0];
+        startHoldTimer(touch.clientX, touch.clientY);
+      }}
+      onTouchMove={(e) => {
+        if (isHeldRef.current) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (!startPosRef.current) return;
+        const touch = e.touches[0];
+        if (Math.abs(touch.clientX - startPosRef.current.x) > 12 || Math.abs(touch.clientY - startPosRef.current.y) > 12) {
+          cancelHoldTimer();
+        }
+      }}
+      onTouchEnd={cancelHoldTimer}
+      onMouseDown={(e) => {
+        if (e.button !== 0) return;
+        startHoldTimer(e.clientX, e.clientY);
+      }}
+      onMouseMove={(e) => {
+        if (isHeldRef.current) return;
+        if (!startPosRef.current) return;
+        if (Math.abs(e.clientX - startPosRef.current.x) > 12 || Math.abs(e.clientY - startPosRef.current.y) > 12) {
+          cancelHoldTimer();
+        }
+      }}
+      onMouseUp={cancelHoldTimer}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        cancelHoldTimer();
+        if (cardRef.current && onHold) {
+          const rect = cardRef.current.getBoundingClientRect();
+          onHold(sub, rect);
+        }
+      }}
+      onClick={(e) => {
+        if (isHeldRef.current) {
+          e.stopPropagation();
+          e.preventDefault();
+          isHeldRef.current = false;
+          return;
+        }
+        if (!isDraggingSub) onSelect();
+      }}
+      className="flex-shrink-0 min-w-[145px] max-w-[190px] flex items-center gap-2.5 p-2.5 rounded-2xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] text-left hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+    >
+      <div
+        className="w-8 h-8 rounded-xl border border-black flex items-center justify-center shrink-0 shadow-xs"
+        style={{ backgroundColor: sub.color }}
+      >
+        <IconRenderer icon={sub.icon} size={15} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <span className="block text-xs font-black text-neutral-900 truncate">
+          {sub.name}
+        </span>
+        <span className="text-[10px] font-bold text-neutral-500">
+          {subCount} {subCount === 1 ? 'link' : 'links'}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   collection,
   links = [],
@@ -101,6 +204,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   onAddLink,
   onEditCollection,
   onDeleteCollection,
+  onHoldCollection,
   onOpenActions,
   onOpenUrl,
   onBulkDelete,
@@ -473,28 +577,14 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
               {subcollections.map((sub) => {
                 const subCount = allLinks.filter((l) => l.collectionId === sub.id).length;
                 return (
-                  <button
+                  <SubcollectionItem
                     key={sub.id}
-                    onClick={() => {
-                      if (!isDraggingSub) onSelectCollection?.(sub);
-                    }}
-                    className="flex-shrink-0 min-w-[145px] max-w-[190px] flex items-center gap-2.5 p-2.5 rounded-2xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] text-left hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
-                  >
-                    <div
-                      className="w-8 h-8 rounded-xl border border-black flex items-center justify-center shrink-0 shadow-xs"
-                      style={{ backgroundColor: sub.color }}
-                    >
-                      <IconRenderer icon={sub.icon} size={15} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="block text-xs font-black text-neutral-900 truncate">
-                        {sub.name}
-                      </span>
-                      <span className="text-[10px] font-bold text-neutral-500">
-                        {subCount} {subCount === 1 ? t.link : t.links}
-                      </span>
-                    </div>
-                  </button>
+                    sub={sub}
+                    subCount={subCount}
+                    isDraggingSub={isDraggingSub}
+                    onSelect={() => onSelectCollection?.(sub)}
+                    onHold={onHoldCollection}
+                  />
                 );
               })}
 

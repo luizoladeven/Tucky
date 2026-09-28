@@ -240,8 +240,14 @@ export const api = {
   },
 
   async getNotifications(): Promise<any[]> {
-    const res = await fetch(`${API_BASE}/notifications`, { headers: getHeaders() });
-    return parseJsonResponse<any[]>(res, 'Falha ao listar notificações');
+    try {
+      const res = await fetch(`${API_BASE}/notifications`, { headers: getHeaders() });
+      const data = await parseJsonResponse<any[]>(res, 'Falha ao listar notificações');
+      return Array.isArray(data) ? data : [];
+    } catch (err) {
+      console.warn('Failed to fetch notifications, defaulting to empty list:', err);
+      return [];
+    }
   },
 
   async markNotificationRead(id: string): Promise<boolean> {
@@ -255,8 +261,27 @@ export const api = {
 
   // Authoritative Billing & Polar Methods
   async getBillingEntitlement(): Promise<UserEntitlement> {
-    const res = await fetch(`${API_BASE}/billing/me`, { headers: getHeaders() });
-    return parseJsonResponse<UserEntitlement>(res, 'Falha ao consultar assinatura');
+    const defaultEntitlement: UserEntitlement = {
+      isPro: false,
+      plan: null,
+      status: 'free',
+      currentPeriodEnd: null,
+      cancelAtPeriodEnd: false,
+      subscriptionId: null,
+    };
+    try {
+      const res = await fetch(`${API_BASE}/billing/me`, { headers: getHeaders() });
+      if (!res.ok) {
+        return defaultEntitlement;
+      }
+      const data = await parseJsonResponse<UserEntitlement>(res, 'Falha ao consultar assinatura');
+      return data && typeof data === 'object' && typeof data.isPro === 'boolean'
+        ? data
+        : defaultEntitlement;
+    } catch (err) {
+      console.warn('Billing entitlement query failed, fallback to free status:', err);
+      return defaultEntitlement;
+    }
   },
 
   async createCheckoutSession(
@@ -281,7 +306,104 @@ export const api = {
     });
     return parseJsonResponse<{ url: string }>(res, 'Falha ao acessar portal da Polar');
   },
+
+  async sendPublicFeedback(data: { name?: string; email?: string; message: string }): Promise<{ success: boolean; feedbackId: string; message: string }> {
+    const res = await fetch(`${API_BASE}/feedbacks/public`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return parseJsonResponse<{ success: boolean; feedbackId: string; message: string }>(res, 'Falha ao enviar mensagem de suporte');
+  },
+
+  async getUserProfile(): Promise<any> {
+    const res = await fetch(`${API_BASE}/user/profile`, { headers: getHeaders() });
+    return parseJsonResponse<any>(res, 'Falha ao carregar perfil do usuário');
+  },
+
+  async updateUserProfile(data: { name?: string; avatarUrl?: string | null; bio?: string | null }): Promise<any> {
+    const res = await fetch(`${API_BASE}/user/profile`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    });
+    return parseJsonResponse<any>(res, 'Falha ao atualizar perfil');
+  },
+
+  async uploadAvatar(data: { avatarUrl?: string; imageBase64?: string }): Promise<{ success: boolean; avatarUrl: string }> {
+    const res = await fetch(`${API_BASE}/user/avatar`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    });
+    return parseJsonResponse<{ success: boolean; avatarUrl: string }>(res, 'Falha ao salvar foto de perfil');
+  },
+
+  async refreshLinkMetadata(linkId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/links/${encodeURIComponent(linkId)}/refresh-metadata`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<any>(res, 'Falha ao atualizar metadados do link');
+  },
+
+  async getAnnouncements(): Promise<any[]> {
+    try {
+      const res = await fetch(`${API_BASE}/announcements`, { headers: getHeaders() });
+      const data = await parseJsonResponse<any[]>(res, 'Falha ao listar comunicados');
+      return Array.isArray(data) ? data : [];
+    } catch (err) {
+      console.warn('Failed to fetch announcements:', err);
+      return [];
+    }
+  },
+
+  async getAnnouncement(id: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/announcements/${encodeURIComponent(id)}`, { headers: getHeaders() });
+    return parseJsonResponse<any>(res, 'Falha ao carregar comunicado');
+  },
+
+  async viewAnnouncement(id: string): Promise<boolean> {
+    const res = await fetch(`${API_BASE}/announcements/${encodeURIComponent(id)}/view`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    const data = await parseJsonResponse<any>(res, 'Falha ao registrar visualização do comunicado');
+    return data.success;
+  },
+
+  async getPublicBlogPosts(): Promise<{ posts: any[] }> {
+    const res = await fetch(`${API_BASE}/blog`);
+    return parseJsonResponse<{ posts: any[] }>(res, 'Falha ao carregar posts do blog');
+  },
+
+  async getPublicBlogPost(slug: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/blog/${encodeURIComponent(slug)}`);
+    return parseJsonResponse<any>(res, 'Falha ao carregar artigo do blog');
+  },
+
+  async submitReview(data: { rating: number; review: string }): Promise<any> {
+    const res = await fetch(`${API_BASE}/reviews`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    });
+    return parseJsonResponse<any>(res, 'Falha ao enviar avaliação');
+  },
+
+  async getMyReview(): Promise<{ review: any | null }> {
+    const res = await fetch(`${API_BASE}/reviews/me`, { headers: getHeaders() });
+    return parseJsonResponse<{ review: any | null }>(res, 'Falha ao carregar sua avaliação');
+  },
+
+  async getPublicReviews(placement?: 'landing' | 'plans'): Promise<any[]> {
+    const url = placement ? `${API_BASE}/reviews/public?placement=${placement}` : `${API_BASE}/reviews/public`;
+    const res = await fetch(url);
+    const data = await parseJsonResponse<{ reviews: any[] }>(res, 'Falha ao carregar avaliações públicas');
+    return Array.isArray(data.reviews) ? data.reviews : [];
+  },
 };
+
 
 export interface UserEntitlement {
   isPro: boolean;

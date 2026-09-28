@@ -69,6 +69,7 @@ export interface AdminUserDetails {
   };
   plan: {
     isPro: boolean;
+    isManualPro?: boolean;
     locale: string;
     theme: string;
     country: string;
@@ -238,9 +239,12 @@ export interface DomainBlacklistItem {
 
 export interface AdminFeedbackItem {
   id: string;
-  userId: string;
+  userId?: string | null;
   userName: string;
   userEmail: string;
+  origin?: 'APP' | 'LANDING_PAGE';
+  visitorName?: string | null;
+  visitorEmail?: string | null;
   status: 'open' | 'in_progress' | 'resolved' | 'closed';
   createdAt: string;
   updatedAt: string;
@@ -262,8 +266,9 @@ export interface AdminFeedbacksResult {
 export interface AdminFeedbackMessage {
   id: string;
   feedbackId: string;
-  senderType: 'user' | 'admin';
-  senderId: string;
+  senderType: 'user' | 'admin' | 'visitor';
+  senderId?: string | null;
+  senderEmail?: string | null;
   message: string;
   createdAt: string;
 }
@@ -314,5 +319,58 @@ export interface AdminBillingResult {
   offset: number;
 }
 
-export type AdminTab = 'overview' | 'users' | 'billing' | 'content' | 'audit' | 'system' | 'feedbacks';
+export type AnnouncementType = 'FEATURE' | 'UPDATE' | 'IMPORTANT' | 'OFFER' | 'MAINTENANCE' | 'TIP';
+export type AnnouncementStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type AnnouncementAudienceType = 'ALL' | 'FREE' | 'PRO' | 'INACTIVE' | 'USER';
+
+export interface AdminAnnouncementItem {
+  id: string;
+  title: string;
+  message: string;
+  type: AnnouncementType;
+  status: AnnouncementStatus;
+  audienceType: AnnouncementAudienceType;
+  audienceConfig: any;
+  createdBy: string;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  metrics?: {
+    delivered: number;
+    reached: number;
+    viewed: number;
+    notViewed: number;
+    viewRate: number;
+  };
+}
+
+export interface AdminAnnouncementsResult {
+  announcements: AdminAnnouncementItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AnnouncementRecipientItem {
+  id: string;
+  announcementId: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  status: 'viewed' | 'delivered';
+  deliveredAt: string | null;
+  viewedAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminAnnouncementRecipientsResult {
+  recipients: AnnouncementRecipientItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export type AdminTab = 'overview' | 'users' | 'billing' | 'content' | 'audit' | 'system' | 'feedbacks' | 'announcements' | 'reviews' | 'blog';
+
 

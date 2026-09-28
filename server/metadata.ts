@@ -45,6 +45,51 @@ const DOMAIN_DEFAULTS: Record<string, { title: string; image: string; tag: strin
     image: 'https://images.unsplash.com/photo-1611605698335-8b1569810432?w=800&auto=format&fit=crop&q=80',
     tag: 'read',
   },
+  'spotify.com': {
+    title: 'Música & Podcasts no Spotify',
+    image: 'https://images.unsplash.com/photo-1614680376593-902f749f7ffc?w=800&auto=format&fit=crop&q=80',
+    tag: 'listen',
+  },
+  'notion.so': {
+    title: 'Notion Workspace',
+    image: 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&auto=format&fit=crop&q=80',
+    tag: 'notes',
+  },
+  'notion.site': {
+    title: 'Notion Page',
+    image: 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&auto=format&fit=crop&q=80',
+    tag: 'notes',
+  },
+  'figma.com': {
+    title: 'Figma Community & Design',
+    image: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=800&auto=format&fit=crop&q=80',
+    tag: 'design',
+  },
+  'linkedin.com': {
+    title: 'Publicação no LinkedIn',
+    image: 'https://images.unsplash.com/photo-1611944212129-29977ae1398c?w=800&auto=format&fit=crop&q=80',
+    tag: 'career',
+  },
+  'reddit.com': {
+    title: 'Discussão no Reddit',
+    image: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?w=800&auto=format&fit=crop&q=80',
+    tag: 'read',
+  },
+  'pinterest.com': {
+    title: 'Inspiração no Pinterest',
+    image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80',
+    tag: 'ideas',
+  },
+  'twitch.tv': {
+    title: 'Transmissão na Twitch',
+    image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80',
+    tag: 'watch',
+  },
+  'substack.com': {
+    title: 'Artigo no Substack',
+    image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&auto=format&fit=crop&q=80',
+    tag: 'read',
+  },
   'dribbble.com': {
     title: 'Design Inspiration on Dribbble',
     image: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=80',
@@ -76,7 +121,7 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
     domain = 'link';
   }
 
-  const defaultFavicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+  const defaultFavicon = `https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${domain}&size=128`;
   let title = domain ? `${domain.charAt(0).toUpperCase() + domain.slice(1)} Link` : 'Saved Link';
   let description = `Bookmark saved from ${domain}`;
   let imageUrl: string | undefined = undefined;
@@ -280,10 +325,10 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
         }
       }
 
-      // Extract favicon
+      // Extract favicon (prioritize apple-touch-icon and high-res svg/png icons)
       const iconMatch =
-        html.match(/<link[^>]+rel=["'](?:shortcut )?icon["'][^>]+href=["']([^"']+)["']/i) ||
-        html.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:shortcut )?icon["']/i);
+        html.match(/<link[^>]+rel=["'](?:apple-touch-icon(?:-precomposed)?|shortcut icon|icon)["'][^>]+href=["']([^"']+)["']/i) ||
+        html.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:apple-touch-icon(?:-precomposed)?|shortcut icon|icon)["']/i);
       if (iconMatch && iconMatch[1]) {
         let rawFavicon = iconMatch[1].trim();
         if (rawFavicon.startsWith('//')) {

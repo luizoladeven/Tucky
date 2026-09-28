@@ -42,6 +42,31 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           title: 'Integridade do Sistema',
           subtitle: 'Latência do PostgreSQL, pool de conexões e recursos do servidor',
         };
+      case 'announcements':
+        return {
+          title: 'Central de Comunicados',
+          subtitle: 'Criação, disparo e acompanhamento de comunicados oficiais aos usuários',
+        };
+      case 'feedbacks':
+        return {
+          title: 'Feedbacks & Suporte',
+          subtitle: 'Mensagens e solicitações enviadas pelos usuários da plataforma',
+        };
+      case 'billing':
+        return {
+          title: 'Assinaturas & Faturamento',
+          subtitle: 'Métricas financeiras, MRR estimado e histórico de assinaturas Pro',
+        };
+      case 'reviews':
+        return {
+          title: 'Moderação de Avaliações',
+          subtitle: 'Análise, moderação e controle de exibição de avaliações na Landing Page e Planos',
+        };
+      case 'blog':
+        return {
+          title: 'Gerenciamento do Blog',
+          subtitle: 'Criação e publicação de artigos oficiais na Landing Page',
+        };
       default:
         return {
           title: 'Painel Administrativo',

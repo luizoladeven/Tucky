@@ -289,7 +289,10 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                       src={imageUrl}
                       alt="Link preview"
                       referrerPolicy="no-referrer"
-                      className="h-16 w-16 shrink-0 rounded-xl border border-black object-cover"
+                      draggable={false}
+                      onContextMenu={(e) => e.preventDefault()}
+                      style={{ WebkitTouchCallout: 'none' }}
+                      className="h-16 w-16 shrink-0 rounded-xl border border-black object-cover select-none [-webkit-touch-callout:none]"
                     />
                   )}
                   <div className="flex-1 min-w-0">

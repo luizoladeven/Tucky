@@ -13,6 +13,9 @@ import { AuditView } from './views/AuditView';
 import { SystemView } from './views/SystemView';
 import { FeedbacksView } from './views/FeedbacksView';
 import { BillingView } from './views/BillingView';
+import { AnnouncementsView } from './views/AnnouncementsView';
+import { ReviewsAdminView } from './views/ReviewsAdminView';
+import { BlogAdminView } from './views/BlogAdminView';
 
 interface AdminAppProps {
   onExitAdmin: () => void;
@@ -36,10 +39,13 @@ export default function AdminApp({
     const path = window.location.pathname;
     if (path.startsWith('/admin/users')) return 'users';
     if (path.startsWith('/admin/billing')) return 'billing';
+    if (path.startsWith('/admin/announcements')) return 'announcements';
     if (path.startsWith('/admin/content')) return 'content';
     if (path.startsWith('/admin/audit')) return 'audit';
     if (path.startsWith('/admin/system')) return 'system';
     if (path.startsWith('/admin/feedbacks')) return 'feedbacks';
+    if (path.startsWith('/admin/reviews')) return 'reviews';
+    if (path.startsWith('/admin/blog')) return 'blog';
     return 'overview';
   });
 
@@ -113,10 +119,13 @@ export default function AdminApp({
       const path = window.location.pathname;
       if (path.startsWith('/admin/users')) setCurrentTab('users');
       else if (path.startsWith('/admin/billing')) setCurrentTab('billing');
+      else if (path.startsWith('/admin/announcements')) setCurrentTab('announcements');
       else if (path.startsWith('/admin/content')) setCurrentTab('content');
       else if (path.startsWith('/admin/audit')) setCurrentTab('audit');
       else if (path.startsWith('/admin/system')) setCurrentTab('system');
       else if (path.startsWith('/admin/feedbacks')) setCurrentTab('feedbacks');
+      else if (path.startsWith('/admin/reviews')) setCurrentTab('reviews');
+      else if (path.startsWith('/admin/blog')) setCurrentTab('blog');
       else if (path.startsWith('/admin')) setCurrentTab('overview');
       else {
         onExitAdmin();
@@ -258,10 +267,13 @@ export default function AdminApp({
           )}
           {currentTab === 'users' && <UsersView currentUser={currentUser} />}
           {currentTab === 'billing' && <BillingView />}
+          {currentTab === 'announcements' && <AnnouncementsView />}
           {currentTab === 'content' && <ContentView />}
           {currentTab === 'audit' && <AuditView />}
           {currentTab === 'system' && <SystemView />}
           {currentTab === 'feedbacks' && <FeedbacksView onUpdateUnreadCount={setUnreadFeedbacksCount} />}
+          {currentTab === 'reviews' && <ReviewsAdminView />}
+          {currentTab === 'blog' && <BlogAdminView />}
         </main>
       </div>
     </div>

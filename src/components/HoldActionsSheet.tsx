@@ -61,7 +61,10 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
                   src={link.imageUrl}
                   alt=""
                   referrerPolicy="no-referrer"
-                  className="h-12 w-12 shrink-0 rounded-xl border border-black object-cover"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  style={{ WebkitTouchCallout: 'none' }}
+                  className="h-12 w-12 shrink-0 rounded-xl border border-black object-cover select-none [-webkit-touch-callout:none]"
                 />
               )}
               <div className="flex-1 min-w-0">

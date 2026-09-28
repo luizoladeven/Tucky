@@ -209,7 +209,10 @@ export const LinkCard: React.FC<LinkCardProps> = ({
               src={link.imageUrl}
               alt=""
               referrerPolicy="no-referrer"
-              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+              draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
+              style={{ WebkitTouchCallout: 'none' }}
+              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300 select-none [-webkit-touch-callout:none]"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
@@ -291,7 +294,10 @@ export const LinkCard: React.FC<LinkCardProps> = ({
             src={link.imageUrl}
             alt=""
             referrerPolicy="no-referrer"
-            className="h-14 w-14 rounded-xl border-2 border-black object-cover"
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
+            style={{ WebkitTouchCallout: 'none' }}
+            className="h-14 w-14 rounded-xl border-2 border-black object-cover select-none [-webkit-touch-callout:none]"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}

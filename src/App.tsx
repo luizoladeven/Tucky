@@ -20,8 +20,9 @@ import { AlertModal } from './components/AlertModal';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { TuckyMascot } from './components/TuckyMascot';
 import { TuckyCrown } from './components/TuckyCrown';
+import { AnnouncementModal } from './components/AnnouncementModal';
 import { triggerHaptic } from './utils/haptics';
-import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield, MessageSquare } from 'lucide-react';
+import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield, MessageSquare, Megaphone } from 'lucide-react';
 import { motion } from 'motion/react';
 import { I18nProvider, useI18n } from './context/I18nContext';
 
@@ -82,9 +83,10 @@ function TuckyApp() {
   const refreshNotifications = useCallback(async () => {
     try {
       const data = await api.getNotifications();
-      setNotifications(data || []);
+      setNotifications(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to refresh notifications:', err);
+      setNotifications([]);
     }
   }, []);
 
@@ -215,10 +217,10 @@ function TuckyApp() {
             return [];
           })
         ]);
-        setCollections(state.collections || []);
-        setLinks(state.links || []);
-        setTags(state.tags || []);
-        setNotifications(fetchedNotifications || []);
+        setCollections(Array.isArray(state?.collections) ? state.collections : []);
+        setLinks(Array.isArray(state?.links) ? state.links : []);
+        setTags(Array.isArray(state?.tags) ? state.tags : []);
+        setNotifications(Array.isArray(fetchedNotifications) ? fetchedNotifications : []);
         if (state.settings) {
           setSettings(state.settings);
           if (state.settings.locale && state.settings.locale !== locale) {
@@ -234,11 +236,11 @@ function TuckyApp() {
           // Re-fetch entitlement to ensure instant pro access
           api.getBillingEntitlement()
             .then((ent) => {
-              if (ent.isPro) {
+              if (ent?.isPro) {
                 setSettings((prev) => ({ ...prev, isPro: true }));
               }
             })
-            .catch(console.error);
+            .catch(() => {});
 
           showToast(
             country === 'BR'
@@ -539,6 +541,21 @@ function TuckyApp() {
   };
 
   // Links CRUD
+  const handleApiError = (err: any, defaultMsgBR: string, defaultMsgEN: string) => {
+    const errData = err?.response?.data || err;
+    const msg = typeof errData === 'string' ? errData : (errData?.message || errData?.error || err?.message || '');
+    if (msg.includes('SUBCOLLECTION_LIMIT_REACHED') || msg.includes('Subcoleção cheia')) {
+      showToast(
+        country === 'BR'
+          ? 'Subcoleção cheia. Cada subcoleção pode ter no máximo 10 links.'
+          : 'Subcollection full. Each subcollection can have a maximum of 10 links.',
+        'error'
+      );
+      return;
+    }
+    showToast(country === 'BR' ? defaultMsgBR : defaultMsgEN, 'error');
+  };
+
   const handleSaveLink = async (data: Partial<LinkItem>) => {
     try {
       if (data.id) {
@@ -571,7 +588,7 @@ function TuckyApp() {
         showToast(country === 'BR' ? 'Link salvo no Tucky!' : 'Link saved to Tucky!');
       }
     } catch (err) {
-      showToast(country === 'BR' ? 'Falha ao salvar link' : 'Failed to save link', 'error');
+      handleApiError(err, 'Falha ao salvar link', 'Failed to save link');
     }
   };
 
@@ -630,7 +647,7 @@ function TuckyApp() {
           : `Link moved to "${target?.name || 'Collection'}"`
       );
     } catch (err) {
-      showToast(country === 'BR' ? 'Erro ao mover link' : 'Failed to move link', 'error');
+      handleApiError(err, 'Erro ao mover link', 'Failed to move link');
     } finally {
       setIsMoveSheetOpen(false);
       setLinkToMove(null);
@@ -660,7 +677,7 @@ function TuckyApp() {
           : `Moved ${ids.length} links to "${target?.name || 'Collection'}"`
       );
     } catch (err) {
-      showToast(country === 'BR' ? 'Erro ao mover links' : 'Bulk move failed', 'error');
+      handleApiError(err, 'Erro ao mover links', 'Bulk move failed');
     }
   };
 
@@ -772,7 +789,11 @@ function TuckyApp() {
     }
   };
 
-  const bgClass = settings.theme === 'cozy' ? 'bg-[#FAF6EE]' : 'bg-neutral-50';
+  const bgClass = settings.theme === 'cozy' 
+    ? 'bg-[#FAF6EE]' 
+    : settings.theme === 'cozy-dark' 
+    ? 'bg-[#1E1B18] text-[#F2EFE9]' 
+    : 'bg-neutral-50';
   const isBR = country === 'BR';
 
   // Only root collections are displayed on the main home screen (Item 4)
@@ -782,7 +803,15 @@ function TuckyApp() {
   );
 
   const unreadFeedbackReplies = useMemo(() => {
-    return (notifications || []).filter((n) => n.type === 'feedback_reply' && !n.readAt);
+    const list = Array.isArray(notifications) ? notifications : [];
+    return list.filter((n) => n && n.type === 'feedback_reply' && !n.readAt);
+  }, [notifications]);
+
+  const [activeAnnouncementId, setActiveAnnouncementId] = useState<string | null>(null);
+
+  const unreadAnnouncements = useMemo(() => {
+    const list = Array.isArray(notifications) ? notifications : [];
+    return list.filter((n) => n && (n.type === 'announcement' || n.announcementId) && !n.readAt);
   }, [notifications]);
 
   // Dedicated Admin Panel View Mode (Lazy Loaded)
@@ -935,6 +964,42 @@ function TuckyApp() {
                   </div>
                 </div>
                 <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
+              </motion.div>
+            )}
+
+            {/* Notification Banner: Announcements */}
+            {unreadAnnouncements.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                onClick={() => {
+                  const notif = unreadAnnouncements[0];
+                  const annId = notif.announcementId || notif.referenceId || notif.id;
+                  setActiveAnnouncementId(annId);
+                }}
+                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#FFE600] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] text-black">
+                    <Megaphone size={20} strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-black text-black">
+                      {isBR ? 'Novo Comunicado Oficial' : 'New Official Announcement'}
+                    </h4>
+                    <p className="text-xs font-bold text-black/80">
+                      {isBR ? 'Toque para ler e ver as novidades' : 'Tap to read and view updates'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {unreadAnnouncements.length > 1 && (
+                    <span className="rounded-full bg-black px-2 py-0.5 text-[10px] font-black text-[#FFE600]">
+                      {unreadAnnouncements.length}
+                    </span>
+                  )}
+                  <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
+                </div>
               </motion.div>
             )}
 
@@ -1109,6 +1174,7 @@ function TuckyApp() {
                 setSelectedCollection(null);
                 setActiveScreen('main');
               }}
+              onHoldCollection={(col, rect) => setCollectionHoldTarget({ collection: col, rect })}
               onAddLink={() => {
                 const linksTodayCount = links.filter((l) => {
                   const d = new Date(l.createdAt);
@@ -1371,6 +1437,34 @@ function TuckyApp() {
           message={alertConfig.message}
           buttonText={t.ok}
           onClose={() => setAlertConfig((prev) => ({ ...prev, isOpen: false }))}
+        />
+
+        {/* MODAL: Announcement Modal */}
+        <AnnouncementModal
+          announcementId={activeAnnouncementId}
+          isOpen={!!activeAnnouncementId}
+          onClose={() => {
+            setActiveAnnouncementId(null);
+            refreshNotifications();
+          }}
+          isBR={isBR}
+          onViewRecorded={() => {
+            if (activeAnnouncementId) {
+              setNotifications((prev) =>
+                prev.map((n) =>
+                  n && (n.announcementId === activeAnnouncementId || n.id === activeAnnouncementId)
+                    ? { ...n, readAt: new Date().toISOString() }
+                    : n
+                )
+              );
+              const notif = notifications.find(
+                (n) => n && (n.announcementId === activeAnnouncementId || n.id === activeAnnouncementId)
+              );
+              if (notif && notif.id) {
+                api.markNotificationRead(notif.id).catch(() => {});
+              }
+            }
+          }}
         />
 
         {/* Toast Notifications */}

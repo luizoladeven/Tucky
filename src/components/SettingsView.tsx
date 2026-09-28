@@ -86,7 +86,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [feedbackText, setFeedbackText] = useState('');
 
   const unreadFeedbackCount = useMemo(() => {
-    return (notifications || []).filter((n) => n.type === 'feedback_reply' && !n.readAt).length;
+    const list = Array.isArray(notifications) ? notifications : [];
+    return list.filter((n) => n && n.type === 'feedback_reply' && !n.readAt).length;
   }, [notifications]);
 
   const [entitlement, setEntitlement] = useState<UserEntitlement | null>(null);
@@ -104,18 +105,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
     if (authUser) {
       api.getBillingEntitlement()
         .then((ent) => {
+          if (!isMounted || !ent) return;
           setEntitlement(ent);
           if (ent.isPro !== settings.isPro) {
             onUpdateSettings({ isPro: ent.isPro });
           }
         })
-        .catch((err) => {
-          console.error('Failed to load entitlement in Settings:', err);
+        .catch(() => {
+          if (!isMounted) return;
+          setEntitlement({
+            isPro: !!settings.isPro,
+            plan: null,
+            status: settings.isPro ? 'active' : 'free',
+            currentPeriodEnd: null,
+            cancelAtPeriodEnd: false,
+            subscriptionId: null,
+          });
         });
     }
+    return () => {
+      isMounted = false;
+    };
   }, [authUser]);
 
   const handleManageSubscription = async () => {
@@ -198,10 +212,95 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     onShowToast(!settings.reminders ? t.remindersEnabled : t.remindersDisabled);
   };
 
+  const [profileName, setProfileName] = useState(authUser?.name || userProfile?.name || '');
+  const [profileBio, setProfileBio] = useState(authUser?.bio || userProfile?.bio || '');
+  const [profileAvatar, setProfileAvatar] = useState<string | null>(authUser?.avatarUrl || userProfile?.avatarUrl || null);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  useEffect(() => {
+    api.getUserProfile()
+      .then((p) => {
+        if (p) {
+          if (p.name) setProfileName(p.name);
+          if (p.bio !== undefined) setProfileBio(p.bio || '');
+          if (p.avatarUrl !== undefined) setProfileAvatar(p.avatarUrl || null);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      alert(isBR ? 'A imagem não pode exceder 5MB' : 'Image cannot exceed 5MB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const base64 = event.target?.result as string;
+      setProfileAvatar(base64);
+      try {
+        await api.uploadAvatar({ imageBase64: base64 });
+        onShowToast(isBR ? 'Foto de perfil atualizada!' : 'Profile photo updated!');
+      } catch (err: any) {
+        alert(err.message || 'Falha ao enviar foto');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveProfile = async () => {
+    setIsSavingProfile(true);
+    try {
+      await api.updateUserProfile({ name: profileName, bio: profileBio, avatarUrl: profileAvatar });
+      setIsEditingProfile(false);
+      onShowToast(isBR ? 'Perfil atualizado com sucesso!' : 'Profile updated successfully!');
+    } catch (err: any) {
+      alert(err.message || 'Falha ao atualizar perfil');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [existingReview, setExistingReview] = useState<any | null>(null);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  useEffect(() => {
+    api.getMyReview()
+      .then((res) => {
+        if (res && res.review) {
+          setExistingReview(res.review);
+          setReviewRating(res.review.rating || 5);
+          setReviewText(res.review.review || '');
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewText.trim() || isSubmittingReview) return;
+    setIsSubmittingReview(true);
+    try {
+      const res = await api.submitReview({ rating: reviewRating, review: reviewText.trim() });
+      setExistingReview(res.review);
+      onShowToast(isBR ? 'Avaliação enviada com sucesso! 💛' : 'Review submitted successfully! 💛');
+    } catch (err: any) {
+      alert(err.message || 'Falha ao enviar avaliação');
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
   const handleToggleTheme = () => {
-    const next = settings.theme === 'cozy' ? 'light' : 'cozy';
+    const next = settings.theme === 'cozy' ? 'cozy-dark' : settings.theme === 'cozy-dark' ? 'light' : 'cozy';
     onUpdateSettings({ theme: next });
-    onShowToast(t.themeSet(next === 'cozy' ? t.cozyPaper : t.cleanLight));
+    const name = next === 'cozy' ? t.cozyPaper : next === 'cozy-dark' ? (isBR ? 'Cozy Dark' : 'Cozy Dark') : t.cleanLight;
+    onShowToast(t.themeSet(name));
   };
 
   const handleBackupFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -301,7 +400,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const linksToday = (links || []).filter((l) => {
+  const linksToday = (Array.isArray(links) ? links : []).filter((l) => {
+    if (!l?.createdAt) return false;
     const d = new Date(l.createdAt);
     const now = new Date();
     return (
@@ -487,6 +587,91 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
         </div>
 
+        {/* USER PROFILE & AVATAR SECTION */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {isBR ? 'Meu Perfil' : 'My Profile'}
+          </div>
+          <div className="rounded-3xl border-3 border-black bg-white p-5 shadow-[4px_4px_0px_#000000]">
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-xs font-bold text-neutral-500">
+                {isBR ? 'Gerencie sua foto e nome' : 'Manage your photo and name'}
+              </div>
+              {isEditingProfile ? (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingProfile(false)}
+                    className="rounded-xl border-2 border-black bg-neutral-100 px-3 py-1 text-xs font-black text-neutral-800 cursor-pointer"
+                  >
+                    {isBR ? 'Cancelar' : 'Cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveProfile}
+                    disabled={isSavingProfile}
+                    className="rounded-xl border-2 border-black bg-[#FFE600] px-3 py-1 text-xs font-black text-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                  >
+                    {isSavingProfile ? 'Salvando...' : (isBR ? 'Salvar' : 'Save')}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingProfile(true)}
+                  className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                >
+                  {isBR ? 'Editar' : 'Edit'}
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="relative h-16 w-16 rounded-full border-2.5 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 shrink-0">
+                {profileAvatar ? (
+                  <img src={profileAvatar} alt="Avatar" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center font-black text-lg bg-[#FFE600] text-black">
+                    {(profileName || 'U').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                {isEditingProfile && (
+                  <label className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-[10px] font-black cursor-pointer opacity-80 hover:opacity-100">
+                    <UploadCloud size={16} />
+                    <input type="file" accept="image/*" className="hidden" onChange={handleAvatarFileChange} />
+                  </label>
+                )}
+              </div>
+
+              <div className="flex-1">
+                {isEditingProfile ? (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      placeholder={isBR ? 'Seu nome' : 'Your name'}
+                      className="w-full px-3 py-1.5 text-xs font-bold rounded-xl border-2 border-black outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={profileBio}
+                      onChange={(e) => setProfileBio(e.target.value)}
+                      placeholder={isBR ? 'Sua bio (opcional)' : 'Your bio (optional)'}
+                      className="w-full px-3 py-1.5 text-xs font-medium rounded-xl border-2 border-black outline-none"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <div className="text-sm font-black text-neutral-900">{profileName || (isBR ? 'Usuário' : 'User')}</div>
+                    {profileBio && <div className="text-xs font-medium text-neutral-600 mt-0.5">{profileBio}</div>}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* DOWNLOAD / INSTALL SECTION - Friendly wording, no visible technical PWA jargon */}
         <div>
           <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
@@ -537,6 +722,74 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </span>
               </button>
             )}
+          </div>
+        </div>
+
+        {/* REVIEW SECTION - COMPACT */}
+        <div>
+          <div className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-neutral-600">
+            {isBR ? 'Sua Avaliação do Tucky' : 'Your Tucky Review'}
+          </div>
+          <div className="rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#FFE600] shadow-[1px_1px_0px_#000000] shrink-0">
+                  <Heart size={14} className="text-black fill-black" />
+                </div>
+                <h4 className="text-xs font-black text-neutral-900">
+                  {isBR ? 'O que você achou do Tucky?' : 'What do you think of Tucky?'}
+                </h4>
+              </div>
+
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: 5 }).map((_, i) => {
+                  const val = i + 1;
+                  const isActive = val <= reviewRating;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setReviewRating(val)}
+                      className={`text-base leading-none transition-transform active:scale-125 cursor-pointer ${
+                        isActive ? 'text-amber-500 scale-105' : 'text-neutral-300'
+                      }`}
+                    >
+                      ♥
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {existingReview && (
+              <div className="mb-2 px-2 py-1 rounded-lg border border-black bg-amber-50 flex items-center justify-between text-[9px] font-bold text-amber-900">
+                <span>
+                  Status: {existingReview.status === 'APPROVED' ? (isBR ? 'Aprovada 💛' : 'Approved 💛') : existingReview.status === 'REJECTED' ? (isBR ? 'Rejeitada' : 'Rejected') : (isBR ? 'Pendente ⏳' : 'Pending ⏳')}
+                </span>
+                <span className="font-medium text-neutral-600">
+                  {existingReview.status === 'APPROVED' ? (isBR ? 'Ativa na exibição' : 'Active') : (isBR ? 'Em análise' : 'In review')}
+                </span>
+              </div>
+            )}
+
+            <form onSubmit={handleReviewSubmit} className="flex gap-2 items-center">
+              <input
+                type="text"
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
+                placeholder={isBR ? 'Escreva sua avaliação...' : 'Write your review...'}
+                className="flex-1 px-2.5 py-1.5 text-[11px] font-medium rounded-xl border-1.5 border-black outline-none bg-neutral-50 focus:bg-white transition-colors"
+              />
+
+              <button
+                type="submit"
+                disabled={isSubmittingReview || !reviewText.trim()}
+                className="flex items-center justify-center gap-1 shrink-0 rounded-xl border-1.5 border-black bg-[#FFE600] px-3 py-1.5 text-[11px] font-black text-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed34c] transition-all cursor-pointer disabled:opacity-60"
+              >
+                {isSubmittingReview && <Loader2 size={12} className="animate-spin" />}
+                <span>{existingReview ? (isBR ? 'Atualizar' : 'Update') : (isBR ? 'Enviar' : 'Submit')}</span>
+              </button>
+            </form>
           </div>
         </div>
 
@@ -621,19 +874,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
 
             {/* USER LOCATION & LANGUAGE IDENTIFIER */}
-            <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-emerald-100">
-                    <Globe size={18} className="text-emerald-700" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-black text-neutral-900">{t.languageRegion}</div>
-                    <div className="text-[10px] text-neutral-500 font-semibold">
-                      {t.languageRegionDesc}
-                    </div>
-                  </div>
+            <div className="rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
+              <div className="flex items-center gap-3.5 mb-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-black bg-emerald-100 shrink-0">
+                  <Globe size={16} className="text-emerald-700" />
                 </div>
+                <div className="text-xs font-black text-neutral-900">{t.languageRegion}</div>
               </div>
 
               {/* Language Switch Buttons */}
@@ -645,9 +891,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onUpdateSettings({ locale: 'pt-BR', country: 'BR' });
                     onShowToast('Idioma alterado para Português');
                   }}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2.5 text-xs font-black transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2 text-xs font-black transition-all cursor-pointer ${
                     locale === 'pt-BR'
-                      ? 'bg-[#FDC835] text-black shadow-[2px_2px_0px_#000000]'
+                      ? 'bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
                       : 'bg-neutral-100 text-neutral-700 hover:bg-white'
                   }`}
                 >
@@ -662,9 +908,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     onUpdateSettings({ locale: 'en-US', country: 'US' });
                     onShowToast('Language set to English');
                   }}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2.5 text-xs font-black transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2 text-xs font-black transition-all cursor-pointer ${
                     locale === 'en-US'
-                      ? 'bg-[#FDC835] text-black shadow-[2px_2px_0px_#000000]'
+                      ? 'bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
                       : 'bg-neutral-100 text-neutral-700 hover:bg-white'
                   }`}
                 >
@@ -733,7 +979,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div>
                   <div className="text-xs font-black text-neutral-900">{t.appearanceMode}</div>
                   <div className="text-[10px] text-neutral-500 font-semibold">
-                    {settings.theme === 'cozy' ? t.cozyPaper : t.cleanLight}
+                    {settings.theme === 'cozy' ? t.cozyPaper : settings.theme === 'cozy-dark' ? (isBR ? 'Cozy Dark (Escuro)' : 'Cozy Dark') : t.cleanLight}
                   </div>
                 </div>
               </div>
@@ -741,7 +987,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onClick={handleToggleTheme}
                 className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px]"
               >
-                {settings.theme === 'cozy' ? 'Cozy' : 'Clean'}
+                {settings.theme === 'cozy' ? 'Cozy' : settings.theme === 'cozy-dark' ? 'Dark' : 'Clean'}
               </button>
             </div>
           </div>

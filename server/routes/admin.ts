@@ -2,6 +2,8 @@ import { Router, Request, Response } from 'express';
 import { requireAdmin, requireSuperAdmin } from '../middleware/auth.js';
 import { adminRateLimiter } from '../middleware/rateLimit.js';
 import { adminService } from '../services/adminService.js';
+import { announcementService } from '../services/announcementService.js';
+import { reviewService } from '../services/reviewService.js';
 
 export const adminRouter = Router();
 
@@ -125,7 +127,7 @@ adminRouter.get('/users/:id', requireAdmin, async (req: Request, res: Response) 
 adminRouter.patch('/users/:id/plan', requireAdmin, async (req: Request, res: Response) => {
   try {
     const userId = req.params.id;
-    const { isPro } = req.body;
+    const { isPro, reason } = req.body;
 
     if (typeof isPro !== 'boolean') {
       return res.status(400).json({
@@ -139,6 +141,7 @@ adminRouter.patch('/users/:id/plan', requireAdmin, async (req: Request, res: Res
     const result = await adminService.updateUserPlan({
       userId,
       isPro,
+      reason,
       adminId: req.user!.id,
       ipAddress: clientIp,
       userAgent,
@@ -513,10 +516,11 @@ adminRouter.get('/feedbacks', requireAdmin, async (req: Request, res: Response) 
   try {
     const q = req.query.q as string | undefined;
     const status = req.query.status as string | undefined;
+    const origin = req.query.origin as string | undefined;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
     const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
 
-    const result = await adminService.getFeedbacks({ q, status, limit, offset });
+    const result = await adminService.getFeedbacks({ q, status, origin, limit, offset });
     res.json(result);
   } catch (err: any) {
     console.error('[Admin Get Feedbacks Error]:', err);
@@ -587,4 +591,243 @@ adminRouter.post('/feedbacks/:id/reply', requireAdmin, async (req: Request, res:
     res.status(status).json({ error: err.message });
   }
 });
+
+/**
+ * ============================================================================
+ * CENTRAL DE COMUNICADOS (ANNOUNCEMENTS ADMIN APIS)
+ * ============================================================================
+ */
+
+/**
+ * POST /api/admin/announcements
+ * Creates a new announcement draft
+ */
+adminRouter.post('/announcements', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+
+    const announcement = await announcementService.createAnnouncement(
+      req.user!.id,
+      req.body,
+      { ipAddress: clientIp, userAgent }
+    );
+
+    res.status(201).json(announcement);
+  } catch (err: any) {
+    console.error('[Admin Create Announcement Error]:', err);
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/announcements
+ * Lists announcements with pagination, search, and filtering
+ */
+adminRouter.get('/announcements', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const { q, status, type, audience_type, limit, offset, page } = req.query;
+
+    const result = await announcementService.getAdminAnnouncements({
+      q: typeof q === 'string' ? q : undefined,
+      status: typeof status === 'string' ? status : undefined,
+      type: typeof type === 'string' ? type : undefined,
+      audience_type: typeof audience_type === 'string' ? audience_type : undefined,
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+      page: page ? parseInt(page as string, 10) : undefined,
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin List Announcements Error]:', err);
+    res.status(500).json({ error: 'Erro ao listar comunicados', details: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/announcements/:id
+ * Retrieves announcement details and metrics
+ */
+adminRouter.get('/announcements/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const announcement = await announcementService.getAdminAnnouncementById(req.params.id);
+    res.json(announcement);
+  } catch (err: any) {
+    console.error('[Admin Get Announcement Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * PATCH /api/admin/announcements/:id
+ * Updates announcement content / settings
+ */
+adminRouter.patch('/announcements/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+
+    const announcement = await announcementService.updateAnnouncement(
+      req.user!.id,
+      req.params.id,
+      req.body,
+      { ipAddress: clientIp, userAgent }
+    );
+
+    res.json(announcement);
+  } catch (err: any) {
+    console.error('[Admin Update Announcement Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 400;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/announcements/:id/publish
+ * Publishes announcement and generates notifications using existing notifications system
+ */
+adminRouter.post('/announcements/:id/publish', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+
+    const result = await announcementService.publishAnnouncement(
+      req.user!.id,
+      req.params.id,
+      { ipAddress: clientIp, userAgent }
+    );
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Publish Announcement Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 400;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/announcements/:id/archive
+ * Archives an announcement
+ */
+adminRouter.post('/announcements/:id/archive', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+
+    const result = await announcementService.archiveAnnouncement(
+      req.user!.id,
+      req.params.id,
+      { ipAddress: clientIp, userAgent }
+    );
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Archive Announcement Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 400;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/announcements/:id/metrics
+ * Returns real reach, delivery, and viewing metrics
+ */
+adminRouter.get('/announcements/:id/metrics', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const metrics = await announcementService.getAnnouncementMetrics(req.params.id);
+    res.json(metrics);
+  } catch (err: any) {
+    console.error('[Admin Get Announcement Metrics Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/announcements/:id/recipients
+ * Returns paginated recipients with view status and timestamps
+ */
+adminRouter.get('/announcements/:id/recipients', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const { viewed, q, limit, offset, page } = req.query;
+
+    const result = await announcementService.getAnnouncementRecipients(req.params.id, {
+      viewed: typeof viewed === 'string' ? viewed : undefined,
+      q: typeof q === 'string' ? q : undefined,
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+      page: page ? parseInt(page as string, 10) : undefined,
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Get Announcement Recipients Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 500;
+    res.status(status).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/reviews
+ * List reviews with pagination, search, status and placement filters
+ */
+adminRouter.get('/reviews', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const { status, placement, q, limit, offset } = req.query;
+    const result = await reviewService.getAdminReviews({
+      status: typeof status === 'string' ? status : undefined,
+      placement: typeof placement === 'string' ? placement : undefined,
+      q: typeof q === 'string' ? q : undefined,
+      limit: limit ? parseInt(limit as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+    });
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin List Reviews Error]:', err);
+    res.status(500).json({ error: 'Erro ao listar avaliações', details: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/reviews/:id
+ * Get review details
+ */
+adminRouter.get('/reviews/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const review = await reviewService.getAdminReviewById(req.params.id);
+    if (!review) {
+      return res.status(404).json({ error: 'Avaliação não encontrada.' });
+    }
+    res.json(review);
+  } catch (err: any) {
+    console.error('[Admin Get Review Details Error]:', err);
+    res.status(500).json({ error: 'Erro ao carregar avaliação', details: err.message });
+  }
+});
+
+/**
+ * PATCH /api/admin/reviews/:id
+ * Moderate review (status, placements, moderation note)
+ */
+adminRouter.patch('/reviews/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+
+    const result = await reviewService.moderateReview(
+      req.user!.id,
+      req.params.id,
+      req.body,
+      { ipAddress: clientIp, userAgent }
+    );
+    res.json(result);
+  } catch (err: any) {
+    console.error('[Admin Moderate Review Error]:', err);
+    const status = err.message?.includes('não encontrada') ? 404 : 400;
+    res.status(status).json({ error: err.message });
+  }
+});
+
 

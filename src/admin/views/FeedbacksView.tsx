@@ -26,6 +26,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
 
   // Filters & Pagination
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [originFilter, setOriginFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
 
@@ -42,6 +43,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
     try {
       const res = await adminApi.getFeedbacks({
         status: statusFilter || undefined,
+        origin: originFilter || undefined,
         q: searchQuery || undefined,
         limit: 50,
       });
@@ -198,6 +200,34 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                 Em Andamento
               </button>
             </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-black/10">
+              <span className="text-[10px] font-black uppercase text-neutral-500 mr-1">Origem:</span>
+              <button
+                onClick={() => setOriginFilter('')}
+                className={`rounded-lg px-2.5 py-1 text-[10px] font-black border transition-all ${
+                  originFilter === '' ? 'border-black bg-neutral-800 text-white' : 'border-black/20 bg-neutral-50 text-neutral-600'
+                }`}
+              >
+                Todas
+              </button>
+              <button
+                onClick={() => setOriginFilter('LANDING_PAGE')}
+                className={`rounded-lg px-2.5 py-1 text-[10px] font-black border transition-all ${
+                  originFilter === 'LANDING_PAGE' ? 'border-black bg-purple-600 text-white' : 'border-black/20 bg-neutral-50 text-neutral-600'
+                }`}
+              >
+                Landing Page
+              </button>
+              <button
+                onClick={() => setOriginFilter('APP')}
+                className={`rounded-lg px-2.5 py-1 text-[10px] font-black border transition-all ${
+                  originFilter === 'APP' ? 'border-black bg-cyan-600 text-white' : 'border-black/20 bg-neutral-50 text-neutral-600'
+                }`}
+              >
+                App
+              </button>
+            </div>
           </div>
 
           {/* List */}
@@ -238,7 +268,14 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                           <div className="text-[10px] font-semibold text-neutral-500">{f.userEmail}</div>
                         </div>
                       </div>
-                      {getStatusBadge(f.status)}
+                      <div className="flex items-center gap-1.5">
+                        {f.origin === 'LANDING_PAGE' ? (
+                          <span className="rounded px-1.5 py-0.5 text-[9px] font-black bg-purple-100 text-purple-900 border border-purple-300">LANDING PAGE</span>
+                        ) : (
+                          <span className="rounded px-1.5 py-0.5 text-[9px] font-black bg-cyan-100 text-cyan-900 border border-cyan-300">APP</span>
+                        )}
+                        {getStatusBadge(f.status)}
+                      </div>
                     </div>
 
                     <p className="text-xs text-neutral-700 font-medium line-clamp-2 mt-2 mb-2 pl-9">

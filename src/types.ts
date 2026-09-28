@@ -39,21 +39,34 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   status: UserAccountStatus;
+  avatarUrl?: string | null;
+  bio?: string | null;
   token?: string;
 }
 
 export interface UserProfile {
   id: string;
-  country: 'BR' | 'US';
-  locale: AppLocale;
-  currency: 'BRL' | 'USD';
+  email?: string;
+  name?: string;
+  role?: UserRole;
+  status?: UserAccountStatus;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  createdAt?: string;
+  isPro?: boolean;
+  isManualPro?: boolean;
+  settings?: UserSettings;
+  country?: 'BR' | 'US';
+  locale?: AppLocale;
+  currency?: 'BRL' | 'USD';
 }
 
 export interface UserSettings {
   hapticFeedback: boolean;
   reminders: boolean;
   isPro: boolean;
-  theme: 'light' | 'cozy';
+  isManualPro?: boolean;
+  theme: 'light' | 'cozy' | 'cozy-dark';
   locale?: AppLocale;
   userId?: string;
   country?: 'BR' | 'US';

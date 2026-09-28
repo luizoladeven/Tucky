@@ -323,21 +323,34 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           <span className="text-xs font-black text-neutral-900">Plano de Acesso</span>
                           <Crown size={16} className="text-amber-600" />
                         </div>
-                        <p className="text-[11px] text-neutral-500 font-medium">
-                          Status atual: <strong>{data.plan.isPro ? 'PRO' : 'FREE'}</strong>
+                        <p className="text-[11px] text-neutral-500 font-medium mb-1">
+                          Status: <strong className="text-neutral-900">{data.plan.isPro ? 'PRO' : 'FREE'}</strong>
+                        </p>
+                        <p className="text-[10px] font-bold text-neutral-700 bg-amber-100/80 px-2 py-0.5 rounded border border-black/20 inline-block">
+                          Origem: {Boolean(data.plan.isManualPro) && data.plan.isPro ? 'Pro manual + Assinatura' : Boolean(data.plan.isManualPro) ? 'Pro manual' : data.plan.isPro ? 'Assinatura' : 'Gratuito'}
                         </p>
                       </div>
 
-                      <button
-                        onClick={() => handleOpenPlanConfirm(!data.plan.isPro)}
-                        className={`mt-3 w-full rounded-xl border-2 border-black py-2 text-xs font-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer transition-all ${
-                          data.plan.isPro
-                            ? 'bg-white hover:bg-neutral-100 text-neutral-900'
-                            : 'bg-[#FFE600] hover:bg-[#FDD835] text-black'
-                        }`}
-                      >
-                        {data.plan.isPro ? 'Mudar para Free' : 'Promover a Pro 👑'}
-                      </button>
+                      <div className="mt-3 flex flex-col gap-1.5">
+                        <button
+                          onClick={() => handleOpenPlanConfirm(!data.plan.isPro)}
+                          className={`w-full rounded-xl border-2 border-black py-2 text-xs font-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer transition-all ${
+                            data.plan.isPro
+                              ? 'bg-white hover:bg-neutral-100 text-neutral-900'
+                              : 'bg-[#FFE600] hover:bg-[#FDD835] text-black'
+                          }`}
+                        >
+                          {data.plan.isPro ? 'Mudar para Free' : 'Promover a Pro 👑'}
+                        </button>
+                        {Boolean(data.plan.isManualPro) && (
+                          <button
+                            onClick={() => handleOpenPlanConfirm(false)}
+                            className="w-full rounded-xl border-2 border-black bg-rose-100 hover:bg-rose-200 text-rose-900 py-1.5 text-[11px] font-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                          >
+                            Revogar Pro manual
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Action B: Account Status */}

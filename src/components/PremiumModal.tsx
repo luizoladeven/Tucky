@@ -157,66 +157,31 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
   // Auto-scrolling Testimonials state and ref
   const testimonialsScrollRef = useRef<HTMLDivElement>(null);
   const [isTestimonialsPaused, setIsTestimonialsPaused] = useState(false);
+  const [publicReviews, setPublicReviews] = useState<any[]>([]);
 
-  // Testimonials / Personas with real profile photos and character types
-  const testimonials: Array<{
-    id: string;
-    name: string;
-    characterType: CharacterType;
-    role: string;
-    quote: string;
-    stars: number;
-    avatarUrl: string;
-  }> = [
-    {
-      id: 'entrepreneur',
-      name: country === 'BR' ? 'Marcus Silva' : 'Marcus Vance',
-      characterType: 'entrepreneur',
-      role: t.roleEntrepreneur,
-      quote: t.quoteEntrepreneur,
-      stars: 5,
-      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    },
-    {
-      id: 'creator',
-      name: country === 'BR' ? 'Clara Menezes' : 'Clara Hayes',
-      characterType: 'creator',
-      role: t.roleContentCreator,
-      quote: t.quoteContentCreator,
-      stars: 5,
-      avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-    },
-    {
-      id: 'developer',
-      name: country === 'BR' ? 'Lucas Andrade' : 'Lucas Thorne',
-      characterType: 'developer',
-      role: t.roleDeveloper,
-      quote: t.quoteDeveloper,
-      stars: 5,
-      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-    },
-    {
-      id: 'designer',
-      name: country === 'BR' ? 'Sofia Rocha' : 'Sofia Chen',
-      characterType: 'designer',
-      role: t.roleDesigner,
-      quote: t.quoteDesigner,
-      stars: 5,
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    },
-  ];
+  useEffect(() => {
+    if (isOpen) {
+      api.getPublicReviews('plans')
+        .then((list) => {
+          if (Array.isArray(list)) {
+            setPublicReviews(list);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isOpen]);
 
-  // Tripled list for infinite seamless auto-scrolling loop
-  const autoScrollTestimonials = [
-    ...testimonials,
-    ...testimonials,
-    ...testimonials,
-  ];
+  // Tripled list for infinite seamless auto-scrolling loop if at least 3 reviews exist
+  const autoScrollTestimonials = publicReviews.length >= 3 ? [
+    ...publicReviews,
+    ...publicReviews,
+    ...publicReviews,
+  ] : publicReviews;
 
   // Auto-scroll effect: continuously scrolls horizontally, loops seamlessly, pauses on interaction
   useEffect(() => {
     const el = testimonialsScrollRef.current;
-    if (!el || !isOpen) return;
+    if (!el || !isOpen || publicReviews.length < 3) return;
 
     let animId: number;
     let accumulatedScroll = el.scrollLeft;
@@ -238,7 +203,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
 
     animId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animId);
-  }, [isTestimonialsPaused, isOpen]);
+  }, [isTestimonialsPaused, isOpen, publicReviews.length]);
 
   // Comparison Rows
   const comparisonRows = [
@@ -570,84 +535,87 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
               </div>
 
               {/* TESTIMONIALS / BEST FOR SECTION */}
-              <div className="px-5 mt-10">
-                <div className="mb-4 text-left">
-                  <div className="flex items-center gap-2">
-                    <PinkHeartIcon size={24} />
-                    <h2 className="text-xl font-black tracking-tight text-neutral-900">
-                      {t.tuckiiBestForTitle}
-                    </h2>
+              {publicReviews.length > 0 && (
+                <div className="px-5 mt-10">
+                  <div className="mb-4 text-left">
+                    <div className="flex items-center gap-2">
+                      <PinkHeartIcon size={24} />
+                      <h2 className="text-xl font-black tracking-tight text-neutral-900">
+                        {t.tuckiiBestForTitle}
+                      </h2>
+                    </div>
+                    <p className="text-xs font-semibold text-neutral-500 mt-1">
+                      {t.tuckiiBestForSubtitle}
+                    </p>
                   </div>
-                  <p className="text-xs font-semibold text-neutral-500 mt-1">
-                    {t.tuckiiBestForSubtitle}
-                  </p>
-                </div>
 
-                {/* Horizontal Auto-scrolling Testimonial Cards */}
-                <div
-                  ref={testimonialsScrollRef}
-                  onMouseEnter={() => setIsTestimonialsPaused(true)}
-                  onMouseLeave={() => setIsTestimonialsPaused(false)}
-                  onTouchStart={() => setIsTestimonialsPaused(true)}
-                  onTouchEnd={() => {
-                    setTimeout(() => setIsTestimonialsPaused(false), 1200);
-                  }}
-                  className="flex gap-3.5 overflow-x-auto pb-4 pt-1 no-scrollbar cursor-grab active:cursor-grabbing select-none"
-                  style={{ WebkitOverflowScrolling: 'touch' }}
-                >
-                  {autoScrollTestimonials.map((item, index) => (
-                    <div
-                      key={`${item.id}-${index}`}
-                      className="min-w-[250px] max-w-[270px] shrink-0 rounded-[22px] border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] flex flex-col justify-between transition-transform hover:-translate-y-0.5"
-                    >
-                      <div>
-                        {/* Top Persona Header with Profile Photo & Details */}
-                        <div className="flex items-center gap-3 mb-2.5">
-                          <div className="relative shrink-0 h-11 w-11 rounded-full border-2 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100">
-                            <img
-                              src={item.avatarUrl}
-                              alt={item.name}
-                              referrerPolicy="no-referrer"
-                              className="h-full w-full object-cover"
-                              onError={(e) => {
-                                e.currentTarget.style.display = 'none';
-                              }}
-                            />
-                            <div className="absolute inset-0 -z-10 flex items-center justify-center">
-                              <CharacterAvatar type={item.characterType} size={42} />
+                  {/* Horizontal Auto-scrolling Testimonial Cards */}
+                  <div
+                    ref={testimonialsScrollRef}
+                    onMouseEnter={() => setIsTestimonialsPaused(true)}
+                    onMouseLeave={() => setIsTestimonialsPaused(false)}
+                    onTouchStart={() => setIsTestimonialsPaused(true)}
+                    onTouchEnd={() => {
+                      setTimeout(() => setIsTestimonialsPaused(false), 1200);
+                    }}
+                    className="flex gap-3.5 overflow-x-auto pb-4 pt-1 no-scrollbar cursor-grab active:cursor-grabbing select-none"
+                    style={{ WebkitOverflowScrolling: 'touch' }}
+                  >
+                    {autoScrollTestimonials.map((item, index) => (
+                      <div
+                        key={`${item.id}-${index}`}
+                        className="min-w-[250px] max-w-[270px] shrink-0 rounded-[22px] border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] flex flex-col justify-between transition-transform hover:-translate-y-0.5"
+                      >
+                        <div>
+                          {/* Top Persona Header with Profile Photo & Details */}
+                          <div className="flex items-center gap-3 mb-2.5">
+                            <div className="relative shrink-0 h-11 w-11 rounded-full border-2 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 flex items-center justify-center text-xs font-black">
+                              {item.avatarUrl ? (
+                                <img
+                                  src={item.avatarUrl}
+                                  alt={item.name}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                />
+                              ) : (
+                                (item.name || 'U').charAt(0).toUpperCase()
+                              )}
+                            </div>
+                            <div>
+                              <div className="text-xs font-black text-neutral-900 leading-tight">
+                                {item.name}
+                              </div>
+                              <div className="text-[11px] font-semibold text-neutral-500">
+                                {item.bio || (isBR ? 'Usuário Verificado' : 'Verified User')}
+                              </div>
+                              {/* Stars */}
+                              <div className="flex items-center text-[#F59E0B] text-xs mt-0.5 tracking-wider">
+                                {'★'.repeat(item.rating || 5)}
+                              </div>
                             </div>
                           </div>
-                          <div>
-                            <div className="text-xs font-black text-neutral-900 leading-tight">
-                              {item.name}
-                            </div>
-                            <div className="text-[11px] font-semibold text-neutral-500">
-                              {item.role}
-                            </div>
-                            {/* Stars */}
-                            <div className="flex items-center text-[#F59E0B] text-xs mt-0.5 tracking-wider">
-                              {'★'.repeat(item.stars)}
-                            </div>
-                          </div>
+
+                          {/* Quote */}
+                          <p className="text-xs font-semibold text-neutral-700 leading-relaxed italic">
+                            &ldquo;{item.review}&rdquo;
+                          </p>
                         </div>
 
-                        {/* Quote */}
-                        <p className="text-xs font-semibold text-neutral-700 leading-relaxed italic">
-                          &ldquo;{item.quote}&rdquo;
-                        </p>
+                        {/* Bottom Pink Heart Icon in code */}
+                        <div className="pt-3 mt-2 border-t border-black/10 flex items-center justify-between">
+                          <PinkHeartIcon size={18} />
+                          <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
+                            Tucky
+                          </span>
+                        </div>
                       </div>
-
-                      {/* Bottom Pink Heart Icon in code */}
-                      <div className="pt-3 mt-2 border-t border-black/10 flex items-center justify-between">
-                        <PinkHeartIcon size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
-                          Tucky
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* FIXED BOTTOM STICKY BAR */}

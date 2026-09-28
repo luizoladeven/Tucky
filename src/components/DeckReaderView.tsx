@@ -114,7 +114,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
     const platform = getPlatformInfo(link.url, link.domain);
 
     return (
-      <div className="w-full h-full flex flex-col justify-between select-none pointer-events-none">
+      <div className="w-full h-full flex flex-col justify-between select-none">
         {/* Top Media / Thumbnail Area */}
         <div className="relative aspect-[4/3] w-full bg-neutral-900 border-b-2.5 border-black overflow-hidden shrink-0">
           {link.imageUrl ? (
@@ -122,7 +122,10 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
               src={link.imageUrl}
               alt={link.title}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover select-none pointer-events-none"
+              draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
+              style={{ WebkitTouchCallout: 'none' }}
+              className="w-full h-full object-cover select-none [-webkit-touch-callout:none]"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
@@ -291,8 +294,8 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 touchAction: 'none',
               }}
               drag={!isAnimating ? 'x' : false}
-              dragConstraints={false}
-              dragElastic={1}
+              dragConstraints={{ left: currentIndex === total - 1 ? 0 : -300, right: currentIndex === 0 ? 0 : 300 }}
+              dragElastic={0.2}
               onDragStart={() => {
                 isDraggingRef.current = true;
               }}
@@ -305,45 +308,38 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
 
                 const offset = info.offset.x;
                 const velocity = info.velocity.x;
-                const screenW = typeof window !== 'undefined' ? window.innerWidth : 380;
-                const swipeDistanceThreshold = 100;
-                const swipeVelocityThreshold = 420;
+                const threshold = 40;
 
-                // 1. Swiped LEFT past threshold -> smoothly advance to NEXT card
-                if ((offset < -swipeDistanceThreshold || velocity < -swipeVelocityThreshold) && currentIndex < total - 1) {
+                // 1. Swiped LEFT past threshold -> advance EXACTLY 1 position
+                if ((offset < -threshold || velocity < -250) && currentIndex < total - 1) {
                   setIsAnimating(true);
-                  // Animate smoothly flying off to the left
-                  await animate(dragX, -screenW * 1.1, {
+                  await animate(dragX, -350, {
                     type: 'spring',
-                    stiffness: 280,
-                    damping: 26,
-                    velocity: velocity,
+                    stiffness: 340,
+                    damping: 28,
                   });
                   setCurrentIndex((prev) => Math.min(prev + 1, total - 1));
                   dragX.set(0);
                   setIsAnimating(false);
                 }
-                // 2. Swiped RIGHT past threshold -> smoothly go back to PREVIOUS card
-                else if ((offset > swipeDistanceThreshold || velocity > swipeVelocityThreshold) && currentIndex > 0) {
+                // 2. Swiped RIGHT past threshold -> go back EXACTLY 1 position
+                else if ((offset > threshold || velocity > 250) && currentIndex > 0) {
                   setIsAnimating(true);
-                  // Animate current card flying off to the right
-                  await animate(dragX, screenW * 1.1, {
+                  await animate(dragX, 350, {
                     type: 'spring',
-                    stiffness: 280,
-                    damping: 26,
-                    velocity: velocity,
+                    stiffness: 340,
+                    damping: 28,
                   });
                   setCurrentIndex((prev) => Math.max(prev - 1, 0));
                   dragX.set(0);
                   setIsAnimating(false);
                 }
-                // 3. Under threshold or at bounds -> smooth spring bounce back to center!
+                // 3. Under threshold or bounds -> spring bounce back to center
                 else {
                   animate(dragX, 0, {
                     type: 'spring',
-                    stiffness: 420,
-                    damping: 26,
-                    mass: 0.8,
+                    stiffness: 450,
+                    damping: 28,
                   });
                 }
               }}

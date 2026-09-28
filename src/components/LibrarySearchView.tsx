@@ -72,9 +72,11 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
       setIsSearchingBackend(true);
       api.searchLibrary(searchQuery.trim(), selectedTag || '', activeFilter === 'pinned' ? 'pinned' : '')
         .then(res => {
-          setSearchResults(res);
+          setSearchResults(res || []);
         })
-        .catch(console.error)
+        .catch(() => {
+          setSearchResults([]);
+        })
         .finally(() => setIsSearchingBackend(false));
     }, 300);
 
@@ -456,7 +458,10 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                           src={link.imageUrl}
                           alt=""
                           referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          draggable={false}
+                          onContextMenu={(e) => e.preventDefault()}
+                          style={{ WebkitTouchCallout: 'none' }}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300 select-none [-webkit-touch-callout:none]"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
@@ -652,7 +657,10 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                                 src={link.imageUrl}
                                 alt=""
                                 referrerPolicy="no-referrer"
-                                className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                draggable={false}
+                                onContextMenu={(e) => e.preventDefault()}
+                                style={{ WebkitTouchCallout: 'none' }}
+                                className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300 select-none [-webkit-touch-callout:none]"
                                 onError={(e) => {
                                   e.currentTarget.style.display = 'none';
                                 }}

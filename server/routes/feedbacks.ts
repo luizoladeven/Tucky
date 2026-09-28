@@ -6,6 +6,85 @@ export const feedbacksRouter = Router();
 
 // Simple in-memory rate limiter for feedback submission (max 5 feedbacks per 5 minutes per user)
 const feedbackLimits = new Map<string, { count: number; resetAt: number }>();
+// Rate limiter for public landing page submissions (max 5 submissions per 10 minutes per IP)
+const publicFeedbackLimits = new Map<string, { count: number; resetAt: number }>();
+
+function sanitizeText(str: string): string {
+  return str
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+/**
+ * POST /api/feedbacks/public
+ * Public support/contact endpoint for the Landing Page.
+ * Secure, rate-limited, sanitizes inputs, enforces origin = 'LANDING_PAGE'.
+ */
+feedbacksRouter.post('/public', async (req: Request, res: Response) => {
+  const clientIp = ((req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.socket.remoteAddress || req.ip || 'ip_unknown').trim();
+  const userAgent = req.headers['user-agent'] as string | undefined;
+
+  // Rate limit by IP
+  const now = Date.now();
+  let record = publicFeedbackLimits.get(clientIp);
+  if (!record || now > record.resetAt) {
+    record = { count: 1, resetAt: now + 10 * 60 * 1000 };
+    publicFeedbackLimits.set(clientIp, record);
+  } else {
+    record.count += 1;
+    if (record.count > 5) {
+      return res.status(429).json({
+        error: 'Muitas mensagens enviadas recentemente. Por favor, aguarde alguns minutos antes de tentar novamente.',
+        code: 'RATE_LIMIT_EXCEEDED',
+      });
+    }
+  }
+
+  const { name, email, message } = req.body;
+
+  if (!message || typeof message !== 'string' || !message.trim()) {
+    return res.status(400).json({ error: 'A mensagem é obrigatória.' });
+  }
+
+  const sanitizedMessage = sanitizeText(message);
+  if (sanitizedMessage.length < 3) {
+    return res.status(400).json({ error: 'A mensagem deve ter pelo menos 3 caracteres.' });
+  }
+  if (sanitizedMessage.length > 2000) {
+    return res.status(400).json({ error: 'A mensagem não pode exceder 2000 caracteres.' });
+  }
+
+  let cleanEmail: string | undefined = undefined;
+  if (email && typeof email === 'string' && email.trim()) {
+    const trimmedEmail = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail) || trimmedEmail.length > 255) {
+      return res.status(400).json({ error: 'Por favor, informe um endereço de email válido.' });
+    }
+    cleanEmail = trimmedEmail;
+  }
+
+  let cleanName: string | undefined = undefined;
+  if (name && typeof name === 'string' && name.trim()) {
+    cleanName = sanitizeText(name).slice(0, 100);
+  }
+
+  try {
+    const result = await db.createPublicFeedback({
+      name: cleanName,
+      email: cleanEmail,
+      message: sanitizedMessage,
+      ipAddress: clientIp,
+      userAgent,
+    });
+
+    res.status(201).json(result);
+  } catch (err: any) {
+    console.error('[Public Feedback Error]:', err);
+    res.status(500).json({ error: 'Erro ao processar mensagem.', details: err.message });
+  }
+});
 
 feedbacksRouter.post('/', requireUser, async (req: Request, res: Response) => {
   const userId = req.userId!;

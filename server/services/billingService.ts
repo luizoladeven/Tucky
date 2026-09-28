@@ -29,6 +29,7 @@ export interface UserEntitlement {
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   subscriptionId: string | null;
+  isManualPro?: boolean;
 }
 
 /**
@@ -47,10 +48,18 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
     };
   }
 
-  // Query subscriptions for this user, prioritizing active / trialing subscriptions
+  // 1. Check if user has manual Pro granted in settings
+  const settingsRes = await db.query(
+    `SELECT is_pro, is_manual_pro FROM settings WHERE user_id = $1`,
+    [userId]
+  );
+  const isManualPro = settingsRes.rows.length > 0 && Boolean(settingsRes.rows[0].is_manual_pro);
+
+  // 2. Query real subscriptions for this user, filtering out any fake / manual subscriptions
   const res = await db.query(
     `SELECT * FROM subscriptions 
      WHERE user_id = $1 
+       AND NOT (polar_subscription_id LIKE 'manual_%')
      ORDER BY 
        CASE 
          WHEN status IN ('active', 'trialing') THEN 1
@@ -64,64 +73,74 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
     [userId]
   );
 
-  if (res.rows.length === 0) {
-    // Check if user has an admin override or legacy setting
-    // But subscription is the primary source of truth:
-    // Update settings.is_pro to false if no subscription exists
-    await db.query(
-      `UPDATE settings SET is_pro = FALSE WHERE user_id = $1 AND is_pro = TRUE`,
-      [userId]
-    );
+  let hasValidSubscription = false;
+  let sub: any = null;
 
+  if (res.rows.length > 0) {
+    sub = res.rows[0];
+    const now = Date.now();
+    const periodEnd = sub.current_period_end ? new Date(sub.current_period_end).getTime() : null;
+    const isPeriodEndInFuture = periodEnd ? periodEnd > now : false;
+    const status = (sub.status || '').toLowerCase();
+
+    if (status === 'active' || status === 'trialing') {
+      hasValidSubscription = true;
+    } else if (status === 'canceled' || status === 'past_due') {
+      hasValidSubscription = isPeriodEndInFuture;
+    }
+  }
+
+  // Entitlement Rule:
+  // subscription ativa -> PRO
+  // manual pro ativo -> PRO
+  // ambos -> PRO
+  // nenhum -> FREE
+  const isPro = hasValidSubscription || isManualPro;
+
+  // Synchronize settings.is_pro with calculated entitlement
+  await db.query(
+    `INSERT INTO settings (user_id, is_pro, is_manual_pro)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (user_id) DO UPDATE SET is_pro = $2`,
+    [userId, isPro, isManualPro]
+  );
+
+  // Case 1: User has an active real Polar subscription (with or without manual Pro)
+  if (hasValidSubscription && sub) {
     return {
-      isPro: false,
+      isPro: true,
+      isManualPro,
+      plan: sub.plan === 'annual' ? 'annual' : 'monthly',
+      status: sub.status,
+      currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end).toISOString() : null,
+      cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
+      subscriptionId: sub.polar_subscription_id,
+    };
+  }
+
+  // Case 2: No active Polar subscription, but manual Pro is active
+  if (isManualPro) {
+    return {
+      isPro: true,
+      isManualPro: true,
       plan: null,
-      status: 'free',
+      status: 'active',
       currentPeriodEnd: null,
       cancelAtPeriodEnd: false,
       subscriptionId: null,
     };
   }
 
-  const sub = res.rows[0];
-  const now = Date.now();
-  const periodEnd = sub.current_period_end ? new Date(sub.current_period_end).getTime() : null;
-  const isPeriodEndInFuture = periodEnd ? periodEnd > now : false;
-
-  let isPro = false;
-  const status = (sub.status || '').toLowerCase();
-
-  if (status === 'active' || status === 'trialing') {
-    isPro = true;
-  } else if (status === 'canceled') {
-    // Retain Pro access until end of paid billing period
-    isPro = isPeriodEndInFuture;
-  } else if (status === 'past_due') {
-    // Grace period: retain access until end of current period
-    isPro = isPeriodEndInFuture;
-  } else {
-    // revoked, unpaid, incomplete_expired, incomplete
-    isPro = false;
-  }
-
-  const entitlement: UserEntitlement = {
-    isPro,
-    plan: sub.plan === 'annual' ? 'annual' : 'monthly',
-    status: sub.status,
-    currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end).toISOString() : null,
-    cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
-    subscriptionId: sub.polar_subscription_id,
+  // Case 3: Neither active Polar subscription nor manual Pro (FREE)
+  return {
+    isPro: false,
+    isManualPro: false,
+    plan: null,
+    status: sub ? sub.status : 'free',
+    currentPeriodEnd: sub?.current_period_end ? new Date(sub.current_period_end).toISOString() : null,
+    cancelAtPeriodEnd: Boolean(sub?.cancel_at_period_end),
+    subscriptionId: sub?.polar_subscription_id || null,
   };
-
-  // Synchronize settings.is_pro with entitlement
-  await db.query(
-    `INSERT INTO settings (user_id, is_pro)
-     VALUES ($1, $2)
-     ON CONFLICT (user_id) DO UPDATE SET is_pro = $2`,
-    [userId, isPro]
-  );
-
-  return entitlement;
 }
 
 /**
@@ -468,6 +487,12 @@ export async function createPolarCustomerPortalSession(options: {
   const token = process.env.POLAR_ACCESS_TOKEN;
   if (!token || !token.trim()) {
     throw new Error('POLAR_ACCESS_TOKEN is not configured on the server.');
+  }
+
+  // Check if user has an active subscription or entitlement
+  const entitlement = await getUserEntitlement(options.userId);
+  if (!entitlement.isPro && !entitlement.subscriptionId) {
+    throw new Error('Você ainda não possui uma assinatura ativa. Faça upgrade para o plano Pro para gerenciar sua assinatura no portal.');
   }
 
   // Look up user's polar_customer_id in subscriptions

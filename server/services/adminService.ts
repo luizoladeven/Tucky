@@ -80,6 +80,7 @@ export interface AdminUserDetailsResult {
   };
   plan: {
     isPro: boolean;
+    isManualPro?: boolean;
     locale: string;
     theme: string;
     country: string;
@@ -178,18 +179,19 @@ export class AdminService {
       FROM users;
     `;
 
-    // 2. Plans metrics (from settings)
+    // 2. Plans metrics (from users LEFT JOIN settings to accurately reflect full userbase)
     const planStatsQuery = `
       SELECT
-        COUNT(*) FILTER (WHERE is_pro = TRUE)::int AS pro_users,
-        COUNT(*) FILTER (WHERE is_pro = FALSE OR is_pro IS NULL)::int AS free_users
-      FROM settings;
+        COUNT(*) FILTER (WHERE s.is_pro = TRUE)::int AS pro_users,
+        COUNT(*) FILTER (WHERE s.is_pro IS NOT TRUE)::int AS free_users
+      FROM users u
+      LEFT JOIN settings s ON u.id = s.user_id;
     `;
 
-    // 3. Content metrics (links, collections, subcollections, tags)
+    // 3. Content metrics (active links excluding soft deleted, collections, subcollections, tags)
     const contentStatsQuery = `
       SELECT
-        (SELECT COUNT(*)::int FROM links) AS total_links,
+        (SELECT COUNT(*)::int FROM links WHERE deleted_at IS NULL) AS total_links,
         (SELECT COUNT(*)::int FROM collections WHERE parent_id IS NULL) AS total_collections,
         (SELECT COUNT(*)::int FROM collections WHERE parent_id IS NOT NULL) AS total_subcollections,
         (SELECT COUNT(*)::int FROM tags) AS total_tags;
@@ -423,7 +425,7 @@ export class AdminService {
     const userRes = await pool.query(
       `SELECT
         u.id, u.name, u.email, u.role, u.status, u.created_at, u.updated_at, u.last_login_at,
-        s.is_pro, s.locale, s.theme, s.country, s.haptic_feedback, s.reminders
+        s.is_pro, s.is_manual_pro, s.locale, s.theme, s.country, s.haptic_feedback, s.reminders
        FROM users u
        LEFT JOIN settings s ON s.user_id = u.id
        WHERE u.id = $1`,
@@ -503,6 +505,7 @@ export class AdminService {
       },
       plan: {
         isPro: Boolean(u.is_pro),
+        isManualPro: Boolean(u.is_manual_pro),
         locale: u.locale || 'pt-BR',
         theme: u.theme || 'cozy',
         country: u.country || 'BR',
@@ -551,6 +554,7 @@ export class AdminService {
     userId: string;
     isPro: boolean;
     adminId: string;
+    reason?: string;
     ipAddress?: string;
     userAgent?: string;
   }): Promise<{ success: boolean; previousPlan: 'free' | 'pro'; newPlan: 'free' | 'pro' }> {
@@ -567,30 +571,86 @@ export class AdminService {
       }
 
       // 2. Fetch current plan
-      const settingsCheck = await client.query('SELECT is_pro FROM settings WHERE user_id = $1', [params.userId]);
+      const settingsCheck = await client.query('SELECT is_pro, is_manual_pro FROM settings WHERE user_id = $1', [params.userId]);
       const currentIsPro = settingsCheck.rows.length > 0 ? Boolean(settingsCheck.rows[0].is_pro) : false;
       const previousPlan = currentIsPro ? 'pro' : 'free';
-      const newPlan = params.isPro ? 'pro' : 'free';
 
-      // 3. Upsert settings table
+      // 3. Determine new is_pro and is_manual_pro values
+      let targetIsPro: boolean;
+      let targetIsManualPro: boolean;
+
+      if (params.isPro) {
+        // Promoting to Pro: grant administrative manual Pro
+        targetIsManualPro = true;
+        targetIsPro = true;
+      } else {
+        // Revoking manual pro: turn off manual flag
+        targetIsManualPro = false;
+
+        // Check if user has an active real Polar subscription
+        const now = Date.now();
+        const subRes = await client.query(
+          `SELECT status, current_period_end FROM subscriptions 
+           WHERE user_id = $1 
+             AND NOT (polar_subscription_id LIKE 'manual_%')
+           ORDER BY 
+             CASE 
+               WHEN status IN ('active', 'trialing') THEN 1
+               WHEN status = 'canceled' THEN 2
+               WHEN status = 'past_due' THEN 3
+               ELSE 4
+             END ASC,
+             current_period_end DESC NULLS LAST
+           LIMIT 1`,
+          [params.userId]
+        );
+
+        let hasActiveRealSub = false;
+        if (subRes.rows.length > 0) {
+          const s = subRes.rows[0];
+          const status = (s.status || '').toLowerCase();
+          const periodEnd = s.current_period_end ? new Date(s.current_period_end).getTime() : null;
+          const isPeriodEndInFuture = periodEnd ? periodEnd > now : false;
+
+          if (status === 'active' || status === 'trialing' || ((status === 'canceled' || status === 'past_due') && isPeriodEndInFuture)) {
+            hasActiveRealSub = true;
+          }
+        }
+
+        // User remains Pro if they have an active real Polar subscription, otherwise Free
+        targetIsPro = hasActiveRealSub;
+      }
+
+      const newPlan = targetIsPro ? 'pro' : 'free';
+
+      // 4. Upsert settings table with is_manual_pro (never creates fake subscriptions!)
       await client.query(
-        `INSERT INTO settings (user_id, is_pro)
-         VALUES ($1, $2)
+        `INSERT INTO settings (user_id, is_pro, is_manual_pro)
+         VALUES ($1, $2, $3)
          ON CONFLICT (user_id)
-         DO UPDATE SET is_pro = $2`,
-        [params.userId, params.isPro]
+         DO UPDATE SET is_pro = $2, is_manual_pro = $3`,
+        [params.userId, targetIsPro, targetIsManualPro]
       );
 
-      // 4. Create immutable audit log
+      // 5. Create immutable audit log
       const logId = `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+      const auditAction = params.isPro ? 'MANUAL_PRO_GRANTED' : 'MANUAL_PRO_REVOKED';
       await client.query(
         `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, ip_address, user_agent, created_at)
-         VALUES ($1, $2, 'UPDATE_USER_PLAN', 'user', $3, $4, $5, $6, NOW())`,
+         VALUES ($1, $2, $3, 'user', $4, $5, $6, $7, NOW())`,
         [
           logId,
           params.adminId,
+          auditAction,
           params.userId,
-          JSON.stringify({ previous_plan: previousPlan, new_plan: newPlan, user_email: userCheck.rows[0].email }),
+          JSON.stringify({
+            previous_plan: previousPlan,
+            new_plan: newPlan,
+            is_manual_pro: targetIsManualPro,
+            action: auditAction,
+            reason: params.reason || null,
+            user_email: userCheck.rows[0].email,
+          }),
           params.ipAddress || null,
           params.userAgent || null,
         ]
@@ -1369,22 +1429,24 @@ export class AdminService {
   /**
    * Get paginated feedbacks with search and status filters for admin.
    */
-  async getFeedbacks(options: { q?: string; status?: string; limit?: number; offset?: number }) {
+  async getFeedbacks(options: { q?: string; status?: string; origin?: string; limit?: number; offset?: number }) {
     const pool = db.getPool();
     const limit = options.limit || 20;
     const offset = options.offset || 0;
     let query = `
-      SELECT f.*, u.name AS user_name, u.email AS user_email,
+      SELECT f.*, 
+             COALESCE(u.name, f.visitor_name, 'Visitante Landing Page') AS user_name,
+             COALESCE(u.email, f.visitor_email, '') AS user_email,
              (SELECT m.message FROM feedback_messages m WHERE m.feedback_id = f.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
              (CASE WHEN f.admin_last_read_at IS NULL OR f.admin_last_read_at < f.last_message_at THEN true ELSE false END) AS has_unread
       FROM feedbacks f
-      JOIN users u ON f.user_id = u.id
+      LEFT JOIN users u ON f.user_id = u.id
       WHERE 1=1
     `;
     let countQuery = `
       SELECT COUNT(f.id)::int AS total
       FROM feedbacks f
-      JOIN users u ON f.user_id = u.id
+      LEFT JOIN users u ON f.user_id = u.id
       WHERE 1=1
     `;
     const params: any[] = [];
@@ -1397,9 +1459,16 @@ export class AdminService {
       params.push(options.status);
     }
 
+    if (options.origin) {
+      const cond = ` AND f.origin = $${idx++}`;
+      query += cond;
+      countQuery += cond;
+      params.push(options.origin);
+    }
+
     if (options.q) {
       const q = `%${options.q.toLowerCase()}%`;
-      const cond = ` AND (LOWER(u.name) LIKE $${idx} OR LOWER(u.email) LIKE $${idx} OR EXISTS (SELECT 1 FROM feedback_messages m WHERE m.feedback_id = f.id AND LOWER(m.message) LIKE $${idx}))`;
+      const cond = ` AND (LOWER(COALESCE(u.name, f.visitor_name, '')) LIKE $${idx} OR LOWER(COALESCE(u.email, f.visitor_email, '')) LIKE $${idx} OR EXISTS (SELECT 1 FROM feedback_messages m WHERE m.feedback_id = f.id AND LOWER(m.message) LIKE $${idx}))`;
       query += cond;
       countQuery += cond;
       params.push(q);
@@ -1425,6 +1494,9 @@ export class AdminService {
         userId: r.user_id,
         userName: r.user_name,
         userEmail: r.user_email,
+        origin: (r.origin || 'APP') as 'APP' | 'LANDING_PAGE',
+        visitorName: r.visitor_name || null,
+        visitorEmail: r.visitor_email || null,
         status: r.status,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
@@ -1447,9 +1519,11 @@ export class AdminService {
   async getFeedbackDetails(params: { feedbackId: string; adminId: string; ipAddress?: string; userAgent?: string }) {
     const pool = db.getPool();
     const fbRes = await pool.query(
-      `SELECT f.*, u.name AS user_name, u.email AS user_email
+      `SELECT f.*, 
+              COALESCE(u.name, f.visitor_name, 'Visitante Landing Page') AS user_name,
+              COALESCE(u.email, f.visitor_email, '') AS user_email
        FROM feedbacks f
-       JOIN users u ON f.user_id = u.id
+       LEFT JOIN users u ON f.user_id = u.id
        WHERE f.id = $1`,
       [params.feedbackId]
     );
@@ -1477,7 +1551,7 @@ export class AdminService {
         logId,
         params.adminId,
         params.feedbackId,
-        JSON.stringify({ user_email: fb.user_email }),
+        JSON.stringify({ user_email: fb.user_email, origin: fb.origin }),
         params.ipAddress || null,
         params.userAgent || null,
       ]
@@ -1489,6 +1563,9 @@ export class AdminService {
         userId: fb.user_id,
         userName: fb.user_name,
         userEmail: fb.user_email,
+        origin: (fb.origin || 'APP') as 'APP' | 'LANDING_PAGE',
+        visitorName: fb.visitor_name || null,
+        visitorEmail: fb.visitor_email || null,
         status: fb.status,
         createdAt: fb.created_at,
         updatedAt: fb.updated_at,
@@ -1501,6 +1578,7 @@ export class AdminService {
         feedbackId: m.feedback_id,
         senderType: m.sender_type,
         senderId: m.sender_id,
+        senderEmail: m.sender_email || null,
         message: m.message,
         createdAt: m.created_at,
       })),
@@ -1539,12 +1617,14 @@ export class AdminService {
         [params.feedbackId]
       );
 
-      // 3. Create notification for user
-      await client.query(
-        `INSERT INTO notifications (id, user_id, type, feedback_id, title, message, created_at)
-         VALUES ($1, $2, 'feedback_reply', $3, 'O Tucky respondeu seu feedback', 'Toque para ver a resposta', NOW())`,
-        [notifId, fb.user_id, params.feedbackId]
-      );
+      // 3. Create notification for registered user if user_id exists
+      if (fb.user_id) {
+        await client.query(
+          `INSERT INTO notifications (id, user_id, type, feedback_id, title, message, created_at)
+           VALUES ($1, $2, 'feedback_reply', $3, 'O Tucky respondeu seu feedback', 'Toque para ver a resposta', NOW())`,
+          [notifId, fb.user_id, params.feedbackId]
+        );
+      }
 
       // 4. Audit log
       await client.query(
@@ -1554,7 +1634,7 @@ export class AdminService {
           logId,
           params.adminId,
           params.feedbackId,
-          JSON.stringify({ recipient_user_id: fb.user_id }),
+          JSON.stringify({ recipient_user_id: fb.user_id, visitor_email: fb.visitor_email, origin: fb.origin }),
           params.ipAddress || null,
           params.userAgent || null,
         ]

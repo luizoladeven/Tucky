@@ -9,6 +9,9 @@ import { adminRouter } from './server/routes/admin.js';
 import { feedbacksRouter } from './server/routes/feedbacks.js';
 import { billingRouter } from './server/routes/billing.js';
 import { webhooksRouter } from './server/routes/webhooks.js';
+import { announcementsRouter } from './server/routes/announcements.js';
+import { reviewsRouter } from './server/routes/reviews.js';
+import { blogRouter, adminBlogRouter } from './server/routes/blog.js';
 
 const app = express();
 const PORT = 3000;
@@ -28,6 +31,18 @@ app.use((req, res, next) => {
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, x-user-id, Authorization, x-session-token');
   if (req.method === 'OPTIONS') {
     return res.sendStatus(200);
+  }
+  next();
+});
+
+// PWA & Service Worker Headers
+app.use((req, res, next) => {
+  if (req.path === '/sw.js') {
+    res.setHeader('Service-Worker-Allowed', '/');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  } else if (req.path === '/manifest.json') {
+    res.setHeader('Content-Type', 'application/manifest+json');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
   }
   next();
 });
@@ -85,11 +100,56 @@ app.get('/api/auth/me', requireUser, async (req: any, res) => {
   res.json({ user: req.user });
 });
 
+// User Profile & Settings Endpoints
+app.get('/api/user/profile', requireUser, async (req: any, res) => {
+  try {
+    const profile = await db.getUserProfile(req.userId);
+    if (!profile) return res.status(404).json({ error: 'Usuário não encontrado' });
+    res.json(profile);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/user/profile', requireUser, async (req: any, res) => {
+  try {
+    const { name, avatarUrl, bio } = req.body;
+    const updated = await db.updateUserProfile(req.userId, { name, avatarUrl, bio });
+    res.json(updated);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/user/avatar', requireUser, async (req: any, res) => {
+  try {
+    const { avatarUrl, imageBase64 } = req.body;
+    const finalAvatar = avatarUrl || imageBase64;
+    if (!finalAvatar || typeof finalAvatar !== 'string') {
+      return res.status(400).json({ error: 'Imagem ou URL do avatar é obrigatória' });
+    }
+    // Limit data URI / avatar string size to 5MB
+    if (finalAvatar.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'A imagem não pode exceder 5MB' });
+    }
+    const updated = await db.updateUserProfile(req.userId, { avatarUrl: finalAvatar });
+    res.json({ success: true, avatarUrl: updated?.avatarUrl });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Mount Blog and Admin Blog Routers
+app.use('/api/blog', blogRouter);
+app.use('/api/admin/blog', adminBlogRouter);
+
 // Mount Administrative Router (/api/admin/*)
 app.use('/api/admin', adminRouter);
 app.use('/api/feedbacks', feedbacksRouter);
 app.use('/api/billing', billingRouter);
 app.use('/api/webhooks', webhooksRouter);
+app.use('/api/announcements', announcementsRouter);
+app.use('/api/reviews', reviewsRouter);
 
 // Top-level User Notifications Endpoints
 app.get('/api/notifications', requireUser, async (req: any, res) => {
@@ -218,10 +278,56 @@ app.post('/api/links', requireUser, async (req: any, res) => {
   const { url, title } = req.body;
   if (!url || !url.trim()) return res.status(400).json({ error: 'Link URL is required' });
   try {
-    const newLink = await db.addLink(req.userId, { ...req.body, title: title || url });
+    let linkData = { ...req.body, title: title || url };
+
+    // Auto-enrich metadata if missing or default
+    if (!linkData.imageUrl || !linkData.favicon || !linkData.description || linkData.title === url) {
+      try {
+        const meta = await fetchUrlMetadata(url);
+        if (meta) {
+          linkData.title = (linkData.title && linkData.title !== url) ? linkData.title : meta.title;
+          linkData.description = linkData.description || meta.description;
+          linkData.imageUrl = linkData.imageUrl || meta.imageUrl;
+          linkData.favicon = linkData.favicon || meta.favicon;
+          linkData.domain = linkData.domain || meta.domain;
+          if (linkData.isVideo === undefined) linkData.isVideo = meta.isVideo;
+        }
+      } catch (scrapeErr) {
+        // Fallback gracefully to provided data
+      }
+    }
+
+    const newLink = await db.addLink(req.userId, linkData);
     res.status(201).json(newLink);
   } catch (err: any) {
+    if (err.message === 'SUBCOLLECTION_LIMIT_REACHED') {
+      return res.status(400).json({
+        error: 'SUBCOLLECTION_LIMIT_REACHED',
+        message: 'Subcoleção cheia. Cada subcoleção pode ter no máximo 10 links.'
+      });
+    }
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/links/:id/refresh-metadata', requireUser, async (req: any, res) => {
+  try {
+    const linkRes = await db.query('SELECT * FROM links WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
+    if (linkRes.rows.length === 0) return res.status(404).json({ error: 'Link not found' });
+    const currentLink = linkRes.rows[0];
+
+    const meta = await fetchUrlMetadata(currentLink.url);
+    const updated = await db.updateLink(req.userId, req.params.id, {
+      title: meta.title || currentLink.title,
+      description: meta.description || currentLink.description,
+      imageUrl: meta.imageUrl || currentLink.image_url,
+      favicon: meta.favicon || currentLink.favicon,
+      domain: meta.domain || currentLink.domain,
+      isVideo: meta.isVideo !== undefined ? meta.isVideo : currentLink.is_video,
+    });
+    res.json(updated);
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to refresh link metadata', details: err.message });
   }
 });
 
@@ -231,6 +337,12 @@ app.patch('/api/links/:id', requireUser, async (req: any, res) => {
     if (!updated) return res.status(404).json({ error: 'Link not found' });
     res.json(updated);
   } catch (err: any) {
+    if (err.message === 'SUBCOLLECTION_LIMIT_REACHED') {
+      return res.status(400).json({
+        error: 'SUBCOLLECTION_LIMIT_REACHED',
+        message: 'Subcoleção cheia. Cada subcoleção pode ter no máximo 10 links.'
+      });
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -262,6 +374,12 @@ app.post('/api/links/bulk-move', requireUser, async (req: any, res) => {
     const count = await db.bulkMoveLinks(req.userId, req.body.ids, req.body.targetCollectionId);
     res.json({ movedCount: count });
   } catch (err: any) {
+    if (err.message === 'SUBCOLLECTION_LIMIT_REACHED') {
+      return res.status(400).json({
+        error: 'SUBCOLLECTION_LIMIT_REACHED',
+        message: 'Subcoleção cheia. Cada subcoleção pode ter no máximo 10 links.'
+      });
+    }
     res.status(500).json({ error: err.message });
   }
 });
