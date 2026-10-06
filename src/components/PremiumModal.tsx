@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { api } from '../services/api';
+import { getPaddle } from '../services/paddle';
 import { TuckyPremiumIllustration } from './TuckyPremiumIllustration';
 import { PinkHeartIcon } from './PinkHeartIcon';
 import { CharacterAvatar, CharacterType } from './CharacterAvatar';
@@ -102,15 +103,36 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
       const plan = selectedPlan === 'yearly' ? 'annual' : 'monthly';
       const successUrl = `${window.location.origin}?billing_status=success`;
       const session = await api.createCheckoutSession(plan, successUrl);
-      if (session && session.url) {
-        window.location.href = session.url;
-      } else {
-        throw new Error(
-          isBR
-            ? 'Não foi possível gerar a sessão de checkout seguro da Polar.'
-            : 'Unable to initialize secure Polar checkout session.'
-        );
+      if (session && (session.id || session.url)) {
+        // Attempt opening with Paddle.js overlay
+        const paddle = await getPaddle();
+        if (paddle && session.id) {
+          try {
+            paddle.Checkout.open({
+              transactionId: session.id,
+              settings: {
+                successUrl: successUrl,
+              },
+            });
+            setIsCheckoutLoading(false);
+            return;
+          } catch (overlayErr) {
+            console.warn('[Paddle.js Overlay Error, falling back to URL]:', overlayErr);
+          }
+        }
+
+        // Fallback to hosted checkout URL
+        if (session.url) {
+          window.location.href = session.url;
+          return;
+        }
       }
+
+      throw new Error(
+        isBR
+          ? 'Não foi possível gerar a sessão de checkout seguro do Paddle.'
+          : 'Unable to initialize secure Paddle checkout session.'
+      );
     } catch (err: any) {
       console.error('Checkout error:', err);
       setCheckoutError(
@@ -137,8 +159,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
       } else {
         throw new Error(
           isBR
-            ? 'Não foi possível abrir o portal de gerenciamento da Polar.'
-            : 'Unable to open Polar subscription portal.'
+            ? 'Não foi possível abrir o portal de gerenciamento do Paddle.'
+            : 'Unable to open Paddle subscription portal.'
         );
       }
     } catch (err: any) {
@@ -662,7 +684,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   {isPortalLoading ? (
                     <>
                       <Loader2 size={18} className="animate-spin text-black" />
-                      <span>{isBR ? 'Acessando Portal Polar...' : 'Opening Polar Portal...'}</span>
+                      <span>{isBR ? 'Acessando Portal Paddle...' : 'Opening Paddle Portal...'}</span>
                     </>
                   ) : (
                     <>
@@ -681,7 +703,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   {isCheckoutLoading ? (
                     <>
                       <Loader2 size={18} className="animate-spin text-black" />
-                      <span>{isBR ? 'Conectando ao checkout Polar...' : 'Connecting to Polar checkout...'}</span>
+                      <span>{isBR ? 'Conectando ao checkout Paddle...' : 'Connecting to Paddle checkout...'}</span>
                     </>
                   ) : selectedPlan === 'monthly' ? (
                     <span>
@@ -713,8 +735,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                     setInfoModal({
                       title: t.terms,
                       content: isBR
-                        ? 'O Tucky Pro oferece acesso a armazenamento ilimitado de links e coleções, tags inteligentes, busca avançada e backup local seguro. A assinatura pode ser gerenciada e cancelada a qualquer momento antes da renovação através do portal Polar.'
-                        : 'Tucky Pro grants unlimited links, unlimited collections, tags, advanced search, and offline backups. Subscriptions can be managed and canceled at any time prior to renewal via the Polar portal.',
+                        ? 'O Tucky Pro oferece acesso a armazenamento ilimitado de links e coleções, tags inteligentes, busca avançada e backup local seguro. A assinatura pode ser gerenciada e cancelada a qualquer momento antes da renovação através do portal Paddle.'
+                        : 'Tucky Pro grants unlimited links, unlimited collections, tags, advanced search, and offline backups. Subscriptions can be managed and canceled at any time prior to renewal via the Paddle portal.',
                     })
                   }
                   className="hover:text-black underline cursor-pointer"

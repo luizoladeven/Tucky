@@ -137,10 +137,10 @@ export const BillingView: React.FC = () => {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000]">
               <CreditCard className="text-black stroke-[2.5]" size={18} />
             </div>
-            Assinaturas & Faturamento Polar
+            Assinaturas & Faturamento
           </h1>
           <p className="mt-1 text-sm font-semibold text-neutral-600">
-            Monitoramento financeiro em tempo real sincronizado diretamente com PostgreSQL e Polar.
+            Monitoramento financeiro em tempo real sincronizado diretamente com PostgreSQL e Paddle.
           </p>
         </div>
 
@@ -233,7 +233,7 @@ export const BillingView: React.FC = () => {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
             <input
               type="text"
-              placeholder="Buscar por e-mail, nome, ID do usuário ou ID Polar..."
+              placeholder="Buscar por e-mail, nome, ID do usuário ou ID Paddle..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] pl-9 pr-4 py-2 text-xs font-bold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#FFE600]"
@@ -287,7 +287,7 @@ export const BillingView: React.FC = () => {
           message={
             searchQuery || selectedStatus !== 'all' || selectedPlan !== 'all'
               ? 'Nenhum registro corresponde aos filtros selecionados. Tente ajustar os parâmetros de busca.'
-              : 'Nenhuma assinatura registrada no banco de dados ainda. Quando os usuários completarem o checkout Polar, as assinaturas aparecerão aqui em tempo real.'
+              : 'Nenhuma assinatura registrada no banco de dados ainda. Quando os usuários completarem o checkout, as assinaturas aparecerão aqui em tempo real.'
           }
         />
       ) : (
@@ -300,13 +300,17 @@ export const BillingView: React.FC = () => {
                   <th className="px-4 py-3">Plano</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Período / Renovação</th>
-                  <th className="px-4 py-3">Polar Subscription ID</th>
+                  <th className="px-4 py-3">Provedor / ID Assinatura</th>
                   <th className="px-4 py-3">Criada em</th>
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-black/10">
                 {data.subscriptions.map((sub) => {
                   const isCopied = copiedId === sub.id;
+                  const activeSubId = sub.paddleSubscriptionId || sub.polarSubscriptionId || '';
+                  const activeCustId = sub.paddleCustomerId || sub.polarCustomerId || '';
+                  const providerName = (sub.provider || (sub.paddleSubscriptionId ? 'paddle' : 'polar')).toUpperCase();
+
                   return (
                     <tr key={sub.id} className="transition-colors hover:bg-neutral-50/80">
                       {/* User Info */}
@@ -357,25 +361,28 @@ export const BillingView: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Polar IDs with Copy */}
+                      {/* Provider & Subscription IDs */}
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-neutral-600 bg-neutral-100 px-2 py-1 rounded border border-neutral-300">
-                            {sub.polarSubscriptionId ? `${sub.polarSubscriptionId.substring(0, 16)}...` : '—'}
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-black border border-black bg-white">
+                            {providerName}
                           </span>
-                          {sub.polarSubscriptionId && (
+                          <span className="font-mono text-[11px] text-neutral-600 bg-neutral-100 px-2 py-1 rounded border border-neutral-300">
+                            {activeSubId ? `${activeSubId.substring(0, 16)}...` : '—'}
+                          </span>
+                          {activeSubId && (
                             <button
-                              onClick={() => copyToClipboard(sub.polarSubscriptionId, sub.id)}
-                              title="Copiar Polar Subscription ID"
+                              onClick={() => copyToClipboard(activeSubId, sub.id)}
+                              title="Copiar Subscription ID"
                               className="rounded border border-black p-1 text-neutral-700 hover:bg-neutral-200 transition-colors"
                             >
                               {isCopied ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
                             </button>
                           )}
                         </div>
-                        {sub.polarCustomerId && (
+                        {activeCustId && (
                           <div className="mt-0.5 text-[10px] font-mono text-neutral-400">
-                            Cust: {sub.polarCustomerId.substring(0, 12)}...
+                            Cust: {activeCustId.substring(0, 14)}...
                           </div>
                         )}
                       </td>

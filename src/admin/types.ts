@@ -300,9 +300,13 @@ export interface AdminSubscriptionItem {
   currency: string;
   amount: number | null;
   recurringInterval: string | null;
-  polarSubscriptionId: string;
-  polarCustomerId: string;
-  polarProductId: string;
+  provider?: string;
+  paddleSubscriptionId?: string;
+  paddleCustomerId?: string;
+  paddlePriceId?: string;
+  polarSubscriptionId?: string;
+  polarCustomerId?: string;
+  polarProductId?: string;
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;

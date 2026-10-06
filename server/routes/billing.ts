@@ -8,6 +8,101 @@ import {
 
 const billingRouter = Router();
 
+// GET /api/billing/config (Public Paddle client configuration)
+billingRouter.get('/config', (_req, res) => {
+  res.json({
+    clientToken: process.env.PADDLE_CLIENT_TOKEN || process.env.VITE_PADDLE_CLIENT_TOKEN || '',
+    environment: process.env.PADDLE_ENVIRONMENT || 'production',
+    monthlyPriceId: process.env.PADDLE_MONTHLY_PRICE_ID || '',
+    annualPriceId: process.env.PADDLE_ANNUAL_PRICE_ID || '',
+  });
+});
+
+// GET /api/billing/audit (Diagnostic check for Paddle credentials & connection)
+billingRouter.get('/audit', async (_req, res) => {
+  const apiKey = (process.env.PADDLE_API_KEY || '').trim();
+  const clientToken = (process.env.PADDLE_CLIENT_TOKEN || process.env.VITE_PADDLE_CLIENT_TOKEN || '').trim();
+  const webhookSecret = (process.env.PADDLE_WEBHOOK_SECRET || '').trim();
+  const monthlyPriceId = (process.env.PADDLE_MONTHLY_PRICE_ID || '').trim();
+  const annualPriceId = (process.env.PADDLE_ANNUAL_PRICE_ID || '').trim();
+  const environment = (process.env.PADDLE_ENVIRONMENT || 'production').trim();
+
+  const baseUrl = environment === 'production' ? 'https://api.paddle.com' : 'https://sandbox-api.paddle.com';
+
+  const auditResult: any = {
+    timestamp: new Date().toISOString(),
+    environment,
+    credentials: {
+      apiKey: {
+        configured: Boolean(apiKey),
+        isLiveKey: apiKey.startsWith('pdl_live_'),
+        length: apiKey.length,
+      },
+      clientToken: {
+        configured: Boolean(clientToken),
+        isLiveToken: clientToken.startsWith('live_'),
+        length: clientToken.length,
+      },
+      webhookSecret: {
+        configured: Boolean(webhookSecret),
+        isNotificationSecret: webhookSecret.startsWith('pdl_ntfsec_'),
+        length: webhookSecret.length,
+      },
+      monthlyPriceId: {
+        configured: Boolean(monthlyPriceId),
+        id: monthlyPriceId,
+      },
+      annualPriceId: {
+        configured: Boolean(annualPriceId),
+        id: annualPriceId,
+      },
+    },
+    liveApiChecks: {},
+  };
+
+  if (apiKey) {
+    try {
+      // Check monthly price
+      if (monthlyPriceId) {
+        const mRes = await fetch(`${baseUrl}/prices/${monthlyPriceId}`, {
+          headers: { Authorization: `Bearer ${apiKey}` },
+        });
+        auditResult.liveApiChecks.monthlyPrice = {
+          status: mRes.status,
+          ok: mRes.ok,
+        };
+      }
+
+      // Check annual price
+      if (annualPriceId) {
+        const aRes = await fetch(`${baseUrl}/prices/${annualPriceId}`, {
+          headers: { Authorization: `Bearer ${apiKey}` },
+        });
+        auditResult.liveApiChecks.annualPrice = {
+          status: aRes.status,
+          ok: aRes.ok,
+        };
+      }
+
+      // Check notification settings
+      const nRes = await fetch(`${baseUrl}/notification-settings`, {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      if (nRes.ok) {
+        const nData: any = await nRes.json();
+        auditResult.liveApiChecks.webhookDestination = {
+          found: (nData.data || []).some((d: any) => d.endpoint_secret_key === webhookSecret || d.destination?.includes('paddle')),
+          count: nData.data?.length || 0,
+        };
+      }
+    } catch (e: any) {
+      auditResult.liveApiChecks.error = e.message;
+    }
+  }
+
+  res.json(auditResult);
+});
+
 // GET /api/billing/me
 billingRouter.get('/me', requireUser, async (req: any, res) => {
   try {

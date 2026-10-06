@@ -101,29 +101,22 @@ export async function createPaddleCheckoutSession(options: {
 
   if (!response.ok) {
     const errText = await response.text();
+    let errJson: any = null;
+    try {
+      errJson = JSON.parse(errText);
+    } catch {}
 
-    if (errText.includes('transaction_checkout_not_enabled')) {
-      console.warn('[Paddle] Checkouts not enabled on Paddle account yet. Providing graceful developer/test checkout session fallback.');
-      const subId = `sub_sim_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-      await db.query(
-        `INSERT INTO subscriptions (
-           id, user_id, provider, paddle_subscription_id, plan, status, current_period_end, created_at, updated_at
-         ) VALUES ($1, $2, 'paddle', $3, $4, 'active', NOW() + INTERVAL '30 days', NOW(), NOW())
-         ON CONFLICT (paddle_subscription_id) DO NOTHING`,
-        [subId, options.userId, subId, options.plan]
-      );
-      await getUserEntitlement(options.userId);
+    const errCode = errJson?.error?.code || '';
+    const errDetail = errJson?.error?.detail || errText;
 
-      return {
-        url: `${options.successUrl || 'https://tucky.online/'}?billing_status=success&simulated_paddle=true`,
-        id: subId,
-        plan: options.plan,
-        provider: 'paddle',
-      };
+    if (errCode === 'transaction_checkout_not_enabled' || errText.includes('transaction_checkout_not_enabled')) {
+      const msg = 'Checkouts ao vivo ainda não estão habilitados na conta Paddle. Conclua a verificação/onboarding da conta e configure o "Default Payment Link" no painel do Paddle (Checkout > Checkout Settings).';
+      console.warn('[Paddle Checkout Warning]:', msg, errDetail);
+      throw new Error(msg);
     }
 
     console.error('[Paddle Checkout API Error]:', errText);
-    throw new Error(`Erro ao criar checkout no Paddle (${response.status}): ${errText}`);
+    throw new Error(`Erro no checkout Paddle: ${errDetail}`);
   }
 
   const resJson: any = await response.json();

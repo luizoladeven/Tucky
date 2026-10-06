@@ -557,7 +557,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
 
-          {/* Action Button: Manage in Polar if Pro, or Upgrade if Free */}
+          {/* Action Button: Manage in Paddle if Pro, or Upgrade if Free */}
           {settings.isPro ? (
             <button
               onClick={handleManageSubscription}
@@ -567,7 +567,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {isPortalLoading ? (
                 <>
                   <Loader2 size={16} className="animate-spin text-black" />
-                  <span>{isBR ? 'Acessando Portal Polar...' : 'Opening Polar Portal...'}</span>
+                  <span>{isBR ? 'Acessando Portal Paddle...' : 'Opening Paddle Portal...'}</span>
                 </>
               ) : (
                 <>

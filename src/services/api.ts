@@ -293,7 +293,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ plan, successUrl }),
     });
-    return parseJsonResponse<{ url: string; id: string; plan: string }>(res, 'Falha ao iniciar checkout Polar');
+    return parseJsonResponse<{ url: string; id: string; plan: string }>(res, 'Falha ao iniciar checkout Paddle');
   },
 
   async getCustomerPortalSession(
@@ -304,7 +304,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ returnUrl }),
     });
-    return parseJsonResponse<{ url: string }>(res, 'Falha ao acessar portal da Polar');
+    return parseJsonResponse<{ url: string }>(res, 'Falha ao acessar portal do Paddle');
   },
 
   async sendPublicFeedback(data: { name?: string; email?: string; message: string }): Promise<{ success: boolean; feedbackId: string; message: string }> {

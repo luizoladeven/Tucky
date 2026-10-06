@@ -1709,7 +1709,9 @@ export class AdminService {
         u.email ILIKE $${params.length} OR 
         s.user_id ILIKE $${params.length} OR 
         s.polar_subscription_id ILIKE $${params.length} OR 
-        s.polar_customer_id ILIKE $${params.length}
+        s.polar_customer_id ILIKE $${params.length} OR
+        s.paddle_subscription_id ILIKE $${params.length} OR
+        s.paddle_customer_id ILIKE $${params.length}
       )`);
     }
 
@@ -1733,6 +1735,10 @@ export class AdminService {
         s.currency,
         s.amount,
         s.recurring_interval,
+        COALESCE(s.provider, 'paddle') AS provider,
+        s.paddle_subscription_id,
+        s.paddle_customer_id,
+        s.paddle_price_id,
         s.polar_subscription_id,
         s.polar_customer_id,
         s.polar_product_id,
@@ -1772,6 +1778,10 @@ export class AdminService {
         currency: row.currency || 'BRL',
         amount: row.amount,
         recurringInterval: row.recurring_interval,
+        provider: row.provider || 'paddle',
+        paddleSubscriptionId: row.paddle_subscription_id,
+        paddleCustomerId: row.paddle_customer_id,
+        paddlePriceId: row.paddle_price_id,
         polarSubscriptionId: row.polar_subscription_id,
         polarCustomerId: row.polar_customer_id,
         polarProductId: row.polar_product_id,
@@ -1811,6 +1821,10 @@ export interface AdminBillingResult {
     currency: string;
     amount: number | null;
     recurringInterval: string | null;
+    provider?: string;
+    paddleSubscriptionId?: string;
+    paddleCustomerId?: string;
+    paddlePriceId?: string;
     polarSubscriptionId: string;
     polarCustomerId: string;
     polarProductId: string;
