@@ -1,4 +1,4 @@
-import { initializePaddle, Paddle } from '@paddle/paddle-js';
+import type { Paddle } from '@paddle/paddle-js';
 
 let paddleInstance: Paddle | null = null;
 let initPromise: Promise<Paddle | null> | null = null;
@@ -51,6 +51,7 @@ export async function getPaddle(): Promise<Paddle | null> {
       // Live Paddle client tokens begin with 'live_'
       const env = config.environment === 'production' ? 'production' : 'sandbox';
 
+      const { initializePaddle } = await import('@paddle/paddle-js');
       paddleInstance = await initializePaddle({
         environment: env,
         token: token,
