@@ -1,15 +1,14 @@
 import { Router } from 'express';
 import { requireUser } from '../middleware/auth.js';
+import { getUserEntitlement } from '../services/billingService.js';
 import {
-  getUserEntitlement,
-  createPolarCheckoutSession,
-  createPolarCustomerPortalSession,
-} from '../services/billingService.js';
+  createPaddleCheckoutSession,
+  createPaddleCustomerPortalSession,
+} from '../services/paddleBillingService.js';
 
 const billingRouter = Router();
 
 // GET /api/billing/me
-// Authoritative endpoint returning safe billing and Pro entitlement status for the authenticated user
 billingRouter.get('/me', requireUser, async (req: any, res) => {
   try {
     const entitlement = await getUserEntitlement(req.userId);
@@ -20,8 +19,7 @@ billingRouter.get('/me', requireUser, async (req: any, res) => {
   }
 });
 
-// POST /api/billing/checkout
-// Prepares Polar Checkout Session for authenticated user
+// POST /api/billing/checkout (Exclusively Paddle - No Polar fallback)
 billingRouter.post('/checkout', requireUser, async (req: any, res) => {
   try {
     const { plan, successUrl } = req.body;
@@ -29,7 +27,7 @@ billingRouter.post('/checkout', requireUser, async (req: any, res) => {
       return res.status(400).json({ error: 'Plano inválido. Escolha "monthly" ou "annual".' });
     }
 
-    const session = await createPolarCheckoutSession({
+    const session = await createPaddleCheckoutSession({
       userId: req.userId,
       userEmail: req.user.email,
       userName: req.user.name,
@@ -39,26 +37,24 @@ billingRouter.post('/checkout', requireUser, async (req: any, res) => {
 
     res.json(session);
   } catch (err: any) {
-    console.error('[Billing Checkout Error]:', err.message);
-    const isConfigMissing = err.message?.includes('POLAR_ACCESS_TOKEN');
-    res.status(isConfigMissing ? 503 : 400).json({ error: err.message });
+    console.error('[Paddle Checkout Error]:', err.message);
+    res.status(400).json({ error: err.message || 'Erro ao criar checkout no Paddle.' });
   }
 });
 
-// POST /api/billing/portal
-// Generates authenticated Polar Customer Portal session
+// POST /api/billing/portal (Exclusively Paddle)
 billingRouter.post('/portal', requireUser, async (req: any, res) => {
   try {
     const { returnUrl } = req.body;
-    const session = await createPolarCustomerPortalSession({
+    const session = await createPaddleCustomerPortalSession({
       userId: req.userId,
       returnUrl: returnUrl || `${req.protocol}://${req.get('host')}/`,
     });
 
     res.json(session);
   } catch (err: any) {
-    console.error('[Billing Portal Error]:', err.message);
-    res.status(400).json({ error: err.message || 'Erro ao gerar acesso ao portal de assinaturas.' });
+    console.error('[Paddle Portal Error]:', err.message);
+    res.status(400).json({ error: err.message || 'Erro ao gerar acesso ao portal de assinaturas do Paddle.' });
   }
 });
 

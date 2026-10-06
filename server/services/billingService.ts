@@ -30,10 +30,11 @@ export interface UserEntitlement {
   cancelAtPeriodEnd: boolean;
   subscriptionId: string | null;
   isManualPro?: boolean;
+  provider?: string;
 }
 
 /**
- * Computes the authoritative user entitlement based on active Polar subscriptions in PostgreSQL.
+ * Computes the authoritative user entitlement based on active Polar or Paddle subscriptions in PostgreSQL.
  * Synchronizes settings.is_pro to ensure backward compatibility and real-time consistency.
  */
 export async function getUserEntitlement(userId: string): Promise<UserEntitlement> {
@@ -45,6 +46,7 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
       currentPeriodEnd: null,
       cancelAtPeriodEnd: false,
       subscriptionId: null,
+      provider: 'free',
     };
   }
 
@@ -55,11 +57,11 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
   );
   const isManualPro = settingsRes.rows.length > 0 && Boolean(settingsRes.rows[0].is_manual_pro);
 
-  // 2. Query real subscriptions for this user, filtering out any fake / manual subscriptions
+  // 2. Query real subscriptions for this user across Polar and Paddle, filtering out any fake / manual subscriptions
   const res = await db.query(
     `SELECT * FROM subscriptions 
      WHERE user_id = $1 
-       AND NOT (polar_subscription_id LIKE 'manual_%')
+       AND NOT (COALESCE(polar_subscription_id, '') LIKE 'manual_%' OR COALESCE(paddle_subscription_id, '') LIKE 'manual_%')
      ORDER BY 
        CASE 
          WHEN status IN ('active', 'trialing') THEN 1
@@ -105,8 +107,9 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
     [userId, isPro, isManualPro]
   );
 
-  // Case 1: User has an active real Polar subscription (with or without manual Pro)
+  // Case 1: User has an active real subscription (Polar or Paddle)
   if (hasValidSubscription && sub) {
+    const subId = sub.provider === 'paddle' ? sub.paddle_subscription_id : (sub.polar_subscription_id || sub.paddle_subscription_id);
     return {
       isPro: true,
       isManualPro,
@@ -114,11 +117,12 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
       status: sub.status,
       currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end).toISOString() : null,
       cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
-      subscriptionId: sub.polar_subscription_id,
+      subscriptionId: subId,
+      provider: sub.provider || 'polar',
     };
   }
 
-  // Case 2: No active Polar subscription, but manual Pro is active
+  // Case 2: No active subscription, but manual Pro is active
   if (isManualPro) {
     return {
       isPro: true,
@@ -128,10 +132,11 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
       currentPeriodEnd: null,
       cancelAtPeriodEnd: false,
       subscriptionId: null,
+      provider: 'manual',
     };
   }
 
-  // Case 3: Neither active Polar subscription nor manual Pro (FREE)
+  // Case 3: Neither active subscription nor manual Pro (FREE)
   return {
     isPro: false,
     isManualPro: false,
@@ -139,7 +144,8 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
     status: sub ? sub.status : 'free',
     currentPeriodEnd: sub?.current_period_end ? new Date(sub.current_period_end).toISOString() : null,
     cancelAtPeriodEnd: Boolean(sub?.cancel_at_period_end),
-    subscriptionId: sub?.polar_subscription_id || null,
+    subscriptionId: sub ? (sub.provider === 'paddle' ? sub.paddle_subscription_id : sub.polar_subscription_id) : null,
+    provider: sub?.provider || 'free',
   };
 }
 

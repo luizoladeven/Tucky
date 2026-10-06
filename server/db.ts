@@ -425,7 +425,12 @@ export class StorageService {
               CREATE TABLE IF NOT EXISTS subscriptions (
                 id TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                polar_subscription_id TEXT NOT NULL UNIQUE,
+                provider TEXT NOT NULL DEFAULT 'polar',
+                polar_subscription_id TEXT UNIQUE,
+                paddle_subscription_id TEXT UNIQUE,
+                paddle_customer_id TEXT,
+                paddle_price_id TEXT,
+                paddle_transaction_id TEXT,
                 polar_customer_id TEXT,
                 polar_product_id TEXT,
                 plan TEXT NOT NULL DEFAULT 'monthly',
@@ -444,16 +449,31 @@ export class StorageService {
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
               );
 
+              ALTER TABLE subscriptions
+                ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'polar',
+                ADD COLUMN IF NOT EXISTS paddle_subscription_id TEXT UNIQUE,
+                ADD COLUMN IF NOT EXISTS paddle_customer_id TEXT,
+                ADD COLUMN IF NOT EXISTS paddle_price_id TEXT,
+                ADD COLUMN IF NOT EXISTS paddle_transaction_id TEXT;
+
+              DO $$ BEGIN
+                ALTER TABLE subscriptions ALTER COLUMN polar_subscription_id DROP NOT NULL;
+              EXCEPTION WHEN OTHERS THEN NULL;
+              END $$;
+
               CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id ON subscriptions(user_id);
+              CREATE INDEX IF NOT EXISTS idx_subscriptions_provider ON subscriptions(provider);
               CREATE INDEX IF NOT EXISTS idx_subscriptions_polar_subscription_id ON subscriptions(polar_subscription_id);
+              CREATE INDEX IF NOT EXISTS idx_subscriptions_paddle_subscription_id ON subscriptions(paddle_subscription_id);
+              CREATE INDEX IF NOT EXISTS idx_subscriptions_paddle_customer_id ON subscriptions(paddle_customer_id);
               CREATE INDEX IF NOT EXISTS idx_subscriptions_polar_customer_id ON subscriptions(polar_customer_id);
               CREATE INDEX IF NOT EXISTS idx_subscriptions_polar_product_id ON subscriptions(polar_product_id);
               CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON subscriptions(status);
               CREATE INDEX IF NOT EXISTS idx_subscriptions_current_period_end ON subscriptions(current_period_end);
 
               -- Safe cleanup: Purge only fake subscriptions created for manual admin grants,
-              -- strictly preserving all real Polar subscriptions.
-              DELETE FROM subscriptions WHERE polar_subscription_id LIKE 'manual_%';
+              -- strictly preserving all real Polar and Paddle subscriptions.
+              DELETE FROM subscriptions WHERE polar_subscription_id LIKE 'manual_%' OR paddle_subscription_id LIKE 'manual_%';
 
               CREATE TABLE IF NOT EXISTS polar_webhook_events (
                 id TEXT PRIMARY KEY,
@@ -467,6 +487,19 @@ export class StorageService {
 
               CREATE INDEX IF NOT EXISTS idx_polar_webhook_events_event_id ON polar_webhook_events(event_id);
               CREATE INDEX IF NOT EXISTS idx_polar_webhook_events_created_at ON polar_webhook_events(created_at DESC);
+
+              CREATE TABLE IF NOT EXISTS paddle_webhook_events (
+                id TEXT PRIMARY KEY,
+                event_id TEXT NOT NULL UNIQUE,
+                event_type TEXT NOT NULL,
+                processed BOOLEAN NOT NULL DEFAULT FALSE,
+                payload_hash TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                processed_at TIMESTAMPTZ
+              );
+
+              CREATE INDEX IF NOT EXISTS idx_paddle_webhook_events_event_id ON paddle_webhook_events(event_id);
+              CREATE INDEX IF NOT EXISTS idx_paddle_webhook_events_created_at ON paddle_webhook_events(created_at DESC);
 
               CREATE TABLE IF NOT EXISTS announcements (
                 id TEXT PRIMARY KEY,
