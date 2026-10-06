@@ -22,6 +22,9 @@ billingRouter.get('/me', requireUser, async (req: any, res) => {
 // POST /api/billing/checkout (Exclusively Paddle - No Polar fallback)
 billingRouter.post('/checkout', requireUser, async (req: any, res) => {
   try {
+    if (!process.env.PADDLE_API_KEY) {
+      return res.status(503).json({ error: 'Serviço de pagamento não configurado no servidor.' });
+    }
     const { plan, successUrl } = req.body;
     if (plan && plan !== 'monthly' && plan !== 'annual') {
       return res.status(400).json({ error: 'Plano inválido. Escolha "monthly" ou "annual".' });
@@ -45,6 +48,9 @@ billingRouter.post('/checkout', requireUser, async (req: any, res) => {
 // POST /api/billing/portal (Exclusively Paddle)
 billingRouter.post('/portal', requireUser, async (req: any, res) => {
   try {
+    if (!process.env.PADDLE_API_KEY) {
+      return res.status(503).json({ error: 'Serviço de pagamento não configurado no servidor.' });
+    }
     const { returnUrl } = req.body;
     const session = await createPaddleCustomerPortalSession({
       userId: req.userId,
