@@ -1112,8 +1112,8 @@ function TuckyApp() {
                   className="mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] shrink-0">
-                      <TuckyCrown size={20} />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] shrink-0 overflow-hidden">
+                      <img src="/pwa-192x192.png" alt="Tucky Logo" className="w-full h-full object-contain" />
                     </div>
                     <div>
                       <h4 className="text-xs font-black text-neutral-900">
