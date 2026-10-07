@@ -301,9 +301,9 @@ export interface AdminSubscriptionItem {
   amount: number | null;
   recurringInterval: string | null;
   provider?: string;
-  paddleSubscriptionId?: string;
-  paddleCustomerId?: string;
-  paddlePriceId?: string;
+  stripeSubscriptionId?: string;
+  stripeCustomerId?: string;
+  stripePriceId?: string;
   polarSubscriptionId?: string;
   polarCustomerId?: string;
   polarProductId?: string;

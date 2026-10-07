@@ -1,5 +1,25 @@
+export type SupportedBillingCountry = 'BR' | 'US' | 'DE' | 'FR' | 'ES' | 'PT' | 'GB';
+
+export interface CountryInfo {
+  code: SupportedBillingCountry;
+  name: string;
+  flag: string;
+  currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
+  currencySymbol: string;
+}
+
+export const SUPPORTED_BILLING_COUNTRIES: CountryInfo[] = [
+  { code: 'BR', name: 'Brasil', flag: '🇧🇷', currency: 'BRL', currencySymbol: 'R$' },
+  { code: 'US', name: 'United States', flag: '🇺🇸', currency: 'USD', currencySymbol: '$' },
+  { code: 'DE', name: 'Germany', flag: '🇩🇪', currency: 'EUR', currencySymbol: '€' },
+  { code: 'FR', name: 'France', flag: '🇫🇷', currency: 'EUR', currencySymbol: '€' },
+  { code: 'ES', name: 'Spain', flag: '🇪🇸', currency: 'EUR', currencySymbol: '€' },
+  { code: 'PT', name: 'Portugal', flag: '🇵🇹', currency: 'EUR', currencySymbol: '€' },
+  { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', currency: 'GBP', currencySymbol: '£' },
+];
+
 export interface PlanPricing {
-  currency: 'BRL' | 'USD';
+  currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
   currencySymbol: string;
   monthlyNumeric: number;
   annualNumeric: number;
@@ -15,8 +35,8 @@ export const POLAR_PRODUCT_IDS = {
   annual: '2cb92796-1fbc-4217-8e4c-b0f5c8a343f4',
 } as const;
 
-export const OFFICIAL_PRICING: Record<'BR' | 'US', {
-  currency: 'BRL' | 'USD';
+export const OFFICIAL_PRICING: Record<SupportedBillingCountry, {
+  currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
   currencySymbol: string;
   monthly: number;
   annual: number;
@@ -29,9 +49,39 @@ export const OFFICIAL_PRICING: Record<'BR' | 'US', {
   },
   US: {
     currency: 'USD',
-    currencySymbol: 'US$',
+    currencySymbol: '$',
     monthly: 13.99,
     annual: 119.99,
+  },
+  DE: {
+    currency: 'EUR',
+    currencySymbol: '€',
+    monthly: 8.99,
+    annual: 99.99,
+  },
+  FR: {
+    currency: 'EUR',
+    currencySymbol: '€',
+    monthly: 8.99,
+    annual: 99.99,
+  },
+  ES: {
+    currency: 'EUR',
+    currencySymbol: '€',
+    monthly: 8.99,
+    annual: 99.99,
+  },
+  PT: {
+    currency: 'EUR',
+    currencySymbol: '€',
+    monthly: 8.99,
+    annual: 99.99,
+  },
+  GB: {
+    currency: 'GBP',
+    currencySymbol: '£',
+    monthly: 8.99,
+    annual: 99.99,
   },
 };
 
@@ -58,27 +108,40 @@ export function calculateMonthlyEquivalent(annual: number): number {
 /**
  * Formats a currency value based on country locale.
  */
-export function formatCurrencyValue(val: number, country: 'BR' | 'US'): string {
-  if (country === 'BR') {
-    return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function formatCurrencyValue(val: number, country: SupportedBillingCountry | 'BR' | 'US' = 'BR'): string {
+  switch (country) {
+    case 'BR':
+      return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'DE':
+      return val.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'FR':
+      return val.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'ES':
+      return val.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'PT':
+      return val.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'GB':
+      return val.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'US':
+    default:
+      return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
-  return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /**
  * Returns centralized pricing and dynamic calculations for a specific country / locale.
  */
-export function getBillingPlanPricing(country: 'BR' | 'US' = 'BR'): PlanPricing {
-  const isBR = country === 'BR';
-  const raw = OFFICIAL_PRICING[isBR ? 'BR' : 'US'];
+export function getBillingPlanPricing(country: SupportedBillingCountry | 'BR' | 'US' = 'BR'): PlanPricing {
+  const targetCountry = (country in OFFICIAL_PRICING ? country : 'US') as SupportedBillingCountry;
+  const raw = OFFICIAL_PRICING[targetCountry] || OFFICIAL_PRICING.US;
 
   const savings = calculateSavingsPercentage(raw.monthly, raw.annual);
   const monthlyEq = calculateMonthlyEquivalent(raw.annual);
 
   const sym = raw.currencySymbol;
-  const monthlyStr = `${sym} ${formatCurrencyValue(raw.monthly, isBR ? 'BR' : 'US')}`;
-  const annualStr = `${sym} ${formatCurrencyValue(raw.annual, isBR ? 'BR' : 'US')}`;
-  const monthlyEqStr = `${sym} ${formatCurrencyValue(monthlyEq, isBR ? 'BR' : 'US')}`;
+  const monthlyStr = `${sym} ${formatCurrencyValue(raw.monthly, targetCountry)}`;
+  const annualStr = `${sym} ${formatCurrencyValue(raw.annual, targetCountry)}`;
+  const monthlyEqStr = `${sym} ${formatCurrencyValue(monthlyEq, targetCountry)}`;
 
   return {
     currency: raw.currency,

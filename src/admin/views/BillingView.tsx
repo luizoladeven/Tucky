@@ -140,7 +140,7 @@ export const BillingView: React.FC = () => {
             Assinaturas & Faturamento
           </h1>
           <p className="mt-1 text-sm font-semibold text-neutral-600">
-            Monitoramento financeiro em tempo real sincronizado diretamente com PostgreSQL e Paddle.
+            Monitoramento financeiro em tempo real sincronizado diretamente com PostgreSQL e Stripe.
           </p>
         </div>
 
@@ -233,7 +233,7 @@ export const BillingView: React.FC = () => {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
             <input
               type="text"
-              placeholder="Buscar por e-mail, nome, ID do usuário ou ID Paddle..."
+              placeholder="Buscar por e-mail, nome, ID do usuário ou ID Assinatura..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] pl-9 pr-4 py-2 text-xs font-bold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#FFE600]"
@@ -307,9 +307,9 @@ export const BillingView: React.FC = () => {
               <tbody className="divide-y-2 divide-black/10">
                 {data.subscriptions.map((sub) => {
                   const isCopied = copiedId === sub.id;
-                  const activeSubId = sub.paddleSubscriptionId || sub.polarSubscriptionId || '';
-                  const activeCustId = sub.paddleCustomerId || sub.polarCustomerId || '';
-                  const providerName = (sub.provider || (sub.paddleSubscriptionId ? 'paddle' : 'polar')).toUpperCase();
+                  const activeSubId = sub.stripeSubscriptionId || sub.polarSubscriptionId || '';
+                  const activeCustId = sub.stripeCustomerId || sub.polarCustomerId || '';
+                  const providerName = (sub.provider || (sub.stripeSubscriptionId ? 'stripe' : 'polar')).toUpperCase();
 
                   return (
                     <tr key={sub.id} className="transition-colors hover:bg-neutral-50/80">
@@ -338,7 +338,8 @@ export const BillingView: React.FC = () => {
                             {sub.plan === 'annual' ? '👑 Anual' : '⚡ Mensal'}
                           </span>
                           <span className="text-[11px] font-bold text-neutral-700">
-                            {sub.plan === 'annual' ? 'R$ 119,99/ano' : 'R$ 16,99/mês'}
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: sub.currency || 'BRL' }).format(sub.amount / 100)}
+                            {sub.recurring_interval === 'year' ? '/ano' : '/mês'}
                           </span>
                         </div>
                       </td>

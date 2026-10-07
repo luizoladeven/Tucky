@@ -212,7 +212,7 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
 
               <div className="pt-6 border-t-2 border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <span className="text-xs font-bold text-neutral-500">
-                  {isBR ? '🛡️ Pagamento seguro via Paddle' : '🛡️ Secure checkout via Paddle'}
+                  {isBR ? '🛡️ Pagamento seguro via Stripe' : '🛡️ Secure checkout via Stripe'}
                 </span>
                 <button
                   onClick={onGetStarted}

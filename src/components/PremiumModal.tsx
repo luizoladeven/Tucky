@@ -19,10 +19,18 @@ import {
   Loader2,
   AlertTriangle,
   ExternalLink,
+  ArrowLeft,
+  Globe,
+  ChevronDown,
 } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { api } from '../services/api';
-import { getPaddle } from '../services/paddle';
+import { getStripe, StripeEmbeddedCheckout, initializeEmbeddedCheckout } from '../services/stripe';
+import {
+  SUPPORTED_BILLING_COUNTRIES,
+  SupportedBillingCountry,
+  getBillingPlanPricing,
+} from '../config/billing';
 import { TuckyPremiumIllustration } from './TuckyPremiumIllustration';
 import { PinkHeartIcon } from './PinkHeartIcon';
 import { CharacterAvatar, CharacterType } from './CharacterAvatar';
@@ -47,13 +55,23 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [isPortalLoading, setIsPortalLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const { t, config, country } = useI18n();
+  const { t, country } = useI18n();
 
-  const isBR = country === 'BR';
-  const currencySym = config.currencySymbol || (isBR ? 'R$' : '$');
-  const monthlyPriceStr = `${currencySym} ${config.monthlyPrice}`;
-  const yearlyPriceStr = `${currencySym} ${config.yearlyPrice}`;
-  const perMonthStr = `${currencySym} ${config.yearlyPerMonth}`;
+  const [selectedCountry, setSelectedCountry] = useState<SupportedBillingCountry>(() => {
+    return country === 'BR' ? 'BR' : 'US';
+  });
+
+  const [embeddedClientSecret, setEmbeddedClientSecret] = useState<string | null>(null);
+  const [embeddedCheckoutInstance, setEmbeddedCheckoutInstance] = useState<StripeEmbeddedCheckout | null>(null);
+  const [isSuccessPaid, setIsSuccessPaid] = useState(false);
+  const checkoutContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedCountryInfo = SUPPORTED_BILLING_COUNTRIES.find((c) => c.code === selectedCountry) || SUPPORTED_BILLING_COUNTRIES[0];
+  const pricing = getBillingPlanPricing(selectedCountry);
+  const isBR = selectedCountry === 'BR';
+  const monthlyPriceStr = pricing.monthlyFormatted;
+  const yearlyPriceStr = pricing.annualFormatted;
+  const perMonthStr = pricing.annualMonthlyEquivalentFormatted;
 
   // Reset loading states if user returns to window/tab without completing checkout
   useEffect(() => {
@@ -86,8 +104,101 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
       setIsCheckoutLoading(false);
       setIsPortalLoading(false);
       setCheckoutError(null);
+      if (embeddedCheckoutInstance) {
+        try {
+          embeddedCheckoutInstance.destroy();
+        } catch {}
+        setEmbeddedCheckoutInstance(null);
+      }
+      setEmbeddedClientSecret(null);
+      setIsSuccessPaid(false);
     }
   }, [isOpen]);
+
+  const handleBackFromEmbedded = () => {
+    if (embeddedCheckoutInstance) {
+      try {
+        embeddedCheckoutInstance.destroy();
+      } catch {}
+      setEmbeddedCheckoutInstance(null);
+    }
+    setEmbeddedClientSecret(null);
+    setCheckoutError(null);
+  };
+
+  // Mount Stripe Embedded Checkout when clientSecret is ready
+  useEffect(() => {
+    if (!embeddedClientSecret || !checkoutContainerRef.current) return;
+
+    let activeInstance: StripeEmbeddedCheckout | null = null;
+    let isMounted = true;
+
+    const init = async () => {
+      try {
+        const stripe = await getStripe();
+        if (!stripe) {
+          throw new Error(
+            isBR
+              ? 'Chave pública do Stripe não configurada.'
+              : 'Stripe publishable key is not configured.'
+          );
+        }
+
+        if (!isMounted || !checkoutContainerRef.current) return;
+
+        // Clear previous container content
+        checkoutContainerRef.current.innerHTML = '';
+
+        const checkout = await initializeEmbeddedCheckout(stripe, {
+          clientSecret: embeddedClientSecret,
+          onComplete: async () => {
+            setIsSuccessPaid(true);
+            const refreshEntitlement = async () => {
+              try {
+                const ent = await api.getBillingEntitlement();
+                if (ent?.isPro) {
+                  onTogglePro(true);
+                  return true;
+                }
+              } catch {}
+              return false;
+            };
+
+            const isUpdated = await refreshEntitlement();
+            if (!isUpdated) {
+              setTimeout(refreshEntitlement, 1200);
+              setTimeout(refreshEntitlement, 2600);
+              setTimeout(refreshEntitlement, 4500);
+            }
+          },
+        });
+
+        if (!isMounted) {
+          checkout.destroy();
+          return;
+        }
+
+        activeInstance = checkout;
+        setEmbeddedCheckoutInstance(checkout);
+        checkout.mount(checkoutContainerRef.current);
+      } catch (err: any) {
+        console.error('[Stripe Embedded Checkout Mount Error]:', err);
+        setCheckoutError(err.message || 'Erro ao inicializar checkout do Stripe.');
+        setEmbeddedClientSecret(null);
+      }
+    };
+
+    init();
+
+    return () => {
+      isMounted = false;
+      if (activeInstance) {
+        try {
+          activeInstance.destroy();
+        } catch {}
+      }
+    };
+  }, [embeddedClientSecret]);
 
   const handleStartCheckout = async () => {
     if (isPro) {
@@ -101,37 +212,18 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
     setCheckoutError(null);
     try {
       const plan = selectedPlan === 'yearly' ? 'annual' : 'monthly';
-      const successUrl = `${window.location.origin}?billing_status=success`;
-      const session = await api.createCheckoutSession(plan, successUrl);
-      if (session && (session.id || session.url)) {
-        // Attempt opening with Paddle.js overlay
-        const paddle = await getPaddle();
-        if (paddle && session.id) {
-          try {
-            paddle.Checkout.open({
-              transactionId: session.id,
-              settings: {
-                successUrl: successUrl,
-              },
-            });
-            setIsCheckoutLoading(false);
-            return;
-          } catch (overlayErr) {
-            console.warn('[Paddle.js Overlay Error, falling back to URL]:', overlayErr);
-          }
-        }
+      const session = await api.createCheckoutSession(plan, selectedCountry);
 
-        // Fallback to hosted checkout URL
-        if (session.url) {
-          window.location.href = session.url;
-          return;
-        }
+      const clientSecret = session.clientSecret || session.client_secret;
+      if (clientSecret) {
+        setEmbeddedClientSecret(clientSecret);
+        return;
       }
 
       throw new Error(
         isBR
-          ? 'Não foi possível gerar a sessão de checkout seguro do Paddle.'
-          : 'Unable to initialize secure Paddle checkout session.'
+          ? 'Não foi possível gerar a sessão de checkout seguro do Stripe.'
+          : 'Unable to initialize secure Stripe checkout session.'
       );
     } catch (err: any) {
       console.error('Checkout error:', err);
@@ -159,17 +251,17 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
       } else {
         throw new Error(
           isBR
-            ? 'Não foi possível abrir o portal de gerenciamento do Paddle.'
-            : 'Unable to open Paddle subscription portal.'
+            ? 'Não foi possível gerar a sessão do portal de assinaturas.'
+            : 'Unable to initialize customer portal session.'
         );
       }
     } catch (err: any) {
-      console.error('Portal error:', err);
+      console.error('Customer Portal error:', err);
       setCheckoutError(
         err.message ||
           (isBR
-            ? 'Falha ao carregar portal de assinaturas.'
-            : 'Failed to load subscription portal.')
+            ? 'Falha ao abrir portal. Verifique sua conexão e tente novamente.'
+            : 'Failed to open customer portal. Please try again.')
       );
     } finally {
       setIsPortalLoading(false);
@@ -332,49 +424,149 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
             transition={{ type: 'spring', damping: 30, stiffness: 340 }}
             className="relative w-full max-w-lg h-full sm:h-[92vh] sm:rounded-3xl border-0 sm:border-3 border-black bg-white flex flex-col shadow-[8px_8px_0px_#000000] overflow-hidden"
           >
-            {/* Top Close Button (floating over top-right) */}
-            <div className="absolute top-4 right-4 z-20">
-              <button
-                onClick={onClose}
-                aria-label={t.close}
-                className="flex h-10 w-10 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
-              >
-                <X size={20} strokeWidth={2.6} />
-              </button>
-            </div>
+            {/* Modal Content */}
+            {embeddedClientSecret ? (
+              <div className="flex-1 flex flex-col h-full bg-white overflow-hidden">
+                {/* Embedded Checkout Header */}
+                <div className="flex items-center justify-between p-4 border-b-2.5 border-black bg-[#FFFDF5]">
+                  <button
+                    type="button"
+                    onClick={handleBackFromEmbedded}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black bg-white text-xs font-black text-black shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer hover:bg-neutral-50"
+                  >
+                    <ArrowLeft size={16} strokeWidth={2.5} />
+                    <span>{isBR ? 'Planos' : 'Plans'}</span>
+                  </button>
 
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto pb-44 overscroll-contain">
-              {/* TOP HERO SECTION */}
-              <div className="relative pt-6 px-5 pb-2 flex flex-col items-center text-center">
-                {/* Pure Code Premium Mascot Illustration with Golden Crown & Folders */}
-                <div className="w-full max-w-xs mb-2">
-                  <TuckyPremiumIllustration />
+                  <div className="text-center px-2">
+                    <div className="text-xs font-black text-neutral-900">
+                      Tucky Pro {selectedPlan === 'yearly' ? (isBR ? 'Anual' : 'Annual') : (isBR ? 'Mensal' : 'Monthly')}
+                    </div>
+                    <div className="text-[11px] font-bold text-neutral-500">
+                      {selectedCountryInfo.flag} {selectedCountryInfo.name} • {selectedPlan === 'yearly' ? yearlyPriceStr : monthlyPriceStr}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-neutral-900 shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer hover:bg-neutral-50"
+                  >
+                    <X size={18} strokeWidth={2.5} />
+                  </button>
                 </div>
 
-                {/* Main Headline */}
-                <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-neutral-900 leading-tight">
-                  {t.proV2ReadyTitle}
-                </h1>
-
-                {/* Subtitle */}
-                <p className="text-sm font-semibold text-neutral-600 max-w-sm mt-2 leading-relaxed">
-                  {t.proV2ReadySubtitle}
-                </p>
-
-                {/* Active Subscription Status Badge if Pro */}
-                {isPro && (
-                  <div className="mt-3.5 flex items-center gap-2 rounded-2xl border-2 border-black bg-[#FDC835] px-4 py-2 shadow-[2px_2px_0px_#000000]">
-                    <Crown size={18} className="fill-black text-black" />
-                    <span className="text-xs font-black text-black uppercase tracking-wider">
-                      {t.activeSubscription}
-                    </span>
-                  </div>
-                )}
+                {/* Embedded Checkout Body */}
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#FAF8F5]">
+                  {isSuccessPaid ? (
+                    <div className="text-center py-12 px-4 space-y-4 max-w-sm mx-auto">
+                      <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border-3 border-black bg-[#22C55E] text-white shadow-[4px_4px_0px_#000]">
+                        <Check size={36} strokeWidth={3.5} />
+                      </div>
+                      <h2 className="text-2xl font-black text-neutral-900">
+                        {isBR ? 'Pagamento Concluído!' : 'Payment Completed!'}
+                      </h2>
+                      <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
+                        {isBR
+                          ? 'Sua assinatura Tucky Pro foi ativada com sucesso pelo Stripe. Aproveite armazenamento ilimitado e recursos exclusivos!'
+                          : 'Your Tucky Pro subscription has been activated successfully via Stripe!'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="w-full rounded-2xl border-2.5 border-black bg-[#FDC835] py-3 text-sm font-black text-black shadow-[3px_3px_0px_#000] cursor-pointer hover:bg-[#ffcf3d]"
+                      >
+                        {isBR ? 'Começar a Usar Pro' : 'Start Using Pro'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="w-full max-w-md mx-auto bg-white rounded-2xl border-2.5 border-black p-4 sm:p-5 shadow-[4px_4px_0px_#000]">
+                      <div className="flex items-center justify-between mb-3 pb-2.5 border-b-2 border-neutral-100">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck size={18} className="text-[#22C55E]" />
+                          <span className="text-xs font-black text-neutral-800">
+                            {isBR ? 'Checkout Seguro Stripe' : 'Secure Stripe Checkout'}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-bold text-neutral-500">
+                          {selectedCountryInfo.currency}
+                        </span>
+                      </div>
+                      <div ref={checkoutContainerRef} id="stripe-embedded-checkout" className="min-h-[420px]" />
+                    </div>
+                  )}
+                </div>
               </div>
+            ) : (
+              <>
+                {/* Top Close Button (floating over top-right) */}
+                <div className="absolute top-4 right-4 z-20">
+                  <button
+                    onClick={onClose}
+                    aria-label={t.close}
+                    className="flex h-10 w-10 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                  >
+                    <X size={20} strokeWidth={2.6} />
+                  </button>
+                </div>
 
-              {/* PRICING PLANS SELECTOR */}
-              <div className="px-5 mt-6 space-y-4">
+                {/* Scrollable Content */}
+                <div className="flex-1 overflow-y-auto pb-44 overscroll-contain">
+                  {/* TOP HERO SECTION */}
+                  <div className="relative pt-6 px-5 pb-2 flex flex-col items-center text-center">
+                    {/* Pure Code Premium Mascot Illustration with Golden Crown & Folders */}
+                    <div className="w-full max-w-xs mb-2">
+                      <TuckyPremiumIllustration />
+                    </div>
+
+                    {/* Main Headline */}
+                    <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-neutral-900 leading-tight">
+                      {t.proV2ReadyTitle}
+                    </h1>
+
+                    {/* Subtitle */}
+                    <p className="text-sm font-semibold text-neutral-600 max-w-sm mt-2 leading-relaxed">
+                      {t.proV2ReadySubtitle}
+                    </p>
+
+                    {/* Active Subscription Status Badge if Pro */}
+                    {isPro && (
+                      <div className="mt-3.5 flex items-center gap-2 rounded-2xl border-2 border-black bg-[#FDC835] px-4 py-2 shadow-[2px_2px_0px_#000000]">
+                        <Crown size={18} className="fill-black text-black" />
+                        <span className="text-xs font-black text-black uppercase tracking-wider">
+                          {t.activeSubscription}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* PRICING PLANS SELECTOR */}
+                  <div className="px-5 mt-6 space-y-4">
+                    {/* Country & Currency Selector */}
+                    <div className="flex items-center justify-between gap-2 bg-[#FFFDF5] p-3 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000]">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#CBE4FF]">
+                          <Globe size={15} strokeWidth={2.4} className="text-black" />
+                        </div>
+                        <span className="text-xs font-black text-neutral-900">
+                          {isBR ? 'País & Moeda' : 'Country & Currency'}
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <select
+                          value={selectedCountry}
+                          onChange={(e) => setSelectedCountry(e.target.value as SupportedBillingCountry)}
+                          className="appearance-none rounded-xl border-2 border-black bg-white py-1.5 pl-3 pr-8 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000] focus:outline-none cursor-pointer"
+                        >
+                          {SUPPORTED_BILLING_COUNTRIES.map((c) => (
+                            <option key={c.code} value={c.code}>
+                              {c.flag} {c.name} ({c.currency})
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-900" />
+                      </div>
+                    </div>
                 {/* 1. Monthly Plan */}
                 <div
                   onClick={() => setSelectedPlan('monthly')}
@@ -684,7 +876,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   {isPortalLoading ? (
                     <>
                       <Loader2 size={18} className="animate-spin text-black" />
-                      <span>{isBR ? 'Acessando Portal Paddle...' : 'Opening Paddle Portal...'}</span>
+                      <span>{isBR ? 'Acessando Portal do Cliente...' : 'Opening Customer Portal...'}</span>
                     </>
                   ) : (
                     <>
@@ -703,7 +895,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   {isCheckoutLoading ? (
                     <>
                       <Loader2 size={18} className="animate-spin text-black" />
-                      <span>{isBR ? 'Conectando ao checkout Paddle...' : 'Connecting to Paddle checkout...'}</span>
+                      <span>{isBR ? 'Iniciando checkout Stripe...' : 'Connecting to Stripe checkout...'}</span>
                     </>
                   ) : selectedPlan === 'monthly' ? (
                     <span>
@@ -735,8 +927,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                     setInfoModal({
                       title: t.terms,
                       content: isBR
-                        ? 'O Tucky Pro oferece acesso a armazenamento ilimitado de links e coleções, tags inteligentes, busca avançada e backup local seguro. A assinatura pode ser gerenciada e cancelada a qualquer momento antes da renovação através do portal Paddle.'
-                        : 'Tucky Pro grants unlimited links, unlimited collections, tags, advanced search, and offline backups. Subscriptions can be managed and canceled at any time prior to renewal via the Paddle portal.',
+                        ? 'O Tucky Pro oferece acesso a armazenamento ilimitado de links e coleções, tags inteligentes, busca avançada e backup local seguro. A assinatura pode ser gerenciada e cancelada a qualquer momento antes da renovação através do portal seguro do Stripe.'
+                        : 'Tucky Pro grants unlimited links, unlimited collections, tags, advanced search, and offline backups. Subscriptions can be managed and canceled at any time prior to renewal via the secure Stripe portal.',
                     })
                   }
                   className="hover:text-black underline cursor-pointer"
@@ -759,6 +951,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 </button>
               </div>
             </div>
+              </>
+            )}
 
             {/* Terms / Privacy Sub-Modal */}
             {infoModal && (

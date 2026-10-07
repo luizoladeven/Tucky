@@ -284,16 +284,39 @@ export const api = {
     }
   },
 
+  async getBillingMe(): Promise<UserEntitlement> {
+    return this.getBillingEntitlement();
+  },
+
   async createCheckoutSession(
     plan: 'monthly' | 'annual',
-    successUrl?: string
-  ): Promise<{ url: string; id: string; plan: string }> {
+    country?: string,
+    provider?: string
+  ): Promise<{
+    clientSecret?: string;
+    client_secret?: string;
+    sessionId?: string;
+    id?: string;
+    url?: string;
+    plan: string;
+    country?: string;
+    provider: string;
+  }> {
     const res = await fetch(`${API_BASE}/billing/checkout`, {
       method: 'POST',
       headers: getHeaders(),
-      body: JSON.stringify({ plan, successUrl }),
+      body: JSON.stringify({ plan, country, provider }),
     });
-    return parseJsonResponse<{ url: string; id: string; plan: string }>(res, 'Falha ao iniciar checkout Paddle');
+    return parseJsonResponse<{
+      clientSecret?: string;
+      client_secret?: string;
+      sessionId?: string;
+      id?: string;
+      url?: string;
+      plan: string;
+      country?: string;
+      provider: string;
+    }>(res, 'Falha ao iniciar checkout Stripe');
   },
 
   async getCustomerPortalSession(
@@ -304,7 +327,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ returnUrl }),
     });
-    return parseJsonResponse<{ url: string }>(res, 'Falha ao acessar portal do Paddle');
+    return parseJsonResponse<{ url: string }>(res, 'Falha ao acessar portal de gerenciamento de assinaturas');
   },
 
   async sendPublicFeedback(data: { name?: string; email?: string; message: string }): Promise<{ success: boolean; feedbackId: string; message: string }> {

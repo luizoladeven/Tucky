@@ -28,8 +28,7 @@ import { I18nProvider, useI18n } from './context/I18nContext';
 
 import { LoginView } from './components/LoginView';
 import { LandingView } from './components/landing/LandingView';
-
-const AdminApp = React.lazy(() => import('./admin/AdminApp'));
+import AdminApp from './admin/AdminApp';
 
 function TuckyApp() {
   const { t, locale, country, setLocale, config, userProfile, updateUserId } = useI18n();
@@ -251,6 +250,7 @@ function TuckyApp() {
 
           // Clean URL params cleanly without reloading
           urlParams.delete('billing_status');
+          urlParams.delete('session_id');
           const newQuery = urlParams.toString();
           const newUrl = window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash;
           window.history.replaceState({}, document.title, newUrl);
@@ -817,18 +817,6 @@ function TuckyApp() {
   // Dedicated Admin Panel View Mode (Lazy Loaded)
   if (viewMode === 'admin') {
     return (
-      <React.Suspense
-        fallback={
-          <div className="min-h-screen w-full bg-[#FAF6EE] flex items-center justify-center p-4">
-            <div className="w-full max-w-sm rounded-3xl border-3 border-black bg-white p-8 shadow-[6px_6px_0px_#000000] text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000] mx-auto mb-3">
-                <Shield className="text-black stroke-[2.5]" size={22} />
-              </div>
-              <p className="text-sm font-black text-neutral-900">Carregando Tucky Admin...</p>
-            </div>
-          </div>
-        }
-      >
         <AdminApp
           onExitAdmin={() => {
             window.history.pushState({}, '', '/');
@@ -841,7 +829,6 @@ function TuckyApp() {
             setViewMode('landing');
           }}
         />
-      </React.Suspense>
     );
   }
 

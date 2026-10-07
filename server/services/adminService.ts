@@ -1684,12 +1684,13 @@ export class AdminService {
           ELSE 0 
         END), 0) AS estimated_mrr_usd
       FROM subscriptions
+      WHERE (provider IS NULL OR provider != 'paddle')
     `);
 
     const m = metricsRes.rows[0];
 
     // 2. Filtered list query
-    const whereClauses: string[] = [];
+    const whereClauses: string[] = ["(s.provider IS NULL OR s.provider != 'paddle')"];
     const params: any[] = [];
 
     if (options.status) {
@@ -1708,10 +1709,10 @@ export class AdminService {
         u.name ILIKE $${params.length} OR 
         u.email ILIKE $${params.length} OR 
         s.user_id ILIKE $${params.length} OR 
-        s.polar_subscription_id ILIKE $${params.length} OR 
+        s.polar_subscription_id ILIKE $${params.length} OR
         s.polar_customer_id ILIKE $${params.length} OR
-        s.paddle_subscription_id ILIKE $${params.length} OR
-        s.paddle_customer_id ILIKE $${params.length}
+        s.stripe_subscription_id ILIKE $${params.length} OR
+        s.stripe_customer_id ILIKE $${params.length}
       )`);
     }
 
@@ -1735,10 +1736,10 @@ export class AdminService {
         s.currency,
         s.amount,
         s.recurring_interval,
-        COALESCE(s.provider, 'paddle') AS provider,
-        s.paddle_subscription_id,
-        s.paddle_customer_id,
-        s.paddle_price_id,
+        COALESCE(s.provider, 'stripe') AS provider,
+        s.stripe_subscription_id,
+        s.stripe_customer_id,
+        s.stripe_price_id,
         s.polar_subscription_id,
         s.polar_customer_id,
         s.polar_product_id,
@@ -1778,10 +1779,10 @@ export class AdminService {
         currency: row.currency || 'BRL',
         amount: row.amount,
         recurringInterval: row.recurring_interval,
-        provider: row.provider || 'paddle',
-        paddleSubscriptionId: row.paddle_subscription_id,
-        paddleCustomerId: row.paddle_customer_id,
-        paddlePriceId: row.paddle_price_id,
+        provider: row.provider || 'stripe',
+        stripeSubscriptionId: row.stripe_subscription_id,
+        stripeCustomerId: row.stripe_customer_id,
+        stripePriceId: row.stripe_price_id,
         polarSubscriptionId: row.polar_subscription_id,
         polarCustomerId: row.polar_customer_id,
         polarProductId: row.polar_product_id,
@@ -1822,6 +1823,9 @@ export interface AdminBillingResult {
     amount: number | null;
     recurringInterval: string | null;
     provider?: string;
+    stripeSubscriptionId?: string;
+    stripeCustomerId?: string;
+    stripePriceId?: string;
     paddleSubscriptionId?: string;
     paddleCustomerId?: string;
     paddlePriceId?: string;
