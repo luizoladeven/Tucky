@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   Search, Lock, Zap, ArrowRight, Menu, X, ShieldCheck, Link2,
-  Check, Mail, Smartphone, Plus, Play, Globe, MessageCircle,
+  Check, Mail, Smartphone, Plus, Play, Globe, MessageCircle, Layers,
 } from "lucide-react";
 import { api } from "../../services/api";
 import {
@@ -777,93 +777,73 @@ function PublicReviewsSection({ isBR }: { isBR: boolean }) {
 /*  PLAYGROUND                                                             */
 /* ---------------------------------------------------------------------- */
 
-function PlaygroundSection({ t }: { t: typeof STRINGS.pt }) {
-  const [url, setUrl] = useState("");
-  const [saves, setSaves] = useState(() => t.playground.seedSaves.map((s) => ({ ...s, isNew: false })));
-  const [used, setUsed] = useState(2);
-  const limit = 4;
-
-  useEffect(() => {
-    setSaves(t.playground.seedSaves.map((s) => ({ ...s, isNew: false })));
-    setUrl("");
-  }, [t]);
-
-  function handleSave() {
-    if (!url.trim() || used >= limit) return;
-    setSaves((s) => [{ title: url.trim(), kind: t.playground.linkKind, isNew: true }, ...s].slice(0, 5));
-    setUsed((u) => u + 1);
-    setUrl("");
-  }
+function CorePillarsSection({ isBR, onGetStarted }: { isBR: boolean; onGetStarted: () => void }) {
+  const features = [
+    {
+      icon: <Lock size={22} className="text-white" />,
+      color: "#F53B78",
+      title: isBR ? "Criptografia Ponta-a-Ponta Real" : "True End-to-End Encryption",
+      desc: isBR
+        ? "Seus links, títulos e notas são cifrados diretamente no seu aparelho antes de irem para a nuvem. Nem nós temos acesso à sua chave."
+        : "Your links, titles and notes are encrypted right on your device before touching the cloud. Even we cannot read them.",
+    },
+    {
+      icon: <Zap size={22} className="text-black" />,
+      color: "#FFC400",
+      title: isBR ? "Busca Instantânea Sub-0.03s" : "Sub-0.03s Instant Search",
+      desc: isBR
+        ? "Encontre qualquer conteúdo guardado em segundos, seja pesquisando pelo título do artigo, nome do vídeo ou tag (#receitas)."
+        : "Find any saved content in seconds by searching title, video name or tag (#recipes).",
+    },
+    {
+      icon: <Layers size={22} className="text-white" />,
+      color: "#4E82FF",
+      title: isBR ? "Organização em Lote sem Esforço" : "Effortless Batch Organization",
+      desc: isBR
+        ? "Selecione múltiplos links de uma vez só com um toque para mover, etiquetar ou limpar sua caixa de entrada em segundos."
+        : "Select multiple links at once to move, tag or clean up your inbox in seconds.",
+    },
+  ];
 
   return (
-    <section className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
-      <SectionTitle title={t.playground.title} sub={t.playground.sub} />
-      <div className="p-6 sm:p-7" style={brutal("#fff", 28)}>
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSave()}
-            placeholder={t.playground.placeholder}
-            className="flex-1 px-4 py-3 text-sm outline-none"
-            style={brutalFlat(C.cream, 16)}
-          />
-          <button
-            onClick={handleSave}
-            aria-label={t.playground.saveBtn}
-            className="tucky-hover-lift inline-flex items-center justify-center shrink-0 cursor-pointer"
-            style={{ ...brutal(C.yellow, 16), width: 48, height: 48, opacity: used >= limit ? 0.5 : 1 }}
-          >
-            <Plus size={20} color={C.black} strokeWidth={2.5} />
-          </button>
+    <section className="py-20 bg-white border-b-3 border-black relative overflow-hidden">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-neutral-900 leading-tight">
+            {isBR ? "Feito para quem exige " : "Built for those who demand "}
+            <span className="relative inline-block text-[#7448F5]">
+              privacidade e velocidade.
+            </span>
+          </h2>
         </div>
-
-        <div className="flex flex-col gap-2 mb-6">
-          {saves.map((s, i) => (
-            <div key={i} className="tucky-pop flex items-center gap-3 px-4 py-3" style={brutalFlat(C.cream, 14)}>
-              <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                style={{ background: PLAYGROUND_COLORS[i % PLAYGROUND_COLORS.length] }}
-              >
-                <Link2 size={14} color={C.black} />
-              </div>
-              <p className="text-sm font-semibold truncate flex-1">{s.title}</p>
-              {s.isNew && (
-                <span
-                  className="text-[10px] font-extrabold px-2 py-0.5 shrink-0"
-                  style={{ background: C.yellow, border: `2px solid ${C.black}`, borderRadius: 999 }}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+          {features.map((feat, idx) => (
+            <div
+              key={idx}
+              className="rounded-2xl border-2 border-black bg-[#FCF8ED] p-5 shadow-[4px_4px_0px_#111111] flex flex-col justify-between"
+            >
+              <div>
+                <div
+                  className="w-10 h-10 rounded-xl border-2 border-black flex items-center justify-center mb-3.5 shadow-[2px_2px_0px_#111111]"
+                  style={{ backgroundColor: feat.color }}
                 >
-                  {t.playground.newLabel}
-                </span>
-              )}
-              <span className="text-xs font-bold text-neutral-500 shrink-0">{s.kind}</span>
+                  {feat.icon}
+                </div>
+                <h3 className="text-base font-black text-neutral-900 mb-1.5 leading-snug">
+                  {feat.title}
+                </h3>
+                <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
+                  {feat.desc}
+                </p>
+              </div>
             </div>
           ))}
-        </div>
-
-        <div className="p-4" style={brutalFlat("#fff", 16)}>
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-bold uppercase tracking-wide text-neutral-500">{t.playground.usageLabel}</p>
-            <p className="text-xs font-bold">{used}/{limit} {t.playground.usageUnit}</p>
-          </div>
-          <div className="h-2.5 w-full rounded-full overflow-hidden" style={{ background: "#00000014" }}>
-            <div
-              className="h-full rounded-full transition-all"
-              style={{ width: `${Math.min(100, (used / limit) * 100)}%`, background: used >= limit ? C.pink : C.green }}
-            />
-          </div>
-          {used >= limit ? (
-            <p className="text-xs text-neutral-500 mt-2">
-              {t.playground.limitPrefix} <span className="font-bold" style={{ color: C.pink }}>{t.playground.limitBold}</span> {t.playground.limitSuffix}
-            </p>
-          ) : (
-            <p className="text-xs text-neutral-500 mt-2">{t.playground.renewMsg}</p>
-          )}
         </div>
       </div>
     </section>
   );
 }
+
 
 /* ---------------------------------------------------------------------- */
 /*  PRICING                                                                */
@@ -1345,7 +1325,7 @@ function HomePage({ t, onCTA, onOpenGuide, onSeeAllGuides }: {
       <ContrastSection t={t} />
       <SocialProofSection t={t} />
       <PublicReviewsSection isBR={isBR} />
-      <PlaygroundSection t={t} />
+      <CorePillarsSection isBR={isBR} onGetStarted={onCTA} />
       <PricingSection t={t} onCTA={onCTA} />
       <ConversionBanner t={t} />
       <FaqSection t={t} />

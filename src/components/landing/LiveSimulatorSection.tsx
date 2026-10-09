@@ -1,106 +1,67 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Play, RotateCcw, Check, Bookmark, Sparkles, Folder, Tag, Search, ArrowRight } from 'lucide-react';
+import React from 'react';
+import { ShieldCheck, Zap, Layers, Lock, ArrowRight, Check } from 'lucide-react';
 import { TuckyMascot } from '../TuckyMascot';
-import { HighlighterScribble, SmileySticker, StickerBadge } from './LandingStickers';
+import { HighlighterScribble, SmileySticker } from './LandingStickers';
 
 interface LiveSimulatorSectionProps {
   isBR: boolean;
   onGetStarted: () => void;
 }
 
-interface DemoPreset {
-  id: string;
-  label: string;
-  url: string;
-  title: string;
-  domain: string;
-  collection: string;
-  collectionColor: string;
-  collectionIcon: string;
-  tag: string;
-  type: string;
-}
-
 export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR, onGetStarted }) => {
-  const presets: DemoPreset[] = [
+  const features = [
     {
-      id: 'cookie',
-      label: isBR ? '🍪 Receita do Reels' : '🍪 Reels Recipe',
-      url: 'instagram.com/reel/C7m891CookiePistache',
-      title: isBR ? 'Cookie de Pistache com Chocolate Branco' : 'Pistachio White Chocolate Cookie',
-      domain: 'instagram.com',
-      collection: isBR ? 'Receitas & Cafés' : 'Recipes & Cafes',
-      collectionColor: '#FFC400',
-      collectionIcon: '🥐',
-      tag: '#receitas',
-      type: 'Vídeo',
+      icon: <Lock size={22} className="text-white" />,
+      color: '#F53B78',
+      title: isBR ? 'Criptografia Ponta-a-Ponta Real' : 'True End-to-End Encryption',
+      desc: isBR
+        ? 'Seus links, títulos e notas são cifrados diretamente no seu aparelho antes de irem para a nuvem. Nem nós temos acesso à sua chave.'
+        : 'Your links, titles and notes are encrypted right on your device before touching the cloud. Even we cannot read them.',
     },
     {
-      id: 'github',
-      label: isBR ? '⚡ Repositório GitHub' : '⚡ GitHub Repo',
-      url: 'github.com/tucky-app/awesome-design-tokens',
-      title: 'Awesome Design Tokens & Editorial Specimen 2026',
-      domain: 'github.com',
-      collection: isBR ? 'Dev & Tools' : 'Dev & Tools',
-      collectionColor: '#4E82FF',
-      collectionIcon: '💻',
-      tag: '#tools',
-      type: 'GitHub',
+      icon: <Zap size={22} className="text-black" />,
+      color: '#FFC400',
+      title: isBR ? 'Busca Instantânea Sub-0.03s' : 'Sub-0.03s Instant Search',
+      desc: isBR
+        ? 'Encontre qualquer conteúdo guardado em segundos, seja pesquisando pelo título do artigo, nome do vídeo ou tag (#receitas).'
+        : 'Find any saved content in seconds by searching title, video name or tag (#recipes).',
     },
     {
-      id: 'article',
-      label: isBR ? '📖 Artigo Longo' : '📖 Deep Read Article',
-      url: 'theatlantic.com/magazine/archive/future-of-attention',
-      title: isBR ? 'A Economia da Atenção e a Memória Digital' : 'The Economy of Attention and Digital Memory',
-      domain: 'theatlantic.com',
-      collection: isBR ? 'Artigos Longos' : 'Long Reads',
-      collectionColor: '#35C96B',
-      collectionIcon: '📚',
-      tag: '#must-read',
-      type: 'Artigo',
+      icon: <Layers size={22} className="text-white" />,
+      color: '#4E82FF',
+      title: isBR ? 'Organização em Lote sem Esforço' : 'Effortless Batch Organization',
+      desc: isBR
+        ? 'Selecione múltiplos links de uma vez só com um toque para mover, etiquetar ou limpar sua caixa de entrada em segundos.'
+        : 'Select multiple links at once to move, tag or clean up your inbox in seconds.',
     },
   ];
-
-  const [activePreset, setActivePreset] = useState<DemoPreset>(presets[0]);
-  const [step, setStep] = useState<number>(4); // default completed view
-  const [isSimulating, setIsSimulating] = useState(false);
-
-  const runSimulation = (preset: DemoPreset) => {
-    setActivePreset(preset);
-    setIsSimulating(true);
-    setStep(1);
-
-    setTimeout(() => setStep(2), 600);
-    setTimeout(() => setStep(3), 1200);
-    setTimeout(() => {
-      setStep(4);
-      setIsSimulating(false);
-    }, 1800);
-  };
 
   return (
     <section className="py-20 md:py-32 bg-white border-b-3 border-black relative overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-black uppercase tracking-widest text-[#F53B78] block mb-2">
-            {isBR ? 'Demonstração em Tempo Real' : 'Real-Time Simulation'}
-          </span>
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <div className="inline-flex items-center gap-2 mb-3">
+            <SmileySticker color="#FFC400" size={32} rotate={-4} expression="happy" />
+            <span className="text-xs font-black uppercase tracking-widest text-neutral-800 bg-[#FCF8ED] border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
+              {isBR ? 'Arquitetura & Segurança' : 'Architecture & Security'}
+            </span>
+          </div>
+
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-neutral-900 leading-tight">
             {isBR ? (
               <>
-                Do link esquecido à{' '}
-                <span className="relative inline-block text-[#35C96B]">
-                  biblioteca pronta.
+                Feito para quem exige{' '}
+                <span className="relative inline-block text-[#7448F5]">
+                  privacidade e velocidade.
                   <HighlighterScribble color="#FFC400" />
                 </span>
               </>
             ) : (
               <>
-                From lost link to{' '}
-                <span className="relative inline-block text-[#35C96B]">
-                  curated vault.
+                Built for those who demand{' '}
+                <span className="relative inline-block text-[#7448F5]">
+                  privacy & speed.
                   <HighlighterScribble color="#FFC400" />
                 </span>
               </>
@@ -108,121 +69,68 @@ export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR
           </h2>
           <p className="mt-3 text-base sm:text-lg font-bold text-neutral-600">
             {isBR
-              ? 'Escolha um tipo de link abaixo e veja a mágica do Tucky acontecer:'
-              : 'Choose a link below and watch Tucky work its magic:'}
+              ? 'Conheça os três pilares que tornam o Tucky a melhor alternativa moderna para guardar seus links.'
+              : 'Discover the three core pillars that make Tucky the premier modern bookmarking vault.'}
           </p>
         </div>
 
-        {/* Presets picker */}
-        <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap mb-8">
-          {presets.map((preset) => (
-            <button
-              key={preset.id}
-              onClick={() => runSimulation(preset)}
-              className={`px-4 py-2 rounded-xl border-2 border-black font-black text-xs sm:text-sm shadow-[2px_2px_0px_#111111] transition-all cursor-pointer ${
-                activePreset.id === preset.id
-                  ? 'bg-[#FFC400] text-black -translate-y-0.5'
-                  : 'bg-white hover:bg-neutral-100 text-neutral-800'
-              }`}
+        {/* 3 Information Pillars Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          {features.map((feat, idx) => (
+            <div
+              key={idx}
+              className="rounded-3xl border-3 border-black bg-[#FCF8ED] p-7 shadow-[6px_6px_0px_#111111] flex flex-col justify-between transition-transform hover:-translate-y-1"
             >
-              {preset.label}
-            </button>
+              <div>
+                <div
+                  className="w-12 h-12 rounded-2xl border-2 border-black flex items-center justify-center mb-5 shadow-[3px_3px_0px_#111111]"
+                  style={{ backgroundColor: feat.color }}
+                >
+                  {feat.icon}
+                </div>
+                <h3 className="text-xl font-black text-neutral-900 mb-2 leading-snug">
+                  {feat.title}
+                </h3>
+                <p className="text-sm font-semibold text-neutral-600 leading-relaxed">
+                  {feat.desc}
+                </p>
+              </div>
+
+              <div className="mt-6 pt-4 border-t-2 border-black/10 flex items-center gap-2 text-xs font-black text-neutral-800">
+                <Check size={16} className="text-[#35C96B]" strokeWidth={3} />
+                <span>{isBR ? 'Disponível no Pro e Grátis' : 'Included in Pro & Free'}</span>
+              </div>
+            </div>
           ))}
         </div>
 
-        {/* Live Simulator Window */}
-        <div className="rounded-3xl border-3 border-black bg-[#FCF8ED] p-4 sm:p-8 shadow-[8px_8px_0px_#111111] relative">
-          {/* Top Browser Pill Header */}
-          <div className="flex items-center justify-between pb-4 border-b-2 border-black mb-6">
-            <div className="flex items-center gap-2">
-              <span className="w-3.5 h-3.5 rounded-full border border-black bg-[#F53B78]" />
-              <span className="w-3.5 h-3.5 rounded-full border border-black bg-[#FFC400]" />
-              <span className="w-3.5 h-3.5 rounded-full border border-black bg-[#35C96B]" />
+        {/* Bottom Call to Action Banner */}
+        <div className="rounded-3xl border-3 border-black bg-[#FFC400] p-6 sm:p-8 shadow-[8px_8px_0px_#111111] flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-4 text-center sm:text-left">
+            <div className="w-14 h-14 rounded-2xl border-2 border-black bg-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_#111111]">
+              <TuckyMascot size={36} expression="happy" />
             </div>
-            <div className="px-4 py-1 rounded-full border-2 border-black bg-white text-xs font-mono font-bold text-neutral-600 truncate max-w-[200px] sm:max-w-xs">
-              https://{activePreset.url}
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-black text-neutral-600">
-              <TuckyMascot size={20} expression="happy" />
-              <span className="hidden sm:inline">Tucky Engine</span>
+            <div>
+              <h4 className="text-lg sm:text-xl font-black text-neutral-900">
+                {isBR ? 'Pronto para organizar sua internet?' : 'Ready to organize your internet?'}
+              </h4>
+              <p className="text-xs sm:text-sm font-bold text-neutral-800 mt-0.5">
+                {isBR ? 'Crie sua conta em 5 segundos. Sem cartão de crédito.' : 'Create your account in 5 seconds. No credit card.'}
+              </p>
             </div>
           </div>
 
-          {/* Stepper tracker */}
-          <div className="grid grid-cols-4 gap-2 mb-8 text-center text-xs font-black">
-            <div className={`p-2 rounded-xl border-2 border-black transition-all ${step >= 1 ? 'bg-[#FFC400]' : 'bg-white text-neutral-400'}`}>
-              1. {isBR ? 'Link Colado' : 'Link Pasted'}
-            </div>
-            <div className={`p-2 rounded-xl border-2 border-black transition-all ${step >= 2 ? 'bg-[#4E82FF] text-white' : 'bg-white text-neutral-400'}`}>
-              2. {isBR ? 'Preview Gerado' : 'Preview Extracted'}
-            </div>
-            <div className={`p-2 rounded-xl border-2 border-black transition-all ${step >= 3 ? 'bg-[#F53B78] text-white' : 'bg-white text-neutral-400'}`}>
-              3. {isBR ? 'Na Coleção' : 'In Collection'}
-            </div>
-            <div className={`p-2 rounded-xl border-2 border-black transition-all ${step >= 4 ? 'bg-[#35C96B] text-black' : 'bg-white text-neutral-400'}`}>
-              4. {isBR ? 'Indexado' : 'Indexed'}
-            </div>
-          </div>
-
-          {/* Result Card Presentation */}
-          <div className="max-w-xl mx-auto rounded-2xl border-3 border-black bg-white p-5 shadow-[4px_4px_0px_#111111]">
-            <div className="flex items-start gap-4">
-              <div
-                className="w-14 h-14 rounded-2xl border-2 border-black flex items-center justify-center text-2xl shrink-0 shadow-[2px_2px_0px_#111111]"
-                style={{ backgroundColor: activePreset.collectionColor }}
-              >
-                {activePreset.collectionIcon}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-neutral-500 truncate">
-                    {activePreset.domain}
-                  </span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full border border-black bg-neutral-100">
-                    {activePreset.type}
-                  </span>
-                </div>
-
-                <h4 className="text-base sm:text-lg font-black text-neutral-900 mt-1 leading-snug truncate">
-                  {activePreset.title}
-                </h4>
-
-                <div className="mt-3 flex items-center gap-2 flex-wrap">
-                  <span
-                    className="inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-0.5 rounded-lg border border-black shadow-[1px_1px_0px_#111111]"
-                    style={{ backgroundColor: activePreset.collectionColor }}
-                  >
-                    <Folder size={11} />
-                    <span>{activePreset.collection}</span>
-                  </span>
-
-                  <span className="inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-0.5 rounded-lg border border-black bg-[#FCF8ED]">
-                    <Tag size={11} />
-                    <span>{activePreset.tag}</span>
-                  </span>
-
-                  <span className="text-[11px] font-bold text-[#35C96B] ml-auto flex items-center gap-1">
-                    <Check size={14} strokeWidth={3} />
-                    {isBR ? 'Pronto para busca' : 'Ready for search'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Prompt below simulator */}
-          <div className="mt-8 text-center">
-            <button
-              onClick={onGetStarted}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl border-2 border-black bg-[#FFC400] text-sm font-black shadow-[3px_3px_0px_#111111] hover:bg-[#ffd033] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
-            >
-              <span>{isBR ? 'Tuckar meus links reais agora' : 'Tuck my real links now'}</span>
-              <ArrowRight size={16} strokeWidth={3} />
-            </button>
-          </div>
+          <button
+            onClick={onGetStarted}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl border-3 border-black bg-white text-sm font-black text-neutral-900 shadow-[4px_4px_0px_#111111] hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
+          >
+            <span>{isBR ? 'Começar Grátis Agora' : 'Start Free Now'}</span>
+            <ArrowRight size={18} strokeWidth={3} />
+          </button>
         </div>
       </div>
     </section>
   );
 };
+
+
