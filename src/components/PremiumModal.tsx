@@ -31,7 +31,7 @@ import {
   SupportedBillingCountry,
   getBillingPlanPricing,
 } from '../config/billing';
-import { TuckyPremiumIllustration } from './TuckyPremiumIllustration';
+import { TuckyProIllustration } from './TuckyProIllustration';
 import { PinkHeartIcon } from './PinkHeartIcon';
 import { CharacterAvatar, CharacterType } from './CharacterAvatar';
 
@@ -514,9 +514,9 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 <div className="flex-1 overflow-y-auto pb-44 overscroll-contain">
                   {/* TOP HERO SECTION */}
                   <div className="relative pt-6 px-5 pb-2 flex flex-col items-center text-center">
-                    {/* Pure Code Premium Mascot Illustration with Golden Crown & Folders */}
-                    <div className="w-full max-w-xs mb-2">
-                      <TuckyPremiumIllustration />
+                    {/* 3D Mascot SVG with Crown & Chain at the top */}
+                    <div className="w-full max-w-[190px] sm:max-w-[220px] mb-2 mx-auto">
+                      <TuckyProIllustration />
                     </div>
 
                     {/* Main Headline */}

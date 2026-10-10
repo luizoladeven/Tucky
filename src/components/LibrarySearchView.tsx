@@ -441,13 +441,13 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                   <div
                     key={link.id}
                     onClick={() => setSelectedDetailLink(link)}
-                    className="group relative flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
                   >
-                    {/* NEW / NOVO Sticker Badge at exact angle matching Screenshot */}
+                    {/* NEW / NOVO Sticker Badge contained strictly inside card */}
                     {link.isNew && (
-                      <div className="absolute -top-2.5 -left-2 z-20 rounded-md bg-[#FFC436] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-md -rotate-[13deg] pointer-events-none select-none">
+                      <span className="absolute top-2.5 left-2.5 z-10 rounded-md border-1.5 border-black bg-[#FFC436] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-black shadow-[1.5px_1.5px_0px_#000000] pointer-events-none select-none">
                         {isBR ? 'NOVO' : 'NEW'}
-                      </div>
+                      </span>
                     )}
 
                     {/* Top Thumbnail Container (Aspect 4:3) */}
@@ -641,13 +641,13 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                         <div
                           key={link.id}
                           onClick={() => setSelectedDetailLink(link)}
-                          className="group relative flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
+                          className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
                         >
-                          {/* NEW / NOVO Sticker Badge at exact angle matching Screenshot */}
+                          {/* NEW / NOVO Sticker Badge contained strictly inside card */}
                           {link.isNew && (
-                            <div className="absolute -top-2.5 -left-2 z-20 rounded-md bg-[#FFC436] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-md -rotate-[13deg] pointer-events-none select-none">
+                            <span className="absolute top-2.5 left-2.5 z-10 rounded-md border-1.5 border-black bg-[#FFC436] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-black shadow-[1.5px_1.5px_0px_#000000] pointer-events-none select-none">
                               {isBR ? 'NOVO' : 'NEW'}
-                            </div>
+                            </span>
                           )}
 
                           {/* Thumbnail */}

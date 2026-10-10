@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react';
-import { ArrowLeft, ArrowRight, ExternalLink, Info, Folder, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink, Folder, Play } from 'lucide-react';
 import { LinkItem, Collection } from '../types';
 import { useI18n } from '../context/I18nContext';
 
@@ -11,7 +11,7 @@ interface DeckReaderViewProps {
   initialIndex?: number;
   onClose: () => void;
   onOpenUrl: (url: string) => void;
-  onOpenDetail: (link: LinkItem) => void;
+  onOpenDetail?: (link: LinkItem) => void;
 }
 
 export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
@@ -26,7 +26,11 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
   const { country } = useI18n();
   const isBR = country === 'BR';
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const currentIndexRef = useRef(currentIndex);
+  currentIndexRef.current = currentIndex;
+
   const [isAnimating, setIsAnimating] = useState(false);
+  const isAnimatingRef = useRef(false);
   const isDraggingRef = useRef(false);
 
   // Smooth 1:1 Motion values for touch & drag
@@ -51,35 +55,58 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
   const currentLink = links[currentIndex] || links[0];
   const nextLink = currentIndex < total - 1 ? links[currentIndex + 1] : null;
 
-  // Smoothly advances to next card with exit animation
-  const goToNext = async () => {
-    if (currentIndex >= total - 1 || isAnimating) return;
-    setIsAnimating(true);
-    const exitTarget = typeof window !== 'undefined' ? -window.innerWidth * 0.95 : -400;
-    await animate(dragX, exitTarget, {
-      duration: 0.28,
-      ease: [0.25, 1, 0.5, 1],
-    });
-    setCurrentIndex((prev) => Math.min(prev + 1, total - 1));
-    dragX.set(0);
-    setIsAnimating(false);
+  // Ultra-reliable swipe handler that cannot get stuck
+  const handleSwipe = async (direction: 'next' | 'prev') => {
+    if (isAnimatingRef.current) return;
+    const curr = currentIndexRef.current;
+
+    if (direction === 'next') {
+      if (curr >= total - 1) {
+        animate(dragX, 0, { type: 'spring', stiffness: 500, damping: 30 });
+        return;
+      }
+      isAnimatingRef.current = true;
+      setIsAnimating(true);
+      try {
+        const exitTarget = typeof window !== 'undefined' ? -Math.max(window.innerWidth * 0.9, 420) : -420;
+        await animate(dragX, exitTarget, {
+          duration: 0.22,
+          ease: [0.25, 1, 0.5, 1],
+        });
+        setCurrentIndex((prev) => Math.min(prev + 1, total - 1));
+        dragX.set(0);
+      } catch {
+        dragX.set(0);
+      } finally {
+        isAnimatingRef.current = false;
+        setIsAnimating(false);
+      }
+    } else {
+      if (curr <= 0) {
+        animate(dragX, 0, { type: 'spring', stiffness: 500, damping: 30 });
+        return;
+      }
+      isAnimatingRef.current = true;
+      setIsAnimating(true);
+      try {
+        const exitTarget = typeof window !== 'undefined' ? Math.max(window.innerWidth * 0.9, 420) : 420;
+        await animate(dragX, exitTarget, {
+          duration: 0.22,
+          ease: [0.25, 1, 0.5, 1],
+        });
+        setCurrentIndex((prev) => Math.max(prev - 1, 0));
+        dragX.set(0);
+      } catch {
+        dragX.set(0);
+      } finally {
+        isAnimatingRef.current = false;
+        setIsAnimating(false);
+      }
+    }
   };
 
-  // Smoothly returns to previous card
-  const goToPrev = async () => {
-    if (currentIndex <= 0 || isAnimating) return;
-    setIsAnimating(true);
-    const enterFrom = typeof window !== 'undefined' ? -window.innerWidth * 0.8 : -350;
-    setCurrentIndex((prev) => Math.max(prev - 1, 0));
-    dragX.set(enterFrom);
-    await animate(dragX, 0, {
-      type: 'spring',
-      stiffness: 340,
-      damping: 28,
-      mass: 0.85,
-    });
-    setIsAnimating(false);
-  };
+  const goToNext = () => handleSwipe('next');
+  const goToPrev = () => handleSwipe('prev');
 
   const getPlatformInfo = (url: string, domain: string) => {
     const lower = url.toLowerCase();
@@ -174,14 +201,14 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
         </div>
 
         {/* Middle Information Area */}
-        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between overflow-y-auto bg-white">
+        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-start overflow-y-auto bg-white">
           <div>
             <h3 className="text-base sm:text-lg font-black text-neutral-900 leading-tight line-clamp-2">
               {link.title || link.url}
             </h3>
 
             {link.description && (
-              <p className="mt-2 text-xs sm:text-sm font-medium text-neutral-700 line-clamp-4 leading-relaxed">
+              <p className="mt-2 text-xs sm:text-sm font-medium text-neutral-700 line-clamp-5 leading-relaxed">
                 {link.description}
               </p>
             )}
@@ -198,23 +225,6 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 ))}
               </div>
             )}
-          </div>
-
-          {/* Bottom "View details" Action Button */}
-          <div className="pt-3 pointer-events-auto">
-            <div className="border-t border-black/10 mb-3" />
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isTopCard && !isDraggingRef.current) {
-                  onOpenDetail(link);
-                }
-              }}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-white py-2.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 cursor-pointer transition-all"
-            >
-              <Info size={15} strokeWidth={2.4} />
-              <span>{isBR ? 'Ver detalhes' : 'View details'}</span>
-            </button>
           </div>
         </div>
       </div>
@@ -267,10 +277,24 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
         {/* Main Swipable Card Area with Realistic Deck Stack */}
         <div className="flex-1 flex items-center justify-center px-5 py-2 w-full max-w-md mx-auto relative overflow-hidden">
           <div className="relative w-full h-[62vh] max-h-[580px] min-h-[460px] flex items-center justify-center">
-            {/* UNDERLYING CARD (Revealed underneath while dragging, as in Screenshot_20260913-172854.png) */}
+            {/* 3RD UNDERLYING CARD (For depth & virtualization stability) */}
+            {currentIndex < total - 2 && (
+              <div
+                key={`deck-3-${links[currentIndex + 2].id}`}
+                style={{
+                  transform: 'scale(0.91) translateY(10px) rotate(4deg)',
+                  opacity: 0.65,
+                }}
+                className="absolute inset-0 z-0 w-full rounded-[28px] border-2.5 border-black bg-white shadow-[4px_4px_0px_#000000] overflow-hidden flex flex-col justify-between pointer-events-none"
+              >
+                {renderCardContent(links[currentIndex + 2], false)}
+              </div>
+            )}
+
+            {/* 2ND UNDERLYING CARD (Revealed underneath while dragging) */}
             {nextLink && (
               <motion.div
-                key={`under-${nextLink.id}`}
+                key={`deck-2-${nextLink.id}`}
                 style={{
                   scale: nextCardScale,
                   rotate: nextCardRotate,
@@ -294,8 +318,8 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 touchAction: 'none',
               }}
               drag={!isAnimating ? 'x' : false}
-              dragConstraints={{ left: currentIndex === total - 1 ? 0 : -300, right: currentIndex === 0 ? 0 : 300 }}
-              dragElastic={0.2}
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.8}
               onDragStart={() => {
                 isDraggingRef.current = true;
               }}
@@ -304,41 +328,20 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                   isDraggingRef.current = false;
                 }, 50);
 
-                if (isAnimating) return;
+                if (isAnimatingRef.current) return;
 
                 const offset = info.offset.x;
                 const velocity = info.velocity.x;
-                const threshold = 40;
+                const threshold = 45;
 
-                // 1. Swiped LEFT past threshold -> advance EXACTLY 1 position
-                if ((offset < -threshold || velocity < -250) && currentIndex < total - 1) {
-                  setIsAnimating(true);
-                  await animate(dragX, -350, {
-                    type: 'spring',
-                    stiffness: 340,
-                    damping: 28,
-                  });
-                  setCurrentIndex((prev) => Math.min(prev + 1, total - 1));
-                  dragX.set(0);
-                  setIsAnimating(false);
-                }
-                // 2. Swiped RIGHT past threshold -> go back EXACTLY 1 position
-                else if ((offset > threshold || velocity > 250) && currentIndex > 0) {
-                  setIsAnimating(true);
-                  await animate(dragX, 350, {
-                    type: 'spring',
-                    stiffness: 340,
-                    damping: 28,
-                  });
-                  setCurrentIndex((prev) => Math.max(prev - 1, 0));
-                  dragX.set(0);
-                  setIsAnimating(false);
-                }
-                // 3. Under threshold or bounds -> spring bounce back to center
-                else {
+                if (offset < -threshold || velocity < -180) {
+                  await handleSwipe('next');
+                } else if (offset > threshold || velocity > 180) {
+                  await handleSwipe('prev');
+                } else {
                   animate(dragX, 0, {
                     type: 'spring',
-                    stiffness: 450,
+                    stiffness: 500,
                     damping: 28,
                   });
                 }

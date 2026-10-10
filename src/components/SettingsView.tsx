@@ -80,6 +80,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const { isInstallable, isInstalled, isIOS, isInIframe, install } = usePWAInstall();
   const [isPWAInstallModalOpen, setIsPWAInstallModalOpen] = useState(false);
+  const [isPWAInstalled, setIsPWAInstalled] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as any).standalone === true ||
+      localStorage.getItem('pwa-installed') === 'true' ||
+      isInstalled
+    );
+  });
+
+  useEffect(() => {
+    const handleAppInstalled = () => {
+      try {
+        localStorage.setItem('pwa-installed', 'true');
+        setIsPWAInstalled(true);
+      } catch {}
+    };
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => window.removeEventListener('appinstalled', handleAppInstalled);
+  }, [isInstalled]);
 
   const [activeModal, setActiveModal] = useState<'feedback' | 'privacy' | 'terms' | null>(null);
   const [isGoProModalOpen, setIsGoProModalOpen] = useState(false);
@@ -673,64 +693,66 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* DOWNLOAD / INSTALL SECTION - Friendly wording, no visible technical PWA jargon */}
-        <div>
-          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
-            {isBR ? 'Aplicativo no Celular' : 'Mobile App'}
-          </div>
-          <div className="rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]">
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000] shrink-0">
-                  <Download size={22} className="text-black" strokeWidth={2.5} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-black text-neutral-900">
-                      {isBR ? 'Baixar App no Celular' : 'Download App to Phone'}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-neutral-500 font-semibold mt-0.5 leading-tight">
-                    {isBR
-                      ? 'Instale na sua tela inicial: 100% offline, rápido e sem precisar de loja de aplicativos.'
-                      : 'Install on your home screen: 100% offline, fast, and no app store needed.'}
-                  </div>
-                </div>
-              </div>
+        {!isPWAInstalled && (
+          <div>
+            <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+              {isBR ? 'Aplicativo no Celular' : 'Mobile App'}
             </div>
-
-            {/* Action Button / Installed Badge */}
-            {isInstalled ? (
-              <div className="flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 py-2.5 text-xs font-black text-emerald-800">
-                <CheckCircle2 size={16} />
-                <span>{isBR ? 'App Já Instalado no Celular' : 'App Already Installed on Device'}</span>
+            <div className="rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000] shrink-0">
+                    <Download size={22} className="text-black" strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-black text-neutral-900">
+                        {isBR ? 'Baixar App no Celular' : 'Download App to Phone'}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-neutral-500 font-semibold mt-0.5 leading-tight">
+                      {isBR
+                        ? 'Instale na sua tela inicial: 100% offline, rápido e sem precisar de loja de aplicativos.'
+                        : 'Install on your home screen: 100% offline, fast, and no app store needed.'}
+                    </div>
+                  </div>
+                </div>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleInstallPwaClick}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed35b] transition-all cursor-pointer"
-              >
-                <Download size={18} strokeWidth={2.5} />
-                <span>
-                  {isInstallable
-                    ? isBR
-                      ? 'Baixar e Instalar Agora'
-                      : 'Download & Install Now'
-                    : isBR
-                    ? 'Instalar Aplicativo no Celular'
-                    : 'Install Mobile Application'}
-                </span>
-              </button>
-            )}
+
+              {/* Action Button / Installed Badge */}
+              {isInstalled ? (
+                <div className="flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 py-2.5 text-xs font-black text-emerald-800">
+                  <CheckCircle2 size={16} />
+                  <span>{isBR ? 'App Já Instalado no Celular' : 'App Already Installed on Device'}</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleInstallPwaClick}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed35b] transition-all cursor-pointer"
+                >
+                  <Download size={18} strokeWidth={2.5} />
+                  <span>
+                    {isInstallable
+                      ? isBR
+                        ? 'Baixar e Instalar Agora'
+                        : 'Download & Install Now'
+                      : isBR
+                      ? 'Instalar Aplicativo no Celular'
+                      : 'Install Mobile Application'}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* REVIEW SECTION - COMPACT */}
         <div>
           <div className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-neutral-600">
             {isBR ? 'Sua Avaliação do Tucky' : 'Your Tucky Review'}
           </div>
-          <div className="rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
+          <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#FFE600] shadow-[1px_1px_0px_#000000] shrink-0">
@@ -897,7 +919,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       : 'bg-neutral-100 text-neutral-700 hover:bg-white'
                   }`}
                 >
-                  <span>🇧🇷</span>
                   <span>Português</span>
                 </button>
 
@@ -914,7 +935,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       : 'bg-neutral-100 text-neutral-700 hover:bg-white'
                   }`}
                 >
-                  <span>🇺🇸</span>
                   <span>English</span>
                 </button>
               </div>

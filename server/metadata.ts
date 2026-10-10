@@ -348,18 +348,9 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
     // Graceful fallback
   }
 
-  // Fallback placeholder image if none found
+  // Fallback placeholder image if none found - keep undefined so frontend renders letter/favicon fallback instead of generic stock photo
   if (!imageUrl) {
-    const hash = Math.abs(hashString(normalizedUrl)) % 6;
-    const fallbackImages = [
-      'https://images.unsplash.com/photo-1507842229451-79b1be886a07?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&auto=format&fit=crop&q=80',
-    ];
-    imageUrl = fallbackImages[hash];
+    imageUrl = undefined;
   }
 
   return {

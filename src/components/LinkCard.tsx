@@ -2,12 +2,14 @@ import React, { useRef } from 'react';
 import { LinkItem } from '../types';
 import { Pin, MoreVertical, Check, Play, Loader2, Globe, Instagram, Youtube, Twitter } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
+import { triggerHaptic } from '../utils/haptics';
 
 interface LinkCardProps {
   link: LinkItem;
   viewMode?: 'grid' | 'list';
   isSelectMode?: boolean;
   isSelected?: boolean;
+  isNew?: boolean;
   onSelect?: () => void;
   onOpenActions: (link: LinkItem) => void;
   onOpenUrl: (url: string) => void;
@@ -19,30 +21,82 @@ export const LinkCard: React.FC<LinkCardProps> = ({
   viewMode = 'grid',
   isSelectMode = false,
   isSelected = false,
+  isNew,
   onSelect,
   onOpenActions,
   onOpenUrl,
   onOpenDetail,
 }) => {
+  const showNew = isNew !== undefined ? isNew : link.isNew;
   const { country } = useI18n();
   const isBR = country === 'BR';
+  const touchStartRef = useRef<{ x: number; y: number; time: number }>({ x: 0, y: 0, time: 0 });
+  const isDraggingRef = useRef(false);
   const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const didLongPressRef = useRef(false);
 
-  const handleTouchStart = () => {
-    if (isSelectMode) return;
-    holdTimerRef.current = setTimeout(() => {
-      onOpenActions(link);
-    }, 550);
-  };
-
-  const handleTouchEnd = () => {
+  const clearHoldTimer = () => {
     if (holdTimerRef.current) {
       clearTimeout(holdTimerRef.current);
       holdTimerRef.current = null;
     }
   };
 
-  const handleClick = (e: React.MouseEvent) => {
+  const handleTouchStart = (e: React.TouchEvent | React.MouseEvent | React.PointerEvent) => {
+    isDraggingRef.current = false;
+    didLongPressRef.current = false;
+    clearHoldTimer();
+
+    const clientX = 'touches' in e ? e.touches[0].clientX : (e as React.MouseEvent).clientX;
+    const clientY = 'touches' in e ? e.touches[0].clientY : (e as React.MouseEvent).clientY;
+    touchStartRef.current = { x: clientX, y: clientY, time: Date.now() };
+
+    // Don't start long-press in selection mode or saving state
+    if (isSelectMode || link.isSaving) return;
+
+    // Start 480ms hold timer to open the editor if user holds fixamente without scrolling
+    holdTimerRef.current = setTimeout(() => {
+      if (!isDraggingRef.current) {
+        didLongPressRef.current = true;
+        triggerHaptic(true, [45, 30, 45]);
+        onOpenActions(link);
+      }
+    }, 480);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent | React.MouseEvent | React.PointerEvent) => {
+    const clientX = 'touches' in e ? e.touches[0].clientX : (e as React.MouseEvent).clientX;
+    const clientY = 'touches' in e ? e.touches[0].clientY : (e as React.MouseEvent).clientY;
+    const deltaX = Math.abs(clientX - touchStartRef.current.x);
+    const deltaY = Math.abs(clientY - touchStartRef.current.y);
+
+    // If movement exceeds 8px, it is a scroll/swipe -> cancel hold timer immediately
+    if (deltaX > 8 || deltaY > 8) {
+      isDraggingRef.current = true;
+      clearHoldTimer();
+    }
+  };
+
+  const handleTouchCancel = () => {
+    clearHoldTimer();
+  };
+
+  const handlePointerUp = (e: React.PointerEvent | React.MouseEvent | React.TouchEvent) => {
+    e.stopPropagation();
+    clearHoldTimer();
+
+    // If user held fixamente and triggered editor, suppress regular tap action
+    if (didLongPressRef.current) {
+      didLongPressRef.current = false;
+      return;
+    }
+
+    if (isDraggingRef.current) return;
+
+    const duration = Date.now() - touchStartRef.current.time;
+    // Suppress if held too long without triggering
+    if (touchStartRef.current.time > 0 && duration > 450) return;
+
     if (isSelectMode) {
       onSelect?.();
       return;
@@ -58,6 +112,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
 
   const handleMoreClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    clearHoldTimer();
     onOpenActions(link);
   };
 
@@ -166,18 +221,22 @@ export const LinkCard: React.FC<LinkCardProps> = ({
   if (viewMode === 'grid') {
     return (
       <div
-        onClick={handleClick}
         onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handlePointerUp}
+        onTouchCancel={handleTouchCancel}
         onMouseDown={handleTouchStart}
-        onMouseUp={handleTouchEnd}
-        className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none ${
+        onMouseMove={handleTouchMove}
+        onMouseUp={handlePointerUp}
+        onMouseLeave={handleTouchCancel}
+        onContextMenu={(e) => e.preventDefault()}
+        className={`group relative flex flex-col justify-between overflow-visible rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none ${
           isSelected ? 'ring-2.5 ring-[#FDC835] bg-amber-50/50' : ''
         }`}
       >
         {/* Selection Checkbox Overlay in Bulk Mode */}
         {isSelectMode && (
-          <div className="absolute top-2 left-2 z-20">
+          <div className="absolute top-2.5 left-2.5 z-20">
             <div
               className={`flex h-5 w-5 items-center justify-center rounded-full border-2 border-black shadow-xs transition-colors ${
                 isSelected ? 'bg-[#FDC835]' : 'bg-white'
@@ -188,22 +247,22 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           </div>
         )}
 
-        {/* NEW / NOVO Sticker Badge tilted */}
-        {!isSelectMode && link.isNew && (
-          <div className="absolute -top-1.5 -left-1.5 z-20 rounded-md bg-[#FFC436] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-black shadow-xs -rotate-[13deg] pointer-events-none select-none">
+        {/* NEW / NOVO Sticker Badge on the outer curved top-left corner */}
+        {!isSelectMode && showNew && (
+          <span className="absolute -top-2.5 -left-2 z-20 rounded-md border-1.5 border-black bg-[#FFC436] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-black shadow-[2px_2px_0px_#000000] -rotate-6 pointer-events-none select-none">
             {isBR ? 'NOVO' : 'NEW'}
-          </div>
+          </span>
         )}
 
-        {/* Pinned Badge on top-right (Exact match to Screenshot) */}
+        {/* Pinned Badge on top-right */}
         {link.isPinned && (
-          <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-lg border-2 border-black bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]">
+          <div className="absolute top-2.5 right-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-lg border-2 border-black bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]">
             <Pin size={12} className="fill-black text-black" />
           </div>
         )}
 
-        {/* Thumbnail Image - Compact aspect 4:3 matching Screenshot */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden border-b-2.5 border-black bg-neutral-900">
+        {/* Thumbnail Image - Compact aspect 4:3 with smooth neo-brutalist styling & rounded top corners */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-[13.5px] border-b-2.5 border-black bg-neutral-900">
           {link.imageUrl ? (
             <img
               src={link.imageUrl}
@@ -218,8 +277,26 @@ export const LinkCard: React.FC<LinkCardProps> = ({
               }}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#FAF6EE] text-2xl font-black">
-              🔗
+            <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#FFF9E6] to-[#FDE8AA] p-3 text-center select-none">
+              {link.favicon ? (
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] mb-1.5">
+                  <img
+                    src={link.favicon}
+                    alt=""
+                    className="h-5 w-5 object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] mb-1.5 text-base font-black text-black">
+                  {link.domain ? link.domain.charAt(0).toUpperCase() : '🔗'}
+                </div>
+              )}
+              <span className="text-[11px] font-black text-neutral-800 tracking-tight truncate max-w-[120px]">
+                {formatDomain()}
+              </span>
             </div>
           )}
 
@@ -233,14 +310,14 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           )}
         </div>
 
-        {/* Content Body - Compact and clean matching Screenshot */}
-        <div className="p-2.5 flex flex-col justify-between min-h-[56px] bg-white">
+        {/* Content Body - Compact, modern and balanced */}
+        <div className="p-3 flex flex-col justify-between min-h-[58px] bg-white rounded-b-[13.5px]">
           <h4 className="text-xs font-black leading-snug tracking-tight text-neutral-900 group-hover:text-black line-clamp-1">
-            {link.title}
+            {link.title || link.url}
           </h4>
 
           {/* Domain & Favicon Row */}
-          <div className="mt-1 flex items-center justify-between">
+          <div className="mt-1.5 flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600 truncate">
               {renderDomainIcon()}
               <span className="truncate">{formatDomain()}</span>
@@ -249,8 +326,11 @@ export const LinkCard: React.FC<LinkCardProps> = ({
             {!isSelectMode && (
               <button
                 type="button"
+                onTouchStart={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={handleMoreClick}
-                className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 text-neutral-400 hover:text-black"
+                className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 text-neutral-400 hover:text-black cursor-pointer"
                 aria-label="Link actions"
               >
                 <MoreVertical size={13} />
@@ -265,11 +345,15 @@ export const LinkCard: React.FC<LinkCardProps> = ({
   // List Item View
   return (
     <div
-      onClick={handleClick}
       onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handlePointerUp}
+      onTouchCancel={handleTouchCancel}
       onMouseDown={handleTouchStart}
-      onMouseUp={handleTouchEnd}
+      onMouseMove={handleTouchMove}
+      onMouseUp={handlePointerUp}
+      onMouseLeave={handleTouchCancel}
+      onContextMenu={(e) => e.preventDefault()}
       className={`group relative flex items-center justify-between gap-3 rounded-2xl border-2.5 border-black bg-white p-3 shadow-[2.5px_2.5px_0px_#000000] hover:translate-x-[-1px] hover:shadow-[3.5px_3.5px_0px_#000000] active:translate-x-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none transition-all ${
         isSelected ? 'ring-2.5 ring-[#FDC835] bg-amber-50/50' : ''
       }`}
@@ -321,7 +405,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
       {/* Info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 mb-1">
-          {link.isNew && (
+          {showNew && (
             <span className="rounded-md border border-black bg-[#FDC835] px-1 text-[8px] font-black uppercase text-black">
               NEW
             </span>

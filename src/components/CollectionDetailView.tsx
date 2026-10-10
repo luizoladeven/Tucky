@@ -368,6 +368,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
 
   // Full sorted links
   const sortedLinks = [...pinnedLinks, ...unpinnedLinks];
+  const lastLinkId = sortedLinks[0]?.id;
 
   const toggleSelectId = (id: string) => {
     if (selectedIds.includes(id)) {
@@ -405,7 +406,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   return (
     <div className="flex-1 flex flex-col pb-20 select-none">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-30 border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5 shadow-xs">
+      <div className="sticky top-0 z-40 border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5 shadow-xs">
         {isSelectMode ? (
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-black text-neutral-900 tracking-tight shrink-0">
@@ -713,6 +714,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         viewMode="grid"
                         isSelectMode={isSelectMode}
                         isSelected={selectedIds.includes(link.id)}
+                        isNew={link.id === lastLinkId}
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
@@ -729,6 +731,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         viewMode="list"
                         isSelectMode={isSelectMode}
                         isSelected={selectedIds.includes(link.id)}
+                        isNew={link.id === lastLinkId}
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
@@ -757,6 +760,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         viewMode="grid"
                         isSelectMode={isSelectMode}
                         isSelected={selectedIds.includes(link.id)}
+                        isNew={link.id === lastLinkId}
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
@@ -773,6 +777,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         viewMode="list"
                         isSelectMode={isSelectMode}
                         isSelected={selectedIds.includes(link.id)}
+                        isNew={link.id === lastLinkId}
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
