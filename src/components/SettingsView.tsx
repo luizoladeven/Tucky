@@ -663,16 +663,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="relative h-16 w-16 rounded-full border-2.5 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 shrink-0">
+              <div
+                className="relative h-16 w-16 rounded-full border-2.5 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 shrink-0 select-none"
+                onContextMenu={(e) => e.preventDefault()}
+              >
                 {profileAvatar ? (
-                  <img src={profileAvatar} alt="Avatar" className="h-full w-full object-cover" />
+                  <>
+                    <img
+                      src={profileAvatar}
+                      alt="Avatar"
+                      draggable={false}
+                      onDragStart={(e) => e.preventDefault()}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="h-full w-full object-cover pointer-events-none select-none [-webkit-touch-callout:none]"
+                    />
+                    <div
+                      className="absolute inset-0 z-5 bg-transparent select-none [-webkit-touch-callout:none]"
+                      onContextMenu={(e) => e.preventDefault()}
+                      draggable={false}
+                    />
+                  </>
                 ) : (
                   <div className="h-full w-full flex items-center justify-center font-black text-lg bg-[#FFE600] text-black">
                     {(profileName || 'U').charAt(0).toUpperCase()}
                   </div>
                 )}
                 {isEditingProfile && (
-                  <label className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-[10px] font-black cursor-pointer opacity-80 hover:opacity-100">
+                  <label className="absolute inset-0 z-20 bg-black/40 flex items-center justify-center text-white text-[10px] font-black cursor-pointer opacity-80 hover:opacity-100">
                     <UploadCloud size={16} />
                     <input type="file" accept="image/*" className="hidden" onChange={handleAvatarFileChange} />
                   </label>

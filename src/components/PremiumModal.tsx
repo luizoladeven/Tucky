@@ -789,17 +789,30 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                         <div>
                           {/* Top Persona Header with Profile Photo & Details */}
                           <div className="flex items-center gap-3 mb-2.5">
-                            <div className="relative shrink-0 h-11 w-11 rounded-full border-2 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 flex items-center justify-center text-xs font-black">
+                            <div
+                              className="relative shrink-0 h-11 w-11 rounded-full border-2 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 flex items-center justify-center text-xs font-black select-none"
+                              onContextMenu={(e) => e.preventDefault()}
+                            >
                               {item.avatarUrl ? (
-                                <img
-                                  src={item.avatarUrl}
-                                  alt={item.name}
-                                  referrerPolicy="no-referrer"
-                                  className="h-full w-full object-cover"
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = 'none';
-                                  }}
-                                />
+                                <>
+                                  <img
+                                    src={item.avatarUrl}
+                                    alt={item.name}
+                                    referrerPolicy="no-referrer"
+                                    draggable={false}
+                                    onDragStart={(e) => e.preventDefault()}
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    className="h-full w-full object-cover pointer-events-none select-none [-webkit-touch-callout:none]"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    }}
+                                  />
+                                  <div
+                                    className="absolute inset-0 z-10 bg-transparent select-none [-webkit-touch-callout:none]"
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    draggable={false}
+                                  />
+                                </>
                               ) : (
                                 (item.name || 'U').charAt(0).toUpperCase()
                               )}

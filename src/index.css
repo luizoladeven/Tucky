@@ -190,4 +190,13 @@ body {
   background-color: #FFE5ED !important;
 }
 
+/* Image download lock / Anti-save for profile photos */
+img.pointer-events-none {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+}
+
+
 

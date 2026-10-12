@@ -720,17 +720,30 @@ function PublicReviewsSection({ isBR }: { isBR: boolean }) {
             >
               <div>
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="relative shrink-0 h-12 w-12 rounded-full border-2 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 flex items-center justify-center text-sm font-black">
+                  <div
+                    className="relative shrink-0 h-12 w-12 rounded-full border-2 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 flex items-center justify-center text-sm font-black select-none"
+                    onContextMenu={(e) => e.preventDefault()}
+                  >
                     {rev.avatarUrl ? (
-                      <img
-                        src={rev.avatarUrl}
-                        alt={rev.name}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
+                      <>
+                        <img
+                          src={rev.avatarUrl}
+                          alt={rev.name}
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          onDragStart={(e) => e.preventDefault()}
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="h-full w-full object-cover pointer-events-none select-none [-webkit-touch-callout:none]"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                        <div
+                          className="absolute inset-0 z-10 bg-transparent select-none [-webkit-touch-callout:none]"
+                          onContextMenu={(e) => e.preventDefault()}
+                          draggable={false}
+                        />
+                      </>
                     ) : (
                       (rev.name || 'U').charAt(0).toUpperCase()
                     )}
