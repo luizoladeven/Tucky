@@ -1259,7 +1259,9 @@ function TuckyApp() {
                 await api.updateLink(id, updates);
                 setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
               }}
-              onRefreshMetadata={handleRefreshMetadata}
+              onRefreshMetadata={async (link) => {
+                await handleRefreshMetadata(link);
+              }}
               onDeleteLink={handleDeleteLink}
               onShareLink={handleShareLink}
               onMoveLink={handleOpenMoveLink}
@@ -1295,7 +1297,9 @@ function TuckyApp() {
                 await api.updateLink(id, updates);
                 setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
               }}
-              onRefreshMetadata={handleRefreshMetadata}
+              onRefreshMetadata={async (link) => {
+                await handleRefreshMetadata(link);
+              }}
               onDeleteLink={handleDeleteLink}
               onShareLink={handleShareLink}
               onMoveLink={handleOpenMoveLink}

@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { LinkItem } from '../types';
-import { Pin, MoreVertical, Check, Play, Loader2, Globe, Instagram, Youtube, Twitter } from 'lucide-react';
+import { Pin, MoreVertical, Check, Play, Loader2, Globe } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { triggerHaptic } from '../utils/haptics';
 
@@ -134,13 +134,29 @@ export const LinkCard: React.FC<LinkCardProps> = ({
       );
     }
     if (lower.includes('twitter.com') || lower.includes('x.com')) {
-      return <Twitter size={12} className="text-black shrink-0" strokeWidth={2.3} />;
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="text-black shrink-0">
+          <path d="M4 4l11.733 16h4.267l-11.733 -16z" />
+          <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
+        </svg>
+      );
     }
     if (lower.includes('instagram.com') || lower.includes('instagr.am')) {
-      return <Instagram size={12} className="text-[#E1306C] shrink-0" strokeWidth={2.3} />;
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#E1306C" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+      );
     }
     if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
-      return <Youtube size={12} className="text-[#FF0000] shrink-0" strokeWidth={2.3} />;
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FF0000" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+          <path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"></path>
+          <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor"></polygon>
+        </svg>
+      );
     }
     if (link.favicon) {
       return (

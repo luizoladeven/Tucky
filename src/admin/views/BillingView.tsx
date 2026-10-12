@@ -339,7 +339,7 @@ export const BillingView: React.FC = () => {
                           </span>
                           <span className="text-[11px] font-bold text-neutral-700">
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: sub.currency || 'BRL' }).format(sub.amount / 100)}
-                            {sub.recurring_interval === 'year' ? '/ano' : '/mês'}
+                            {sub.recurringInterval === 'year' ? '/ano' : '/mês'}
                           </span>
                         </div>
                       </td>

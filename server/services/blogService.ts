@@ -18,6 +18,54 @@ function sanitizeText(str: string): string {
 }
 
 export const blogService = {
+  async ensureDefaultBlogPosts() {
+    try {
+      const countRes = await db.query('SELECT COUNT(*)::int AS cnt FROM blog_posts');
+      const count = countRes.rows[0]?.cnt || 0;
+      if (count === 0) {
+        const defaultPosts = [
+          {
+            id: "criptografia-links",
+            title: "Por que criptografia ponta-a-ponta importa até para uma lista de links",
+            subtitle: "Parece exagero cifrar uma lista de favoritos — até você pensar no que ela revela sobre você.",
+            content: `Uma lista de links parece o tipo de dado mais inofensivo que existe. Não é um extrato bancário, não é uma conversa. É só... uma lista. Mas pare pra pensar no que ela realmente contém: os artigos que você pesquisou às 2h da manhã, os vídeos que guardou pra "ver depois", os posts sobre um problema de saúde, uma vaga de emprego, um relacionamento. Junte o suficiente desses links e você tem, sem querer, um mapa bem detalhado de alguém.\n\nÉ por isso que tratamos sua biblioteca como tratamos qualquer dado sensível: com criptografia ponta-a-ponta. Na prática, isso significa que o conteúdo é cifrado no seu aparelho antes de sair dele. O que chega aos nossos servidores é texto cifrado — não o link em si, não o título, não a miniatura. Nós não temos a chave. Só você tem.\n\nIsso muda algumas coisas na engenharia. Buscar dentro de dados cifrados é mais difícil do que buscar em texto plano, então tivemos que pensar em como fazer isso sem abrir mão da criptografia — e sem abrir mão da busca instantânea que é o motivo de você usar o Tucky. Preferimos gastar esse esforço de engenharia a pedir que você confie cegamente em uma política de privacidade.\n\nA conclusão simples é essa: privacidade não devia ser um recurso premium escondido nas configurações. Devia ser a arquitetura padrão. Uma lista de links guarda mais sobre você do que parece — e por isso ela merece o mesmo cuidado que qualquer outro dado seu.`,
+            slug: "criptografia-links",
+            status: "PUBLISHED",
+            published_at: new Date(Date.now() - 86400000 * 5),
+          },
+          {
+            id: "organizar-sem-trabalho",
+            title: "Organizar sem virar um segundo trabalho: como pensamos as coleções do Tucky",
+            subtitle: "A maioria dos gerenciadores de links pede que você vire bibliotecário. O Tucky não pede isso.",
+            content: `Testamos várias versões do Tucky antes de chegar no sistema de coleções que existe hoje, e quase todas erravam no mesmo lugar: pediam demais de quem só queria salvar um link rápido. Tags obrigatórias, pastas aninhadas em quatro níveis, categorização no momento de salvar. O resultado é sempre o mesmo — as pessoas param de organizar e a ferramenta vira uma pilha.\n\nA decisão que mudou tudo foi separar "salvar" de "organizar" em dois momentos diferentes. Salvar precisa ser instantâneo: você está no meio de um vídeo, de um post, de uma leitura, e não quer parar pra pensar em taxonomia. Por isso o save rápido no Tucky não pede nada — cai numa caixa de entrada e pronto.\n\nOrganizar acontece depois, em lote, quando você já tem uma pilha de coisas pra arrumar — geralmente um domingo à noite ou uma pausa no trabalho. É aí que a seleção múltipla entra: você marca vários links de uma vez e move todos pra coleção certa em um gesto. Sem abrir item por item, sem burocracia.\n\nColeções no Tucky também não têm hierarquia forçada. Você pode ter "Learning & Research" e "Coffee & Chill Spots" lado a lado, sem que um precise ser subpasta do outro. A ideia é que a estrutura reflita como você realmente pensa sobre as coisas que salva — não como um sistema de arquivos acha que você deveria pensar.`,
+            slug: "organizar-sem-trabalho",
+            status: "PUBLISHED",
+            published_at: new Date(Date.now() - 86400000 * 3),
+          },
+          {
+            id: "saindo-do-pocket",
+            title: "Saindo do Pocket: um guia rápido de migração",
+            subtitle: "Sua biblioteca inteira, sem perder um link — em três passos.",
+            content: `Se você está lendo isso, provavelmente já sabe que o Pocket está com os dias contados e está procurando pra onde levar sua biblioteca. A boa notícia é que migrar pro Tucky leva menos de cinco minutos e você não perde nada pelo caminho — nem os links, nem a organização que já tinha.\n\nPrimeiro passo: exporte sua biblioteca do Pocket. A própria ferramenta permite baixar tudo em HTML ou CSV nas configurações de conta — geralmente na seção de exportação de dados.`,
+            slug: "saindo-do-pocket",
+            status: "PUBLISHED",
+            published_at: new Date(Date.now() - 86400000 * 1),
+          },
+        ];
+
+        for (const p of defaultPosts) {
+          await db.query(
+            `INSERT INTO blog_posts (id, title, subtitle, content, slug, status, published_at, created_at, updated_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+             ON CONFLICT (slug) DO NOTHING`,
+            [p.id, p.title, p.subtitle, p.content, p.slug, p.status, p.published_at]
+          );
+        }
+      }
+    } catch (e) {
+      console.error('Error seeding default blog posts:', e);
+    }
+  },
   async createPost(
     adminId: string,
     data: {
@@ -180,6 +228,7 @@ export const blogService = {
   },
 
   async getAdminPosts(options?: { status?: string; q?: string; limit?: number; offset?: number }) {
+    await this.ensureDefaultBlogPosts();
     const limit = options?.limit ? Math.min(Math.max(options.limit, 1), 100) : 25;
     const offset = options?.offset ? Math.max(options.offset, 0) : 0;
 
@@ -267,6 +316,7 @@ export const blogService = {
   },
 
   async getPublicPosts(options?: { limit?: number; offset?: number }) {
+    await this.ensureDefaultBlogPosts();
     const limit = options?.limit ? Math.min(Math.max(options.limit, 1), 50) : 20;
     const offset = options?.offset ? Math.max(options.offset, 0) : 0;
 

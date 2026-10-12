@@ -401,7 +401,16 @@ export const api = {
 
   async getPublicBlogPosts(): Promise<{ posts: any[] }> {
     const res = await fetch(`${API_BASE}/blog`);
-    return parseJsonResponse<{ posts: any[] }>(res, 'Falha ao carregar posts do blog');
+    const data = await parseJsonResponse<any>(res, 'Falha ao carregar posts do blog');
+    
+    // Ensure we return an object with posts, even if data is null or malformed
+    if (!data || typeof data !== 'object') {
+      return { posts: [] };
+    }
+    
+    return {
+      posts: Array.isArray(data.posts) ? data.posts : []
+    };
   },
 
   async getPublicBlogPost(slug: string): Promise<any> {

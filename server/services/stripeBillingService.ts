@@ -250,12 +250,40 @@ export async function createStripeCheckoutSession(options: {
   const defaultReturnUrl = `${publicAppUrl}?billing_status=success&session_id={CHECKOUT_SESSION_ID}`;
   const effectiveReturnUrl = options.returnUrl || options.successUrl || defaultReturnUrl;
 
+  let activePriceId = priceInfo.priceId;
+  try {
+    await stripe.prices.retrieve(activePriceId);
+  } catch (priceErr) {
+    try {
+      const unitAmount = options.plan === 'annual' ? 16990 : 1699;
+      const productName = options.plan === 'annual' ? 'Tucky Pro Anual' : 'Tucky Pro Mensal';
+      const currency = priceInfo.currency.toLowerCase();
+
+      const product = await stripe.products.create({
+        name: productName,
+        description: 'Tucky Pro Subscription',
+      });
+
+      const newPrice = await stripe.prices.create({
+        product: product.id,
+        unit_amount: unitAmount,
+        currency: currency,
+        recurring: {
+          interval: options.plan === 'annual' ? 'year' : 'month',
+        },
+      });
+      activePriceId = newPrice.id;
+    } catch (createErr: any) {
+      console.error('Failed to create Stripe product/price on the fly:', createErr.message);
+    }
+  }
+
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
     ui_mode: 'embedded',
     mode: 'subscription',
     line_items: [
       {
-        price: priceInfo.priceId,
+        price: activePriceId,
         quantity: 1,
       },
     ],
@@ -342,28 +370,44 @@ export async function createStripeCustomerPortalSession(options: {
 
   let customerId = subRes.rows[0]?.stripe_customer_id;
 
-  // 2. If not found in subscriptions, check user email in users table
+  // 2. If not found in subscriptions, check user email in users table or create customer on the fly
   if (!customerId) {
-    const userRes = await db.query('SELECT email FROM users WHERE id = $1', [options.userId]);
-    const email = userRes.rows[0]?.email;
-    if (email) {
-      const customers = await stripe.customers.list({ email, limit: 1 });
+    const userRes = await db.query('SELECT email, name FROM users WHERE id = $1', [options.userId]);
+    const user = userRes.rows[0];
+    if (user?.email) {
+      const customers = await stripe.customers.list({ email: user.email, limit: 1 });
       if (customers.data.length > 0) {
         customerId = customers.data[0].id;
+      } else {
+        try {
+          const newCustomer = await stripe.customers.create({
+            email: user.email,
+            name: user.name || 'Tucky User',
+            metadata: { userId: options.userId },
+          });
+          customerId = newCustomer.id;
+        } catch (createErr: any) {
+          console.warn('Could not create Stripe customer on the fly:', createErr.message);
+        }
       }
     }
   }
 
   if (!customerId) {
-    throw new Error('Nenhum cliente Stripe associado a esta conta.');
+    throw new Error('Você ainda não possui histórico de cobrança no Stripe. Faça upgrade para o plano Pro para iniciar sua assinatura.');
   }
 
-  const portalSession = await stripe.billingPortal.sessions.create({
-    customer: customerId,
-    return_url: options.returnUrl || `${publicAppUrl}/`,
-  });
+  try {
+    const portalSession = await stripe.billingPortal.sessions.create({
+      customer: customerId,
+      return_url: options.returnUrl || `${publicAppUrl}/`,
+    });
 
-  return { url: portalSession.url };
+    return { url: portalSession.url };
+  } catch (portalErr: any) {
+    console.warn('[Stripe Portal Warning]:', portalErr.message);
+    throw new Error('Você ainda não possui histórico de cobrança ativa no Stripe. Faça upgrade para o plano Pro primeiro.');
+  }
 }
 
 /**

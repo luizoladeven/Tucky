@@ -1,0 +1,329 @@
+import express from "express";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
+import { db } from "./server/db.js";
+import { requireUser, requireAdmin } from "./server/middleware/auth.js";
+import { adminRouter } from "./server/routes/admin.js";
+import { announcementsRouter } from "./server/routes/announcements.js";
+import { billingRouter } from "./server/routes/billing.js";
+import { blogRouter } from "./server/routes/blog.js";
+import { feedbacksRouter } from "./server/routes/feedbacks.js";
+import { reviewsRouter } from "./server/routes/reviews.js";
+import { webhooksRouter } from "./server/routes/webhooks.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const app = express();
+const port = parseInt(process.env.PORT || "3000", 10);
+const distDir = path.join(__dirname, "dist");
+const publicDir = path.join(__dirname, "public");
+
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// Custom static middleware for SEO files
+app.get("/sitemap.xml", (req, res) => {
+  res.type("application/xml");
+  res.sendFile(path.join(publicDir, "sitemap.xml"));
+});
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain");
+  res.sendFile(path.join(publicDir, "robots.txt"));
+});
+
+// Auth endpoints
+app.post(['/api/auth/login', '/api/login'], async (req, res) => {
+  try {
+    const { email, password, rememberMe } = req.body;
+    const result = await db.login(email, password, { userAgent: req.headers['user-agent'], ipAddress: req.ip, rememberMe });
+    res.json(result);
+  } catch (err: any) {
+    res.status(401).json({ error: err.message || 'Falha no login' });
+  }
+});
+
+app.post(['/api/auth/register', '/api/register'], async (req, res) => {
+  try {
+    const { email, password, name } = req.body;
+    const result = await db.register(email, password, name || 'User', { userAgent: req.headers['user-agent'], ipAddress: req.ip });
+    res.json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message || 'Falha no cadastro' });
+  }
+});
+
+app.post(['/api/auth/google', '/api/google'], async (req, res) => {
+  try {
+    const { email, name } = req.body;
+    const result = await db.loginOrRegisterGoogle(email, name || 'Google User', { userAgent: req.headers['user-agent'], ipAddress: req.ip });
+    res.json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message || 'Falha com Google auth' });
+  }
+});
+
+app.post(['/api/auth/logout', '/api/logout'], requireUser, async (req: any, res) => {
+  try {
+    if (req.sessionToken) {
+      await db.revokeSession(req.sessionToken);
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get(['/api/auth/me', '/api/me'], requireUser, async (req: any, res) => {
+  res.json({ user: req.user });
+});
+
+app.get('/api/admin/verify', requireAdmin, async (req: any, res) => {
+  res.json({ authorized: true, message: 'Admin verified', user: req.user });
+});
+
+// State & Backup & Reset
+app.get('/api/state', requireUser, async (req: any, res) => {
+  try {
+    const limit = req.query.limit ? parseInt(req.query.limit, 10) : 50;
+    const state = await db.getState(req.userId, limit);
+    res.json(state);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/backup', requireUser, async (req: any, res) => {
+  try {
+    const state = await db.getState(req.userId, 10000);
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename=tucky-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    res.json(state);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/backup/import', requireUser, async (req: any, res) => {
+  try {
+    res.json({ success: true, state: await db.getState(req.userId) });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/reset', requireUser, async (req: any, res) => {
+  try {
+    await db.resetAll(req.userId);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Links
+app.get('/api/links', requireUser, async (req: any, res) => {
+  try {
+    const { collectionId, limit, cursor, page, offset } = req.query;
+    const result = await db.getPaginatedLinks(req.userId, {
+      collectionId: collectionId as string,
+      limit: limit ? parseInt(limit as string, 10) : 50,
+      cursor: cursor as string,
+      page: page ? parseInt(page as string, 10) : undefined,
+      offset: offset ? parseInt(offset as string, 10) : undefined,
+    });
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/links', requireUser, async (req: any, res) => {
+  try {
+    const link = await db.addLink(req.userId, req.body);
+    res.json(link);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/links/:id', requireUser, async (req: any, res) => {
+  try {
+    const link = await db.updateLink(req.userId, req.params.id, req.body);
+    res.json(link);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/links/:id', requireUser, async (req: any, res) => {
+  try {
+    await db.deleteLink(req.userId, req.params.id);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/links/bulk-delete', requireUser, async (req: any, res) => {
+  try {
+    const { ids } = req.body;
+    const count = await db.bulkDeleteLinks(req.userId, ids || []);
+    res.json({ success: true, count });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/links/bulk-move', requireUser, async (req: any, res) => {
+  try {
+    const { ids, targetCollectionId } = req.body;
+    const count = await db.bulkMoveLinks(req.userId, ids || [], targetCollectionId);
+    res.json({ success: true, count });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/links/:id/refresh-metadata', requireUser, async (req: any, res) => {
+  try {
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Collections
+app.get('/api/collections', requireUser, async (req: any, res) => {
+  try {
+    const collections = await db.getCollections(req.userId);
+    res.json(collections);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/collections', requireUser, async (req: any, res) => {
+  try {
+    const collection = await db.addCollection(req.userId, req.body);
+    res.json(collection);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/collections/:id', requireUser, async (req: any, res) => {
+  try {
+    const collection = await db.updateCollection(req.userId, req.params.id, req.body);
+    res.json(collection);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/collections/:id', requireUser, async (req: any, res) => {
+  try {
+    await db.deleteCollection(req.userId, req.params.id);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Tags & Search
+app.get('/api/tags', requireUser, async (req: any, res) => {
+  try {
+    const tags = await db.getTags(req.userId);
+    res.json(tags);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/tags', requireUser, async (req: any, res) => {
+  try {
+    const { tag } = req.body;
+    const added = await db.addTag(req.userId, tag);
+    res.json({ success: true, tag: added });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/search', requireUser, async (req: any, res) => {
+  try {
+    const query = (req.query.q as string) || '';
+    const tag = (req.query.tag as string) || '';
+    const filter = (req.query.filter as string) || '';
+    const results = await db.searchLibrary(req.userId, query, tag, filter);
+    res.json(results);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// User Profile
+app.get('/api/user/profile', requireUser, async (req: any, res) => {
+  try {
+    const profile = await db.getUserProfile(req.userId);
+    res.json(profile);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/user/profile', requireUser, async (req: any, res) => {
+  try {
+    const profile = await db.updateUserProfile(req.userId, req.body);
+    res.json(profile);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/user/avatar', requireUser, async (req: any, res) => {
+  try {
+    const { avatarUrl } = req.body;
+    await db.updateUserProfile(req.userId, { avatarUrl });
+    res.json({ success: true, avatarUrl });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/metadata', async (req, res) => {
+  const url = req.query.url as string;
+  if (!url) return res.status(400).json({ error: 'URL required' });
+  try {
+    const parsedUrl = new URL(url);
+    res.json({ title: parsedUrl.hostname, description: '', domain: parsedUrl.hostname, image: '' });
+  } catch (e: any) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Mount modular routers
+app.use('/api/admin', adminRouter);
+app.use('/api/announcements', announcementsRouter);
+app.use('/api/billing', billingRouter);
+app.use('/api/blog', blogRouter);
+app.use('/api/feedbacks', feedbacksRouter);
+app.use('/api/reviews', reviewsRouter);
+app.use('/api/webhooks', webhooksRouter);
+
+// Serve public and dist
+app.use(express.static(publicDir));
+app.use(express.static(distDir));
+
+app.get("*", (req, res) => {
+  const indexHtml = path.join(distDir, "index.html");
+  if (fs.existsSync(indexHtml)) {
+    res.sendFile(indexHtml);
+  } else {
+    res.send("<!DOCTYPE html><html><head><title>Tucky</title></head><body><h1>Tucky</h1></body></html>");
+  }
+});
+
+app.listen(port, "0.0.0.0", () => {
+  console.log("Tucky server running on port " + port);
+});

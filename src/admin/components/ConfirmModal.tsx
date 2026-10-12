@@ -4,40 +4,51 @@ import { AlertTriangle, ShieldAlert, CheckCircle2, Loader2, X } from 'lucide-rea
 export interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
-  description: string;
+  description?: string;
+  message?: string;
   warningNote?: string;
   confirmLabel?: string;
+  confirmText?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'warning' | 'primary';
+  isDestructive?: boolean;
   requiresReason?: boolean;
   isLoading?: boolean;
   onConfirm: (reason?: string) => void;
   onClose: () => void;
+  children?: React.ReactNode;
 }
 
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,
   description,
+  message,
   warningNote,
-  confirmLabel = 'Confirmar',
+  confirmLabel,
+  confirmText,
   cancelLabel = 'Cancelar',
   variant = 'primary',
+  isDestructive = false,
   requiresReason = false,
   isLoading = false,
   onConfirm,
   onClose,
+  children,
 }) => {
   const [reason, setReason] = useState('');
-
   if (!isOpen) return null;
+
+  const actualDescription = description || message || '';
+  const actualConfirmLabel = confirmLabel || confirmText || 'Confirmar';
+  const actualVariant = variant === 'primary' && isDestructive ? 'danger' : variant;
 
   const handleConfirm = () => {
     onConfirm(reason.trim() || undefined);
   };
 
   const getVariantStyles = () => {
-    switch (variant) {
+    switch (actualVariant) {
       case 'danger':
         return {
           iconBg: 'bg-rose-100 text-rose-600',
@@ -72,12 +83,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         >
           <X size={16} />
         </button>
-
         <div className="flex items-start gap-4 mb-4">
           <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-black ${styles.iconBg} shadow-[2px_2px_0px_#000000]`}>
-            {variant === 'danger' ? (
+            {actualVariant === 'danger' ? (
               <ShieldAlert size={24} />
-            ) : variant === 'warning' ? (
+            ) : actualVariant === 'warning' ? (
               <AlertTriangle size={24} />
             ) : (
               <CheckCircle2 size={24} />
@@ -85,9 +95,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </div>
           <div>
             <h3 className="text-base font-black text-neutral-900 leading-tight">{title}</h3>
-            <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">{description}</p>
+            {actualDescription && (
+              <p className="text-xs text-neutral-600 font-medium mt-1 leading-relaxed">{actualDescription}</p>
+            )}
           </div>
         </div>
+
+        {children && <div className="mb-4">{children}</div>}
 
         {warningNote && (
           <div className="mb-4 rounded-xl border-2 border-amber-500 bg-amber-50 p-3 text-xs font-semibold text-amber-900 flex items-start gap-2">
@@ -127,7 +141,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             className={`flex items-center gap-2 rounded-xl border-2 border-black ${styles.btnBg} px-4 py-2.5 text-xs font-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             {isLoading && <Loader2 size={14} className="animate-spin" />}
-            {confirmLabel}
+            {actualConfirmLabel}
           </button>
         </div>
       </div>

@@ -503,7 +503,7 @@ function StepsSection({ t, onCTA }: { t: typeof STRINGS.pt; onCTA: () => void })
 /* ---------------------------------------------------------------------- */
 
 function ContrastSection({ t }: { t: typeof STRINGS.pt }) {
-  const [state, setState] = useState(() => t.contrast.map(() => ({ q: false, typing: false, a: false })));
+  const [state, setState] = useState<{ q: boolean; typing: boolean; a: boolean }[]>(() => t.contrast.map(() => ({ q: false, typing: false, a: false })));
   const sectionRef = useRef<HTMLElement>(null);
   const startedRef = useRef(false);
   const timers = useRef<NodeJS.Timeout[]>([]);
@@ -557,7 +557,7 @@ function ContrastSection({ t }: { t: typeof STRINGS.pt }) {
       <div className="flex flex-col gap-6">
         {t.contrast.map((c, i) => {
           const color = CONTRAST_COLORS[i];
-          const st = state[i] || {};
+          const st = state[i] || { q: false, typing: false, a: false };
           return (
             <div key={i} className="flex flex-col gap-3" style={{ minHeight: 56 }}>
               {st.q && (
@@ -1142,19 +1142,27 @@ function SobrePage({ t }: { t: typeof STRINGS.pt }) {
 }
 
 function BlogPage({ t, selectedPost, setSelectedPost }: { t: typeof STRINGS.pt; selectedPost: string | null; setSelectedPost: (id: string | null) => void }) {
-  const [posts, setPosts] = useState<any[]>(t.blogPosts);
+  const [posts, setPosts] = useState<any[]>(t.blogPosts || []);
   const [currentPost, setCurrentPost] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
 
   useEffect(() => {
+    console.log('Fetching public blog posts...');
     api.getPublicBlogPosts()
       .then((res) => {
-        if (res && res.posts && res.posts.length > 0) {
-          setPosts(res.posts);
+        console.log('Blog posts loaded:', res);
+        // Ensure res is treated as an object with a posts array
+        const safeRes = res || { posts: [] };
+        if (Array.isArray(safeRes.posts)) {
+          setPosts(safeRes.posts);
+        } else {
+          setPosts([]);
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        console.error('Error loading blog posts:', err);
+      })
       .finally(() => setLoading(false));
   }, []);
 

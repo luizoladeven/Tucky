@@ -83,6 +83,7 @@ export const BlogAdminView = () => {
   };
 
   const handleOpenEdit = (post: any) => {
+    console.log('Editing post:', post);
     setEditingPost(post);
     setFormTitle(post.title || '');
     setFormSubtitle(post.subtitle || '');

@@ -574,7 +574,14 @@ export const adminApi = {
       method: 'GET',
       headers: getAdminHeaders(),
     });
-    return handleResponse<any>(res, 'Falha ao listar avaliações');
+    const data = await handleResponse<any>(res, 'Falha ao listar avaliações');
+    if (!data || typeof data !== 'object') {
+      return { reviews: [], total: 0 };
+    }
+    return {
+      reviews: Array.isArray(data.reviews) ? data.reviews : [],
+      total: typeof data.total === 'number' ? data.total : (Array.isArray(data.reviews) ? data.reviews.length : 0),
+    };
   },
 
   async getReviewDetails(id: string): Promise<any> {
@@ -605,7 +612,14 @@ export const adminApi = {
       method: 'GET',
       headers: getAdminHeaders(),
     });
-    return handleResponse<any>(res, 'Falha ao listar posts do blog');
+    const data = await handleResponse<any>(res, 'Falha ao listar posts do blog');
+    if (!data || typeof data !== 'object') {
+      return { posts: [], total: 0 };
+    }
+    return {
+      posts: Array.isArray(data.posts) ? data.posts : [],
+      total: typeof data.total === 'number' ? data.total : (Array.isArray(data.posts) ? data.posts.length : 0),
+    };
   },
 
   async getBlogPostDetails(id: string): Promise<any> {
