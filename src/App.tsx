@@ -1,1472 +1,350 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Collection, LinkItem, UserSettings, ActiveScreen } from './types';
-import { api } from './services/api';
-import { MainHeader } from './components/MainHeader';
-import { QuickSaveBar } from './components/QuickSaveBar';
-import { CollectionCard } from './components/CollectionCard';
-import { CollectionHoldMenu } from './components/CollectionHoldMenu';
-import { AddCollectionModal } from './components/AddCollectionModal';
-import { AddLinkModal } from './components/AddLinkModal';
-import { CollectionDetailView } from './components/CollectionDetailView';
-import { HoldActionsSheet } from './components/HoldActionsSheet';
-import { MoveCollectionSheet } from './components/MoveCollectionSheet';
-import { LibrarySearchView } from './components/LibrarySearchView';
-import { SettingsView } from './components/SettingsView';
-import { PremiumModal } from './components/PremiumModal';
-import { UserFeedbackHistory } from './components/UserFeedbackHistory';
-import { GoProFeatureModal } from './components/GoProFeatureModal';
-import { Onboarding } from './components/Onboarding';
-import { AlertModal } from './components/AlertModal';
-import { ToastContainer, ToastMessage } from './components/Toast';
-import { TuckyMascot } from './components/TuckyMascot';
-import { TuckyCrown } from './components/TuckyCrown';
-import { AnnouncementModal } from './components/AnnouncementModal';
-import { triggerHaptic } from './utils/haptics';
-import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield, MessageSquare, Megaphone } from 'lucide-react';
-import { motion } from 'motion/react';
-import { I18nProvider, useI18n } from './context/I18nContext';
-
-import { LoginView } from './components/LoginView';
-import { LandingView } from './components/landing/LandingView';
-import AdminApp from './admin/AdminApp';
-
-function TuckyApp() {
-  const { t, locale, country, setLocale, config, userProfile, updateUserId } = useI18n();
-
-  // Root View Mode: Synchronously check if user is already authenticated or visiting /admin
-  const [viewMode, setViewMode] = useState<'login' | 'landing' | 'app' | 'admin'>(() => {
-    try {
-      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
-        return 'admin';
-      }
-      const authData = localStorage.getItem('tucky_auth_user');
-      if (authData) return 'app';
-      return 'landing';
-    } catch {
-      return 'landing';
-    }
-  });
-
-  // Listen for browser navigation changes between /admin and normal app
-  useEffect(() => {
-    const handleLocationChange = () => {
-      if (window.location.pathname.startsWith('/admin')) {
-        setViewMode('admin');
-      } else if (viewMode === 'admin') {
-        const authData = localStorage.getItem('tucky_auth_user');
-        setViewMode(authData ? 'app' : 'landing');
-      }
-    };
-    window.addEventListener('popstate', handleLocationChange);
-    return () => window.removeEventListener('popstate', handleLocationChange);
-  }, [viewMode]);
-  
-  // App Data State
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [links, setLinks] = useState<LinkItem[]>([]);
-  const [tags, setTags] = useState<string[]>([]);
-  const [settings, setSettings] = useState<UserSettings>({
-    hapticFeedback: true,
-    reminders: false,
-    isPro: false,
-    theme: 'cozy',
-    locale,
-    country,
-    userId: userProfile.id,
-  });
-  const [isLoading, setIsLoading] = useState(true);
-
-  // User Notifications State & Callback
-  const [notifications, setNotifications] = useState<any[]>([]);
-
-  const refreshNotifications = useCallback(async () => {
-    try {
-      const data = await api.getNotifications();
-      setNotifications(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error('Failed to refresh notifications:', err);
-      setNotifications([]);
-    }
-  }, []);
-
-  // Navigation State
-  const [activeScreen, setActiveScreen] = useState<ActiveScreen>('main');
-  const [selectedCollection, setSelectedCollection] = useState<Collection | null>(null);
-
-  // Modals
-  const [isAddCollectionOpen, setIsAddCollectionOpen] = useState(false);
-  const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
-  const [subcollectionParent, setSubcollectionParent] = useState<Collection | null>(null);
-
-  const [isAddLinkOpen, setIsAddLinkOpen] = useState(false);
-  const [editingLink, setEditingLink] = useState<LinkItem | null>(null);
-  const [addLinkDefaultUrl, setAddLinkDefaultUrl] = useState('');
-
-  const [isHoldActionsOpen, setIsHoldActionsOpen] = useState(false);
-  const [holdLink, setHoldLink] = useState<LinkItem | null>(null);
-
-  const [linkToMove, setLinkToMove] = useState<LinkItem | null>(null);
-  const [isMoveSheetOpen, setIsMoveSheetOpen] = useState(false);
-
-  const [collectionHoldTarget, setCollectionHoldTarget] = useState<{
-    collection: Collection;
-    rect: { top: number; left: number; width: number; height: number };
-  } | null>(null);
-
-  const [isPremiumOpen, setIsPremiumOpen] = useState(false);
-  const [isGoProModalOpen, setIsGoProModalOpen] = useState(false);
-  const [goProSubtitle, setGoProSubtitle] = useState('');
-  const [newlyCreatedCollectionId, setNewlyCreatedCollectionId] = useState<string | null>(null);
-  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
-
-  // Alert Dialog (e.g. "No URL" validation)
-  const [alertConfig, setAlertConfig] = useState<{
-    isOpen: boolean;
-    title: string;
-    message: string;
-  }>({
-    isOpen: false,
-    title: '',
-    message: '',
-  });
-
-  // Toasts
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [isQuickSaving, setIsQuickSaving] = useState(false);
-
-  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`;
-    setToasts((prev) => [...prev, { id, message, type }]);
-    triggerHaptic(settings.hapticFeedback, 45);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3000);
-  };
-
-  const dismissToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
-
-  const backgroundSyncAbortRef = useRef<boolean>(false);
-
-  const loadRemainingLinks = useCallback(async (initialCursor: string) => {
-    backgroundSyncAbortRef.current = false;
-    let cursor: string | null = initialCursor;
-
-    while (cursor && !backgroundSyncAbortRef.current) {
-      // Yield to browser execution to keep UI frame-rate pristine
-      await new Promise((r) => setTimeout(r, 120));
-      if (backgroundSyncAbortRef.current) break;
-
-      try {
-        const nextBatch = await api.getLinks({ cursor, limit: 100 });
-        if (nextBatch.links && nextBatch.links.length > 0) {
-          setLinks((prev) => {
-            const existingIds = new Set(prev.map((l) => l.id));
-            const newItems = nextBatch.links.filter((l) => !existingIds.has(l.id));
-            if (newItems.length === 0) return prev;
-            return [...prev, ...newItems];
-          });
-        }
-        cursor = nextBatch.hasMore ? nextBatch.nextCursor : null;
-      } catch (err) {
-        console.warn('[Tucky] Background links sync paused:', err);
-        break;
-      }
-    }
-  }, []);
-
-  // Fetch full links for active collection if it has more links than in memory
-  useEffect(() => {
-    if (!selectedCollection) return;
-    const colId = selectedCollection.id;
-    const loadedCount = links.filter((l) => l.collectionId === colId).length;
-    const totalExpected = selectedCollection.linkCount;
-    if (typeof totalExpected === 'number' && totalExpected > loadedCount) {
-      api.getLinks({ collectionId: colId, limit: 100 })
-        .then((res) => {
-          if (res.links && res.links.length > 0) {
-            setLinks((prev) => {
-              const existingIds = new Set(prev.map((l) => l.id));
-              const newItems = res.links.filter((l) => !existingIds.has(l.id));
-              if (newItems.length === 0) return prev;
-              return [...prev, ...newItems];
-            });
-          }
-        })
-        .catch(() => {});
-    }
-  }, [selectedCollection?.id]);
-
-  // Initial Load
-  useEffect(() => {
-    async function loadInitialData() {
-      try {
-        const authData = localStorage.getItem('tucky_auth_user');
-        if (!authData) {
-          setViewMode('landing');
-          setIsLoading(false);
-          return;
-        }
-        
-        const [state, fetchedNotifications] = await Promise.all([
-          api.getState(),
-          api.getNotifications().catch((err) => {
-            console.error('Failed to load notifications:', err);
-            return [];
-          })
-        ]);
-        setCollections(Array.isArray(state?.collections) ? state.collections : []);
-        setLinks(Array.isArray(state?.links) ? state.links : []);
-        setTags(Array.isArray(state?.tags) ? state.tags : []);
-        setNotifications(Array.isArray(fetchedNotifications) ? fetchedNotifications : []);
-        if (state.settings) {
-          setSettings(state.settings);
-          if (state.settings.locale && state.settings.locale !== locale) {
-            setLocale(state.settings.locale);
-          }
-        }
-        setViewMode('app');
-
-        // Check if returning from checkout
-        const urlParams = new URLSearchParams(window.location.search);
-        const billingStatus = urlParams.get('billing_status');
-        if (billingStatus === 'success') {
-          // Re-fetch entitlement to ensure instant pro access
-          api.getBillingEntitlement()
-            .then((ent) => {
-              if (ent?.isPro) {
-                setSettings((prev) => ({ ...prev, isPro: true }));
-              }
-            })
-            .catch(() => {});
-
-          showToast(
-            country === 'BR'
-              ? '🎉 Bem-vindo ao Tucky Pro! Sua assinatura foi ativada com sucesso.'
-              : '🎉 Welcome to Tucky Pro! Your subscription has been activated successfully.',
-            'success'
-          );
-
-          // Clean URL params cleanly without reloading
-          urlParams.delete('billing_status');
-          urlParams.delete('session_id');
-          const newQuery = urlParams.toString();
-          const newUrl = window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash;
-          window.history.replaceState({}, document.title, newUrl);
-        } else if (billingStatus === 'cancel') {
-          showToast(
-            country === 'BR'
-              ? 'O processo de checkout foi cancelado. Nenhuma cobrança foi efetuada.'
-              : 'Checkout process was canceled. No charges were made.',
-            'info'
-          );
-          urlParams.delete('billing_status');
-          const newQuery = urlParams.toString();
-          const newUrl = window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash;
-          window.history.replaceState({}, document.title, newUrl);
-        }
-
-        // Incremental load if user has more links than the initial batch
-        if (state.pagination?.hasMore && state.pagination?.nextCursor) {
-          loadRemainingLinks(state.pagination.nextCursor);
-        }
-      } catch (err) {
-        if (err instanceof Error && err.message === 'Unauthorized') {
-          localStorage.removeItem('tucky_auth_user');
-        } else {
-          console.error('Failed to load state:', err);
-        }
-        setViewMode('login');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    // Check onboarding
-    const hasSeen = localStorage.getItem('tucky_seen_onboarding_v2');
-    if (!hasSeen) {
-      setIsOnboardingOpen(true);
-    }
-
-    loadInitialData();
-
-    return () => {
-      backgroundSyncAbortRef.current = true;
-    };
-  }, []);
-
-  const completeOnboarding = () => {
-    localStorage.setItem('tucky_seen_onboarding_v2', 'true');
-    setIsOnboardingOpen(false);
-    showToast(country === 'BR' ? 'Bem-vindo ao Tucky! Salve seu primeiro link.' : 'Welcome to Tucky! Save your first link.');
-  };
-
-  // Quick Save link handler with immediate saving animation and metadata preview
-  const handleQuickSave = async (rawUrl: string) => {
-    const linksTodayCount = links.filter((l) => {
-      const d = new Date(l.createdAt);
-      const now = new Date();
-      return (
-        d.getDate() === now.getDate() &&
-        d.getMonth() === now.getMonth() &&
-        d.getFullYear() === now.getFullYear()
-      );
-    }).length;
-
-    if (!settings.isPro && linksTodayCount >= 4) {
-      setGoProSubtitle(
-        country === 'BR'
-          ? 'Salvar mais de 4 links por dia é um recurso Pro.\nVeja o que você ganha com o Pro:'
-          : "Saving more than 4 links a day is a Pro feature.\nHere's what you get with Pro:"
-      );
-      setIsGoProModalOpen(true);
-      return;
-    }
-
-    setIsQuickSaving(true);
-    let domain = '';
-    try {
-      domain = new URL(rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`).hostname.replace('www.', '');
-    } catch {}
-
-    const defaultCol = selectedCollection?.id || collections[0]?.id || '';
-    const tempId = 'temp_' + Date.now();
-
-    // Optimistic temporary link showing isSaving: true immediately (matching Screenshot 1)
-    const tempLink: LinkItem = {
-      id: tempId,
-      url: rawUrl,
-      title: domain || rawUrl,
-      description: '',
-      imageUrl: '',
-      domain: domain || 'web',
-      collectionId: defaultCol,
-      tags: [],
-      isPinned: false,
-      isSaving: true,
-      isNew: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    setLinks((prev) => [tempLink, ...prev]);
-
-    try {
-      const meta = await api.fetchMetadata(rawUrl);
-      const created = await api.createLink({
-        url: meta.url || rawUrl,
-        title: meta.title || domain || rawUrl,
-        description: meta.description || '',
-        imageUrl: meta.imageUrl || '',
-        favicon: meta.favicon || '',
-        domain: meta.domain || domain || 'web',
-        collectionId: defaultCol,
-        tags: [],
-        isPinned: false,
-        isVideo: meta.isVideo,
-        isNew: true,
-        isSaving: false,
-      });
-
-      // Replace tempLink with the resolved created link
-      setLinks((prev) => prev.map((l) => (l.id === tempId ? created : l)));
-      const targetCol = collections.find((c) => c.id === defaultCol);
-      showToast(t.savedToCollection(targetCol?.name || (country === 'BR' ? 'Coleção' : 'Collection')));
-    } catch (err: any) {
-      console.error('Quick save error:', err);
-      // Remove temp link on error
-      setLinks((prev) => prev.filter((l) => l.id !== tempId));
-      showToast(country === 'BR' ? 'Erro ao salvar link, tente novamente.' : 'Could not save link, please try again.', 'error');
-    } finally {
-      setIsQuickSaving(false);
-    }
-  };
-
-  const handleRefreshMetadata = async (link: LinkItem): Promise<LinkItem | null> => {
-    try {
-      const meta = await api.fetchMetadata(link.url);
-      const updated = await api.updateLink(link.id, {
-        title: meta.title || link.title,
-        description: meta.description || link.description,
-        imageUrl: meta.imageUrl || link.imageUrl,
-        favicon: meta.favicon || link.favicon,
-        domain: meta.domain || link.domain,
-        isVideo: meta.isVideo,
-        isSaving: false,
-      });
-      setLinks((prev) => prev.map((l) => (l.id === link.id ? updated : l)));
-      showToast(country === 'BR' ? 'Pré-visualização atualizada!' : 'Preview refreshed!');
-      return updated;
-    } catch (err) {
-      showToast(country === 'BR' ? 'Erro ao atualizar pré-visualização' : 'Failed to update preview', 'error');
-      return null;
-    }
-  };
-
-  // Collections CRUD
-  const handleSaveCollection = async (data: {
-    name: string;
-    color: string;
-    icon: string;
-    id?: string;
-    parentId?: string;
-  }) => {
-    try {
-      if (data.id) {
-        const updated = await api.updateCollection(data.id, data);
-        setCollections((prev) => prev.map((c) => (c.id === data.id ? updated : c)));
-        if (selectedCollection?.id === data.id) {
-          setSelectedCollection(updated);
-        }
-        triggerHaptic(settings.hapticFeedback, 50);
-        showToast(country === 'BR' ? `Coleção "${updated.name}" atualizada` : `Updated "${updated.name}"`);
-      } else {
-        // Limits & Subcollection validation
-        if (data.parentId) {
-          // Check if parent is already a subcollection (prevent nesting)
-          const parentCol = collections.find((c) => c.id === data.parentId);
-          if (parentCol?.parentId) {
-            showToast(
-              country === 'BR'
-                ? 'Não é permitido criar subcoleção dentro de outra subcoleção.'
-                : 'Cannot create a subcollection inside another subcollection.',
-              'error'
-            );
-            return;
-          }
-
-          const existingSubs = collections.filter((c) => c.parentId === data.parentId);
-          const maxSubs = settings.isPro ? 24 : 3;
-          if (existingSubs.length >= maxSubs) {
-            if (!settings.isPro) {
-              setGoProSubtitle(
-                country === 'BR'
-                  ? 'O plano Free permite até 3 subcoleções por coleção. Faça o upgrade para o Pro para criar até 24!'
-                  : 'Free plan allows up to 3 sub-collections per collection. Upgrade to Pro to create up to 24!'
-              );
-              setIsGoProModalOpen(true);
-            } else {
-              showToast(
-                country === 'BR'
-                  ? 'Limite máximo de 24 subcoleções atingido nesta coleção.'
-                  : 'Maximum limit of 24 sub-collections reached in this collection.',
-                'error'
-              );
-            }
-            return;
-          }
-        } else {
-          // Root collection limit for Free plan (3 root collections)
-          const rootCount = collections.filter((c) => !c.parentId).length;
-          if (!settings.isPro && rootCount >= 3) {
-            setGoProSubtitle(
-              country === 'BR'
-                ? 'Mais de 3 coleções é um recurso Pro.\nVeja o que você ganha com o Pro:'
-                : "More than 3 collections is a Pro feature.\nHere's what you get with Pro:"
-            );
-            setIsGoProModalOpen(true);
-            return;
-          }
-        }
-
-        const created = await api.createCollection(data);
-        setNewlyCreatedCollectionId(created.id);
-        setTimeout(() => setNewlyCreatedCollectionId(null), 2500);
-        setCollections((prev) => [created, ...prev]);
-        triggerHaptic(settings.hapticFeedback, [50, 40, 60]);
-        showToast(
-          data.parentId
-            ? country === 'BR'
-              ? `Subcoleção "${created.name}" criada`
-              : `Created sub-collection "${created.name}"`
-            : country === 'BR'
-            ? `Coleção "${created.name}" criada`
-            : `Created collection "${created.name}"`
-        );
-      }
-    } catch (err: any) {
-      const msg = err?.message || '';
-      showToast(msg || (country === 'BR' ? 'Erro ao salvar coleção' : 'Error saving collection'), 'error');
-    }
-  };
-
-  const handleDeleteCollection = async (col: Collection, skipConfirm = false) => {
-    if (skipConfirm || window.confirm(country === 'BR' ? `Excluir "${col.name}" e todos os links salvos nela?` : `Delete "${col.name}" and all its saved links?`)) {
-      try {
-        await api.deleteCollection(col.id);
-        triggerHaptic(settings.hapticFeedback, [60, 50, 70]);
-
-        // Cascade delete: find all subcollections of this collection
-        const subIds = collections.filter((c) => c.parentId === col.id).map((c) => c.id);
-        const removedCollectionIds = new Set([col.id, ...subIds]);
-
-        setCollections((prev) => prev.filter((c) => !removedCollectionIds.has(c.id)));
-        setLinks((prev) => prev.filter((l) => !removedCollectionIds.has(l.collectionId)));
-
-        if (selectedCollection && removedCollectionIds.has(selectedCollection.id)) {
-          setSelectedCollection(null);
-          setActiveScreen('main');
-        }
-        showToast(country === 'BR' ? `"${col.name}" excluída` : `Deleted "${col.name}"`);
-      } catch (err) {
-        showToast(country === 'BR' ? 'Erro ao excluir coleção' : 'Error deleting collection', 'error');
-      }
-    }
-  };
-
-  const handleCollectionHold = (col: Collection, rect: DOMRect) => {
-    setCollectionHoldTarget({
-      collection: col,
-      rect: {
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-      },
-    });
-  };
-
-  const handleCollectionHoldEdit = (col: Collection) => {
-    setEditingCollection(col);
-    setIsAddCollectionOpen(true);
-  };
-
-  const handleCollectionHoldShare = (col: Collection) => {
-    handleShareCollection(col);
-  };
-
-  const handleCollectionHoldDelete = async (col: Collection) => {
-    await handleDeleteCollection(col, true);
-  };
-
-  // Links CRUD
-  const handleApiError = (err: any, defaultMsgBR: string, defaultMsgEN: string) => {
-    const errData = err?.response?.data || err;
-    const msg = typeof errData === 'string' ? errData : (errData?.message || errData?.error || err?.message || '');
-    if (msg.includes('SUBCOLLECTION_LIMIT_REACHED') || msg.includes('Subcoleção cheia')) {
-      showToast(
-        country === 'BR'
-          ? 'Subcoleção cheia. Cada subcoleção pode ter no máximo 10 links.'
-          : 'Subcollection full. Each subcollection can have a maximum of 10 links.',
-        'error'
-      );
-      return;
-    }
-    showToast(country === 'BR' ? defaultMsgBR : defaultMsgEN, 'error');
-  };
-
-  const handleSaveLink = async (data: Partial<LinkItem>) => {
-    try {
-      if (data.id) {
-        const updated = await api.updateLink(data.id, data);
-        setLinks((prev) => prev.map((l) => (l.id === data.id ? updated : l)));
-        showToast(country === 'BR' ? 'Link atualizado' : 'Link updated');
-      } else {
-        const linksTodayCount = links.filter((l) => {
-          const d = new Date(l.createdAt);
-          const now = new Date();
-          return (
-            d.getDate() === now.getDate() &&
-            d.getMonth() === now.getMonth() &&
-            d.getFullYear() === now.getFullYear()
-          );
-        }).length;
-
-        if (!settings.isPro && linksTodayCount >= 4) {
-          setGoProSubtitle(
-            country === 'BR'
-              ? 'Salvar mais de 4 links por dia é um recurso Pro.\nVeja o que você ganha com o Pro:'
-              : "Saving more than 4 links a day is a Pro feature.\nHere's what you get with Pro:"
-          );
-          setIsGoProModalOpen(true);
-          return;
-        }
-
-        const created = await api.createLink(data);
-        setLinks((prev) => [created, ...prev]);
-        showToast(country === 'BR' ? 'Link salvo no Tucky!' : 'Link saved to Tucky!');
-      }
-    } catch (err) {
-      handleApiError(err, 'Falha ao salvar link', 'Failed to save link');
-    }
-  };
-
-  const handleDeleteLink = async (link: LinkItem) => {
-    try {
-      await api.deleteLink(link.id);
-      setLinks((prev) => prev.filter((l) => l.id !== link.id));
-      showToast(country === 'BR' ? 'Link excluído' : 'Link deleted');
-    } catch (err) {
-      showToast(country === 'BR' ? 'Falha ao excluir link' : 'Failed to delete link', 'error');
-    }
-  };
-
-  const handleTogglePin = async (link: LinkItem) => {
-    const nextPinned = !link.isPinned;
-    // Optimistic instant update: update state immediately so there is zero delay or disappearing
-    setLinks((prev) =>
-      prev.map((l) => (l.id === link.id ? { ...l, isPinned: nextPinned } : l))
-    );
-    showToast(
-      nextPinned
-        ? (country === 'BR' ? 'Fixado no topo 📌' : 'Pinned to top 📌')
-        : (country === 'BR' ? 'Desafixado' : 'Unpinned')
-    );
-
-    try {
-      const updated = await api.updateLink(link.id, { isPinned: nextPinned });
-      setLinks((prev) =>
-        prev.map((l) => (l.id === link.id ? { ...l, ...updated, isPinned: nextPinned } : l))
-      );
-    } catch (err) {
-      // Revert if request failed
-      setLinks((prev) =>
-        prev.map((l) => (l.id === link.id ? { ...l, isPinned: link.isPinned } : l))
-      );
-      showToast(country === 'BR' ? 'Erro ao fixar link' : 'Failed to toggle pin', 'error');
-    }
-  };
-
-  const handleOpenMoveLink = (link: LinkItem) => {
-    setLinkToMove(link);
-    setIsMoveSheetOpen(true);
-  };
-
-  const handleConfirmMoveSingleLink = async (targetCollectionId: string) => {
-    if (!linkToMove) return;
-    try {
-      const updated = await api.updateLink(linkToMove.id, { collectionId: targetCollectionId });
-      setLinks((prev) =>
-        prev.map((l) => (l.id === linkToMove.id ? { ...l, ...updated, collectionId: targetCollectionId } : l))
-      );
-      const target = collections.find((c) => c.id === targetCollectionId);
-      showToast(
-        country === 'BR'
-          ? `Link movido para "${target?.name || 'Coleção'}"`
-          : `Link moved to "${target?.name || 'Collection'}"`
-      );
-    } catch (err) {
-      handleApiError(err, 'Erro ao mover link', 'Failed to move link');
-    } finally {
-      setIsMoveSheetOpen(false);
-      setLinkToMove(null);
-    }
-  };
-
-  const handleBulkDelete = async (ids: string[]) => {
-    try {
-      await api.bulkDeleteLinks(ids);
-      setLinks((prev) => prev.filter((l) => !ids.includes(l.id)));
-      showToast(country === 'BR' ? `${ids.length} links excluídos` : `Deleted ${ids.length} links`);
-    } catch (err) {
-      showToast(country === 'BR' ? 'Erro na exclusão em massa' : 'Bulk delete failed', 'error');
-    }
-  };
-
-  const handleBulkMove = async (ids: string[], targetCollectionId: string) => {
-    try {
-      await api.bulkMoveLinks(ids, targetCollectionId);
-      setLinks((prev) =>
-        prev.map((l) => (ids.includes(l.id) ? { ...l, collectionId: targetCollectionId } : l))
-      );
-      const target = collections.find((c) => c.id === targetCollectionId);
-      showToast(
-        country === 'BR'
-          ? `${ids.length} links movidos para "${target?.name || 'Coleção'}"`
-          : `Moved ${ids.length} links to "${target?.name || 'Collection'}"`
-      );
-    } catch (err) {
-      handleApiError(err, 'Erro ao mover links', 'Bulk move failed');
-    }
-  };
-
-  const handleOpenUrl = (url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleShareLink = async (link: LinkItem) => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: link.title,
-          text: link.description,
-          url: link.url,
-        });
-        showToast(country === 'BR' ? 'Link compartilhado!' : 'Shared link!');
-        return;
-      } catch (err) {}
-    }
-    try {
-      await navigator.clipboard.writeText(link.url);
-      showToast(country === 'BR' ? 'Link copiado para a área de transferência!' : 'Link copied to clipboard!');
-    } catch (err) {
-      showToast(link.url);
-    }
-  };
-
-  const handleShareCollection = async (col: Collection) => {
-    const colLinks = links.filter((l) => l.collectionId === col.id);
-    const summary = `${col.name} (${colLinks.length} ${country === 'BR' ? 'links salvos no Tucky' : 'links saved in Tucky'})`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: col.name,
-          text: summary,
-          url: window.location.href,
-        });
-        showToast(country === 'BR' ? 'Coleção compartilhada!' : 'Collection shared!');
-        return;
-      } catch {}
-    }
-    try {
-      await navigator.clipboard.writeText(
-        `${col.name}:\n` + colLinks.map((l) => `• ${l.title}: ${l.url}`).join('\n')
-      );
-      showToast(country === 'BR' ? 'Lista da coleção copiada!' : 'Collection list copied to clipboard!');
-    } catch {}
-  };
-
-  const handleExportBackup = () => {
-    const fullState = {
-      collections,
-      links,
-      tags,
-      settings,
-      exportedAt: new Date().toISOString(),
-    };
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(fullState, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute(
-      'download',
-      `tucky-backup-${new Date().toISOString().slice(0, 10)}.json`
-    );
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-    showToast(country === 'BR' ? 'Backup baixado com sucesso!' : 'Backup downloaded!');
-  };
-
-  const handleImportBackup = async (importedData: any) => {
-    try {
-      const newState = await api.importData(importedData);
-      setCollections(newState.collections || []);
-      setLinks(newState.links || []);
-      setTags(newState.tags || []);
-      if (newState.settings) setSettings(newState.settings);
-      showToast(t.backupRestored);
-    } catch (err) {
-      showToast(country === 'BR' ? 'Erro ao restaurar backup' : 'Failed to import backup', 'error');
-    }
-  };
-
-  const handleClearAllData = async () => {
-    try {
-      await api.resetAll();
-      setCollections([]);
-      setLinks([]);
-      setTags([]);
-      setSelectedCollection(null);
-      setActiveScreen('main');
-      showToast(country === 'BR' ? 'Todos os dados foram excluídos' : 'All data cleared');
-    } catch (err) {
-      showToast(country === 'BR' ? 'Erro ao resetar dados' : 'Error resetting data', 'error');
-    }
-  };
-
-  const handleTogglePro = async (pro: boolean) => {
-    try {
-      const updated = await api.updateSettings({ isPro: pro });
-      setSettings(updated);
-      showToast(
-        pro
-          ? (country === 'BR' ? 'Bem-vindo ao Tucky Pro! 👑' : 'Welcome to Tucky Pro! 👑')
-          : (country === 'BR' ? 'Plano Gratuito ativo' : 'Switched to Free Plan')
-      );
-    } catch (err) {
-      setSettings((prev) => ({ ...prev, isPro: pro }));
-    }
-  };
-
-  const bgClass = settings.theme === 'cozy' 
-    ? 'bg-[#FAF6EE]' 
-    : settings.theme === 'cozy-dark' 
-    ? 'bg-[#1E1B18] text-[#F2EFE9]' 
-    : 'bg-neutral-50';
-  const isBR = country === 'BR';
-
-  // Only root collections are displayed on the main home screen (Item 4)
-  const rootCollections = useMemo(
-    () => collections.filter((c) => !c.parentId),
-    [collections]
-  );
-
-  const unreadFeedbackReplies = useMemo(() => {
-    const list = Array.isArray(notifications) ? notifications : [];
-    return list.filter((n) => n && n.type === 'feedback_reply' && !n.readAt);
-  }, [notifications]);
-
-  const [activeAnnouncementId, setActiveAnnouncementId] = useState<string | null>(null);
-
-  const unreadAnnouncements = useMemo(() => {
-    const list = Array.isArray(notifications) ? notifications : [];
-    return list.filter((n) => n && (n.type === 'announcement' || n.announcementId) && !n.readAt);
-  }, [notifications]);
-
-  // Dedicated Admin Panel View Mode (Lazy Loaded)
-  if (viewMode === 'admin') {
-    return (
-        <AdminApp
-          onExitAdmin={() => {
-            window.history.pushState({}, '', '/');
-            const authData = localStorage.getItem('tucky_auth_user');
-            setViewMode(authData ? 'app' : 'landing');
-          }}
-          onLogout={async () => {
-            await api.logout();
-            window.history.pushState({}, '', '/');
-            setViewMode('landing');
-          }}
-        />
-    );
-  }
-
-  // Fast splash screen if app is already authenticated while loading state (Item 2)
-  if (viewMode === 'app' && isLoading) {
-    return (
-      <div className="min-h-screen w-full bg-[#FAF6EE] flex flex-col items-center justify-center select-none">
-        <div className="flex flex-col items-center animate-pulse">
-          <TuckyMascot size={64} withShadow />
-          <span className="mt-3 text-xs font-black text-neutral-800 tracking-wider uppercase">Tucky</span>
-        </div>
-      </div>
-    );
-  }
-
-  // If in Landing mode, render the full Landing screen
-  if (viewMode === 'landing') {
-    return <LandingView onOpenLogin={() => setViewMode('login')} />;
-  }
-
-  if (viewMode === 'login') {
-    return (
-      <LoginView
-        onBackToLanding={() => setViewMode('landing')}
-        onSuccess={async (userData) => {
-          if (userData.name) {
-            updateUserId(userData.name);
-          }
-          try {
-            const [state, fetchedNotifications] = await Promise.all([
-              api.getState(),
-              api.getNotifications().catch(() => [])
-            ]);
-            setCollections(state.collections || []);
-            setLinks(state.links || []);
-            setTags(state.tags || []);
-            setNotifications(fetchedNotifications || []);
-            if (state.settings) {
-              setSettings(state.settings);
-            }
-            if (state.pagination?.hasMore && state.pagination?.nextCursor) {
-              loadRemainingLinks(state.pagination.nextCursor);
-            }
-          } catch(e) {}
-          setViewMode('app');
-          showToast(isBR ? `Bem-vindo, ${userData.name}!` : `Welcome, ${userData.name}!`);
-        }}
-        
-      />
-    );
-  }
-
-  return (
-    <div className={`min-h-screen w-full ${bgClass} text-neutral-900 flex justify-center transition-colors`}>
-      <div className="w-full max-w-xl flex flex-col min-h-screen relative shadow-2xl bg-inherit border-x-2.5 border-black/10">
-        {/* Onboarding Flow */}
-        {isOnboardingOpen && <Onboarding onComplete={completeOnboarding} />}
-
-        {/* SCREEN 1: Main Home Dashboard */}
-        {activeScreen === 'main' && (
-          <motion.div
-            key="main-screen"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="flex-1 flex flex-col"
-          >
-            {/* Header */}
-            <MainHeader
-              onOpenSettings={() => setActiveScreen('settings')}
-              
-              onOpenAddCollection={() => {
-                setEditingCollection(null);
-                setIsAddCollectionOpen(true);
-              }}
-              onOpenSearch={() => setActiveScreen('search')}
-            />
-
-            {/* Quick Save Bar with URL input and validation */}
-            <QuickSaveBar
-              onSave={handleQuickSave}
-              onEmptySubmit={() =>
-                setAlertConfig({
-                  isOpen: true,
-                  title: t.noUrlAlertTitle,
-                  message: t.noUrlAlertMessage,
-                })
-              }
-              isLoading={isQuickSaving}
-            />
-
-            {/* Notification Banner: Links Waiting */}
-            {links.some((l) => l.isNew) && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                onClick={() => {
-                  const newest = links.find((l) => l.isNew);
-                  const targetCol = collections.find((c) => c.id === newest?.collectionId) || rootCollections[0];
-                  if (targetCol) {
-                    setSelectedCollection(targetCol);
-                    setActiveScreen('collection');
-                  }
-                }}
-                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
-                    <Bell size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-black">
-                      {isBR
-                        ? `${links.filter((l) => l.isNew).length} ${links.filter((l) => l.isNew).length === 1 ? 'novo link aguardando' : 'novos links aguardando'}`
-                        : `${links.filter((l) => l.isNew).length} new link${links.filter((l) => l.isNew).length > 1 ? 's' : ''} waiting`}
-                    </h4>
-                    <p className="text-xs font-bold text-black/70">
-                      {isBR ? 'Revisar agora' : 'Review now'}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
-              </motion.div>
-            )}
-
-            {/* Notification Banner: Announcements */}
-            {unreadAnnouncements.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                onClick={() => {
-                  const notif = unreadAnnouncements[0];
-                  const annId = notif.announcementId || notif.referenceId || notif.id;
-                  setActiveAnnouncementId(annId);
-                }}
-                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#FFE600] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] text-black">
-                    <Megaphone size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-black">
-                      {isBR ? 'Novo Comunicado Oficial' : 'New Official Announcement'}
-                    </h4>
-                    <p className="text-xs font-bold text-black/80">
-                      {isBR ? 'Toque para ler e ver as novidades' : 'Tap to read and view updates'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {unreadAnnouncements.length > 1 && (
-                    <span className="rounded-full bg-black px-2 py-0.5 text-[10px] font-black text-[#FFE600]">
-                      {unreadAnnouncements.length}
-                    </span>
-                  )}
-                  <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
-                </div>
-              </motion.div>
-            )}
-
-            {/* Notification Banner: Feedback Reply */}
-            {unreadFeedbackReplies.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                onClick={() => {
-                  setActiveScreen('feedback-history');
-                }}
-                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
-                    <MessageSquare size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-black">
-                      {isBR ? 'O Tucky respondeu seu feedback' : 'O Tucky responded to your feedback'}
-                    </h4>
-                    <p className="text-xs font-bold text-black/70">
-                      {isBR ? 'Toque para ver a resposta' : 'Tap to view the response'}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
-              </motion.div>
-            )}
-
-            {/* Collections Section */}
-            <div className="flex-1 px-5 pt-2 pb-12">
-              <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-black tracking-tight text-neutral-900">
-                    {t.myCollections}
-                  </h2>
-                  <span className="rounded-full border border-black/30 bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-600">
-                    {rootCollections.length}
-                  </span>
-                </div>
-
-                <button
-                  onClick={() => {
-                    if (!settings.isPro && rootCollections.length >= 3) {
-                      setGoProSubtitle(
-                        country === 'BR'
-                          ? 'Mais de 3 coleções é um recurso Pro.\nVeja o que você ganha com o Pro:'
-                          : "More than 3 collections is a Pro feature.\nHere's what you get with Pro:"
-                      );
-                      setIsGoProModalOpen(true);
-                      return;
-                    }
-                    setEditingCollection(null);
-                    setIsAddCollectionOpen(true);
-                  }}
-                  className="flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-xs font-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px]"
-                >
-                  <Plus size={14} strokeWidth={2.5} />
-                  <span>{t.newCollection}</span>
-                </button>
-              </div>
-
-              {/* Collections Grid - Strictly Root Collections */}
-              {rootCollections.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3.5">
-                  {rootCollections.map((col) => {
-                    const colLinks = links.filter((l) => l.collectionId === col.id);
-                    const hasNew = colLinks.some((l) => l.isNew);
-                    const totalCount = typeof col.linkCount === 'number' ? Math.max(col.linkCount, colLinks.length) : colLinks.length;
-                    return (
-                      <CollectionCard
-                        key={col.id}
-                        collection={col}
-                        linkCount={totalCount}
-                        hasNewLinks={hasNew}
-                        isNewlyCreated={newlyCreatedCollectionId === col.id}
-                        onClick={() => {
-                          setSelectedCollection(col);
-                          setActiveScreen('collection');
-                        }}
-                        onHold={handleCollectionHold}
-                      />
-                    );
-                  })}
-                </div>
-              ) : (
-                /* Empty state matching screenshots */
-                <div className="flex flex-col items-center justify-center text-center py-16 px-4">
-                  <TuckyMascot size={76} withShadow />
-                  <h3 className="mt-5 text-xl font-black text-neutral-900">
-                    {t.noCollectionsYet}
-                  </h3>
-                  <p className="mt-1.5 text-xs font-semibold text-neutral-600 max-w-xs leading-relaxed">
-                    {t.noCollectionsYetDesc}
-                  </p>
-                  <button
-                    onClick={() => {
-                      if (!settings.isPro && rootCollections.length >= 3) {
-                        setGoProSubtitle(
-                          country === 'BR'
-                            ? 'Mais de 3 coleções é um recurso Pro.\nVeja o que você ganha com o Pro:'
-                            : "More than 3 collections is a Pro feature.\nHere's what you get with Pro:"
-                        );
-                        setIsGoProModalOpen(true);
-                        return;
-                      }
-                      setEditingCollection(null);
-                      setIsAddCollectionOpen(true);
-                    }}
-                    className="mt-6 flex items-center gap-2 rounded-2xl border-2.5 border-black bg-[#FDC835] px-6 py-3 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-                  >
-                    <FolderPlus size={18} strokeWidth={2.5} />
-                    <span>{t.createNow}</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Pro Promotion banner if Free (Item 10: TuckyCrown in place of emoji) */}
-              {!settings.isPro && (
-                <div
-                  onClick={() => setIsPremiumOpen(true)}
-                  className="mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] shrink-0 overflow-hidden">
-                      <img src="/pwa-192x192.png" alt="Tucky Logo" className="w-full h-full object-contain" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-black text-neutral-900">
-                        {isBR ? 'Desbloquear Tucky Pro' : 'Unlock Tucky Pro'}
-                      </h4>
-                      <p className="text-[10px] font-semibold text-neutral-600">
-                        {isBR
-                          ? `Coleções ilimitadas e backup por apenas R$ ${config.monthlyPrice}/mês`
-                          : `Unlimited collections, tags & cloud backup for only $${config.monthlyPrice}/mo`}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-xl border border-black bg-[#FDC835] px-2.5 py-1 text-[10px] font-black text-black shadow-[1px_1px_0px_#000]">
-                    {isBR ? 'Ver' : 'View'}
-                  </span>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-
-        {/* SCREEN 2: Collection Detail Explorer */}
-        {activeScreen === 'collection' && selectedCollection && (
-          <motion.div
-            key={`col-${selectedCollection.id}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="flex-1 flex flex-col"
-          >
-            <CollectionDetailView
-              collection={selectedCollection}
-              links={links.filter((l) => l.collectionId === selectedCollection.id)}
-              allCollections={collections}
-              allLinks={links}
-              isPro={settings.isPro}
-              onBack={() => {
-                if (selectedCollection.parentId) {
-                  const parent = collections.find((c) => c.id === selectedCollection.parentId);
-                  if (parent) {
-                    setSelectedCollection(parent);
-                    return;
-                  }
-                }
-                setSelectedCollection(null);
-                setActiveScreen('main');
-              }}
-              onHoldCollection={(col, rect) => setCollectionHoldTarget({ collection: col, rect })}
-              onAddLink={() => {
-                const linksTodayCount = links.filter((l) => {
-                  const d = new Date(l.createdAt);
-                  const now = new Date();
-                  return (
-                    d.getDate() === now.getDate() &&
-                    d.getMonth() === now.getMonth() &&
-                    d.getFullYear() === now.getFullYear()
-                  );
-                }).length;
-
-                if (!settings.isPro && linksTodayCount >= 4) {
-                  setGoProSubtitle(
-                    country === 'BR'
-                      ? 'Salvar mais de 4 links por dia é um recurso Pro.\nVeja o que você ganha com o Pro:'
-                      : "Saving more than 4 links a day is a Pro feature.\nHere's what you get with Pro:"
-                  );
-                  setIsGoProModalOpen(true);
-                  return;
-                }
-                setEditingLink(null);
-                setAddLinkDefaultUrl('');
-                setIsAddLinkOpen(true);
-              }}
-              onEditCollection={(col) => {
-                setEditingCollection(col);
-                setSubcollectionParent(null);
-                setIsAddCollectionOpen(true);
-              }}
-              onDeleteCollection={handleDeleteCollection}
-              onOpenActions={(link) => {
-                setHoldLink(link);
-                setIsHoldActionsOpen(true);
-              }}
-              onOpenUrl={handleOpenUrl}
-              onBulkDelete={handleBulkDelete}
-              onBulkMove={handleBulkMove}
-              onShareCollection={handleShareCollection}
-              onCreateSubcollection={(parentCol) => {
-                setSubcollectionParent(parentCol);
-                setEditingCollection(null);
-                setIsAddCollectionOpen(true);
-              }}
-              onSelectCollection={(col) => {
-                setSelectedCollection(col);
-              }}
-              onOpenPremium={() => setIsPremiumOpen(true)}
-              onUpdateLink={async (id, updates) => {
-                await api.updateLink(id, updates);
-                setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
-              }}
-              onRefreshMetadata={handleRefreshMetadata}
-              onDeleteLink={handleDeleteLink}
-              onShareLink={handleShareLink}
-              onMoveLink={handleOpenMoveLink}
-            />
-          </motion.div>
-        )}
-
-        {/* SCREEN 3: Search Library View */}
-        {activeScreen === 'search' && (
-          <motion.div
-            key="search-screen"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="flex-1 flex flex-col"
-          >
-            <LibrarySearchView
-              collections={collections}
-              links={links}
-              tags={tags}
-              onClose={() => setActiveScreen('main')}
-              onSelectCollection={(col) => {
-                setSelectedCollection(col);
-                setActiveScreen('collection');
-              }}
-              onOpenActions={(link) => {
-                setHoldLink(link);
-                setIsHoldActionsOpen(true);
-              }}
-              onOpenUrl={handleOpenUrl}
-              onHoldCollection={handleCollectionHold}
-              onUpdateLink={async (id, updates) => {
-                await api.updateLink(id, updates);
-                setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
-              }}
-              onRefreshMetadata={handleRefreshMetadata}
-              onDeleteLink={handleDeleteLink}
-              onShareLink={handleShareLink}
-              onMoveLink={handleOpenMoveLink}
-            />
-          </motion.div>
-        )}
-
-        {/* SCREEN 4: Settings View */}
-        {activeScreen === 'settings' && (
-          <motion.div
-            key="settings-screen"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="flex-1 flex flex-col"
-          >
-            <SettingsView
-              settings={settings}
-              collections={collections}
-              links={links}
-              onBack={() => setActiveScreen('main')}
-              onUpdateSettings={async (newSet) => {
-                const updated = await api.updateSettings(newSet);
-                setSettings((prev) => ({ ...prev, ...updated }));
-              }}
-              onOpenPremium={() => setIsPremiumOpen(true)}
-              onOpenHowTo={() => setIsOnboardingOpen(true)}
-              onExportBackup={handleExportBackup}
-              onImportBackup={handleImportBackup}
-              onClearAllData={handleClearAllData}
-              onShowToast={showToast}
-              notifications={notifications}
-              onOpenFeedbackHistory={() => setActiveScreen('feedback-history')}
-              
-              onOpenLogin={() => setViewMode('login')}
-              onOpenAdmin={() => {
-                window.history.pushState({}, '', '/admin');
-                setViewMode('admin');
-              }}
-            />
-          </motion.div>
-        )}
-
-        {/* SCREEN 5: User Feedback History View */}
-        {activeScreen === 'feedback-history' && (
-          <motion.div
-            key="feedback-history-screen"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="flex-1 flex flex-col"
-          >
-            <UserFeedbackHistory
-              onBack={() => setActiveScreen('settings')}
-              onShowToast={showToast}
-              notifications={notifications}
-              onRefreshNotifications={refreshNotifications}
-            />
-          </motion.div>
-        )}
-
-        {/* MODAL: Add / Edit Collection */}
-        <AddCollectionModal
-          isOpen={isAddCollectionOpen}
-          onClose={() => {
-            setIsAddCollectionOpen(false);
-            setEditingCollection(null);
-            setSubcollectionParent(null);
-          }}
-          onSave={handleSaveCollection}
-          initialData={editingCollection}
-          parentCollection={subcollectionParent}
-        />
-
-        {/* MODAL: Add / Edit Link */}
-        <AddLinkModal
-          isOpen={isAddLinkOpen}
-          onClose={() => {
-            setIsAddLinkOpen(false);
-            setEditingLink(null);
-            setAddLinkDefaultUrl('');
-          }}
-          onSave={handleSaveLink}
-          collections={collections}
-          initialUrl={addLinkDefaultUrl}
-          initialLink={editingLink}
-          defaultCollectionId={selectedCollection?.id}
-        />
-
-        {/* MODAL: Hold for Actions Sheet */}
-        <HoldActionsSheet
-          isOpen={isHoldActionsOpen}
-          link={holdLink}
-          onClose={() => {
-            setIsHoldActionsOpen(false);
-            setHoldLink(null);
-          }}
-          onOpenExternal={(link) => handleOpenUrl(link.url)}
-          onTogglePin={handleTogglePin}
-          onEdit={(link) => {
-            setEditingLink(link);
-            setIsAddLinkOpen(true);
-          }}
-          onMove={(link) => {
-            setIsHoldActionsOpen(false);
-            setHoldLink(null);
-            handleOpenMoveLink(link);
-          }}
-          onShare={handleShareLink}
-          onDelete={handleDeleteLink}
-        />
-
-        {/* MODAL: Move Link To Another Collection (Prompts user which collection to move to) */}
-        <MoveCollectionSheet
-          isOpen={isMoveSheetOpen && linkToMove !== null}
-          onClose={() => {
-            setIsMoveSheetOpen(false);
-            setLinkToMove(null);
-          }}
-          currentCollectionId={linkToMove?.collectionId || ''}
-          allCollections={collections}
-          linkCount={1}
-          onConfirmMove={handleConfirmMoveSingleLink}
-          onCreateNewCollection={() => {
-            setEditingCollection(null);
-            setSubcollectionParent(null);
-            setIsAddCollectionOpen(true);
-          }}
-        />
-
-        {/* Collection Long-Press Radial Action Menu (Screenshots 1-4) */}
-        <CollectionHoldMenu
-          isOpen={!!collectionHoldTarget}
-          collection={collectionHoldTarget?.collection || null}
-          linkCount={
-            collectionHoldTarget
-              ? (typeof collectionHoldTarget.collection.linkCount === 'number'
-                  ? Math.max(collectionHoldTarget.collection.linkCount, links.filter((l) => l.collectionId === collectionHoldTarget.collection.id).length)
-                  : links.filter((l) => l.collectionId === collectionHoldTarget.collection.id).length)
-              : 0
-          }
-          cardRect={collectionHoldTarget?.rect || null}
-          onClose={() => setCollectionHoldTarget(null)}
-          onEdit={handleCollectionHoldEdit}
-          onShare={handleCollectionHoldShare}
-          onDelete={handleCollectionHoldDelete}
-        />
-
-        {/* MODAL: Unlock Premium */}
-        <PremiumModal
-          isOpen={isPremiumOpen}
-          onClose={() => setIsPremiumOpen(false)}
-          isPro={settings.isPro}
-          onTogglePro={handleTogglePro}
-        />
-
-        {/* MODAL: Go Pro Comparison Modal (Matching Screenshot 20260914-234455.png) */}
-        <GoProFeatureModal
-          isOpen={isGoProModalOpen}
-          onClose={() => setIsGoProModalOpen(false)}
-          onShowPlans={() => {
-            setIsGoProModalOpen(false);
-            setIsPremiumOpen(true);
-          }}
-          featureSubtitle={goProSubtitle}
-        />
-
-        {/* ALERT MODAL (e.g. "No URL" validation dialog) */}
-        <AlertModal
-          isOpen={alertConfig.isOpen}
-          title={alertConfig.title}
-          message={alertConfig.message}
-          buttonText={t.ok}
-          onClose={() => setAlertConfig((prev) => ({ ...prev, isOpen: false }))}
-        />
-
-        {/* MODAL: Announcement Modal */}
-        <AnnouncementModal
-          announcementId={activeAnnouncementId}
-          isOpen={!!activeAnnouncementId}
-          onClose={() => {
-            setActiveAnnouncementId(null);
-            refreshNotifications();
-          }}
-          isBR={isBR}
-          onViewRecorded={() => {
-            if (activeAnnouncementId) {
-              setNotifications((prev) =>
-                prev.map((n) =>
-                  n && (n.announcementId === activeAnnouncementId || n.id === activeAnnouncementId)
-                    ? { ...n, readAt: new Date().toISOString() }
-                    : n
-                )
-              );
-              const notif = notifications.find(
-                (n) => n && (n.announcementId === activeAnnouncementId || n.id === activeAnnouncementId)
-              );
-              if (notif && notif.id) {
-                api.markNotificationRead(notif.id).catch(() => {});
-              }
-            }
-          }}
-        />
-
-        {/* Toast Notifications */}
-        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-
-        
-      </div>
-    </div>
-  );
+import React, { useState } from 'react';
+import { 
+  Bookmark, 
+  Search, 
+  Folder, 
+  Plus, 
+  Sparkles, 
+  Lock, 
+  ShieldCheck, 
+  Smartphone, 
+  Globe, 
+  Heart, 
+  CheckCircle2, 
+  ArrowRight,
+  Crown,
+  Share2,
+  Trash2,
+  ExternalLink,
+  Settings,
+  X
+} from 'lucide-react';
+
+interface LinkItem {
+  id: string;
+  title: string;
+  url: string;
+  folder: string;
+  tags: string[];
+  createdAt: string;
 }
 
 export default function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [activeTab, setActiveTab] = useState<'library' | 'landing' | 'pricing'>('landing');
+  const [showPricingModal, setShowPricingModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedFolder, setSelectedFolder] = useState('Todos');
+
+  const [links, setLinks] = useState<LinkItem[]>([
+    { id: '1', title: 'Documentação do Tailwind CSS v4', url: 'https://tailwindcss.com', folder: 'Desenvolvimento', tags: ['css', 'docs'], createdAt: '2026-10-10' },
+    { id: '2', title: 'Guia de API do Google Gemini', url: 'https://ai.google.dev', folder: 'IA', tags: ['ai', 'google'], createdAt: '2026-10-09' },
+    { id: '3', title: 'Inspiration Design System', url: 'https://dribbble.com', folder: 'Design', tags: ['ui', 'ux'], createdAt: '2026-10-08' },
+  ]);
+
+  const [newTitle, setNewTitle] = useState('');
+  const [newUrl, setNewUrl] = useState('');
+  const [newFolder, setNewFolder] = useState('Geral');
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  const folders = ['Todos', 'Desenvolvimento', 'IA', 'Design', 'Geral'];
+
+  const handleAddLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle || !newUrl) return;
+    const item: LinkItem = {
+      id: Date.now().toString(),
+      title: newTitle,
+      url: newUrl.startsWith('http') ? newUrl : `https://${newUrl}`,
+      folder: newFolder,
+      tags: ['favorito'],
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+    setLinks([item, ...links]);
+    setNewTitle('');
+    setNewUrl('');
+    setShowAddModal(false);
+  };
+
+  const filteredLinks = links.filter(link => {
+    const matchesSearch = link.title.toLowerCase().includes(searchQuery.toLowerCase()) || link.url.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFolder = selectedFolder === 'Todos' || link.folder === selectedFolder;
+    return matchesSearch && matchesFolder;
+  });
+
   return (
-    <I18nProvider>
-      <TuckyApp />
-    </I18nProvider>
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 lg:px-8 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('landing')}>
+          <div className="w-10 h-10 bg-amber-400 rounded-xl flex items-center justify-center shadow-md border-2 border-slate-900 font-black text-xl text-slate-900">
+            T
+          </div>
+          <div>
+            <h1 className="font-black text-xl tracking-tight text-slate-900">Tucky</h1>
+            <p className="text-xs text-slate-500 font-medium">Salve agora. Encontre na hora.</p>
+          </div>
+        </div>
+
+        <nav className="hidden md:flex items-center gap-6 font-medium text-sm text-slate-600">
+          <button onClick={() => setActiveTab('landing')} className={`hover:text-slate-900 transition ${activeTab === 'landing' ? 'text-pink-600 font-bold' : ''}`}>Início</button>
+          <button onClick={() => setActiveTab('library')} className={`hover:text-slate-900 transition ${activeTab === 'library' ? 'text-pink-600 font-bold' : ''}`}>Minha Biblioteca</button>
+          <button onClick={() => setShowPricingModal(true)} className="flex items-center gap-1.5 text-amber-600 font-bold bg-amber-50 px-3 py-1.5 rounded-full border border-amber-200 hover:bg-amber-100 transition">
+            <Crown className="w-4 h-4 fill-amber-500 text-amber-500" />
+            Tucky Pro
+          </button>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          {isLoggedIn ? (
+            <div className="flex items-center gap-3">
+              <button onClick={() => setActiveTab('library')} className="bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-slate-800 transition">
+                Abrir App
+              </button>
+              <button onClick={() => setIsLoggedIn(false)} className="text-slate-500 hover:text-slate-900 text-sm font-medium">
+                Sair
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => { setIsLoggedIn(true); setActiveTab('library'); }} className="bg-pink-600 text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-pink-700 transition shadow-lg shadow-pink-600/20">
+              Entrar com Google
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1">
+        {activeTab === 'landing' && (
+          <div className="max-w-6xl mx-auto px-4 py-12 lg:py-20 flex flex-col items-center text-center">
+            <div className="inline-flex items-center gap-2 bg-pink-50 border border-pink-200 px-4 py-1.5 rounded-full text-pink-700 text-xs font-bold mb-6 animate-pulse">
+              <Sparkles className="w-4 h-4" /> Nova versão com Sincronização Inteligente & IA
+            </div>
+            <h2 className="text-4xl lg:text-6xl font-black tracking-tight text-slate-900 max-w-3xl leading-tight mb-6">
+              Salve agora. <span className="text-pink-600">Encontre na hora</span> que precisar.
+            </h2>
+            <p className="text-lg lg:text-xl text-slate-600 max-w-2xl mb-10">
+              Sua nuvem privada com criptografia de ponta-a-ponta, organização inteligente por pastas e busca instantânea em todos os seus dispositivos.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 w-full justify-center mb-16">
+              <button onClick={() => { setIsLoggedIn(true); setActiveTab('library'); }} className="bg-pink-600 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-pink-700 transition shadow-xl shadow-pink-600/25 flex items-center justify-center gap-2">
+                Começar Gratuitamente <ArrowRight className="w-5 h-5" />
+              </button>
+              <button onClick={() => setShowPricingModal(true)} className="bg-white border-2 border-slate-200 text-slate-800 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-slate-50 transition flex items-center justify-center gap-2">
+                <Crown className="w-5 h-5 text-amber-500 fill-amber-500" /> Ver Planos Pro
+              </button>
+            </div>
+
+            {/* Features Grid */}
+            <div className="grid md:grid-cols-3 gap-6 w-full text-left mt-8">
+              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-4">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-lg mb-2">Privacidade Total</h3>
+                <p className="text-slate-600 text-sm">Criptografia de ponta-a-ponta. Seus links e notas pertencem apenas a você.</p>
+              </div>
+              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                <div className="w-12 h-12 bg-pink-50 text-pink-600 rounded-2xl flex items-center justify-center mb-4">
+                  <Search className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-lg mb-2">Busca Instantânea</h3>
+                <p className="text-slate-600 text-sm">Encontre qualquer link salvo em milissegundos usando filtros inteligentes por tags e pastas.</p>
+              </div>
+              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-4">
+                  <Smartphone className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-lg mb-2">Sincronização iOS & Android</h3>
+                <p className="text-slate-600 text-sm">Acesse seus favoritos no celular, tablet ou computador com PWA ultrarrápido.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'library' && (
+          <div className="max-w-6xl mx-auto px-4 py-8">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900">Sua Biblioteca</h2>
+                <p className="text-sm text-slate-500">Gerencie e organize seus links salvos</p>
+              </div>
+              <button onClick={() => setShowAddModal(true)} className="bg-pink-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-pink-700 transition flex items-center gap-2 shadow-md shadow-pink-600/20">
+                <Plus className="w-4 h-4" /> Novo Link
+              </button>
+            </div>
+
+            {/* Search and Filter */}
+            <div className="flex flex-col sm:flex-row gap-4 mb-6">
+              <div className="relative flex-1">
+                <Search className="absolute left-3.5 top-3 w-5 h-5 text-slate-400" />
+                <input 
+                  type="text" 
+                  placeholder="Pesquisar links por título ou URL..." 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500"
+                />
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-2 sm:pb-0">
+                {folders.map(folder => (
+                  <button
+                    key={folder}
+                    onClick={() => setSelectedFolder(folder)}
+                    className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${selectedFolder === folder ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                  >
+                    {folder}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Links List */}
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredLinks.map(link => (
+                <div key={link.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">{link.folder}</span>
+                      <span className="text-xs text-slate-400">{link.createdAt}</span>
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-base mb-1 line-clamp-1">{link.title}</h3>
+                    <a href={link.url} target="_blank" rel="noreferrer" className="text-xs text-pink-600 hover:underline flex items-center gap-1 mb-4 truncate">
+                      {link.url} <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    <div className="flex gap-1.5">
+                      {link.tags.map(tag => (
+                        <span key={tag} className="bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md">#{tag}</span>
+                      ))}
+                    </div>
+                    <button 
+                      onClick={() => setLinks(links.filter(l => l.id !== link.id))}
+                      className="text-slate-400 hover:text-red-600 transition"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {filteredLinks.length === 0 && (
+              <div className="text-center py-16 bg-white border border-slate-200 rounded-3xl mt-4">
+                <Bookmark className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <h3 className="font-bold text-slate-700 text-lg mb-1">Nenhum link encontrado</h3>
+                <p className="text-slate-500 text-sm">Adicione seu primeiro link clicando no botão acima.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* Add Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-black text-xl text-slate-900">Adicionar Novo Link</h3>
+              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-900">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleAddLink} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Título</label>
+                <input 
+                  type="text" 
+                  placeholder="Ex: Documentação React"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">URL (Link)</label>
+                <input 
+                  type="text" 
+                  placeholder="https://exemplo.com"
+                  value={newUrl}
+                  onChange={(e) => setNewUrl(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Pasta</label>
+                <select 
+                  value={newFolder}
+                  onChange={(e) => setNewFolder(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500"
+                >
+                  {folders.filter(f => f !== 'Todos').map(f => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button type="button" onClick={() => setShowAddModal(false)} className="flex-1 bg-slate-100 text-slate-700 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-200 transition">
+                  Cancelar
+                </button>
+                <button type="submit" className="flex-1 bg-pink-600 text-white py-2.5 rounded-xl font-bold text-sm hover:bg-pink-700 transition shadow-lg shadow-pink-600/20">
+                  Salvar Link
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Pricing / Pro Modal */}
+      {showPricingModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 lg:p-8 shadow-2xl border border-slate-200 relative overflow-hidden">
+            <button onClick={() => setShowPricingModal(false)} className="absolute right-5 top-5 text-slate-400 hover:text-slate-900">
+              <X className="w-5 h-5" />
+            </button>
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+                <Crown className="w-8 h-8 fill-amber-500 text-amber-500" />
+              </div>
+              <h3 className="font-black text-2xl text-slate-900">Tucky Pro</h3>
+              <p className="text-slate-500 text-sm">Desbloqueie recursos avançados de sincronização e IA</p>
+            </div>
+            
+            <div className="space-y-3 mb-8">
+              <div className="flex items-center gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
+                <span className="text-sm font-medium text-slate-700">Pastas ilimitadas e subpastas inteligentes</span>
+              </div>
+              <div className="flex items-center gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
+                <span className="text-sm font-medium text-slate-700">Busca semântica avançada com IA</span>
+              </div>
+              <div className="flex items-center gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
+                <span className="text-sm font-medium text-slate-700">Backup automático na nuvem com criptografia</span>
+              </div>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center mb-6">
+              <span className="text-xs uppercase font-extrabold text-amber-700 tracking-wider">Oferta Especial</span>
+              <div className="text-3xl font-black text-slate-900 mt-1">R$ 19,90 <span className="text-sm font-normal text-slate-500">/ mês</span></div>
+            </div>
+
+            <button onClick={() => { setShowPricingModal(false); alert('Parabéns! Você assinou o Tucky Pro com sucesso.'); }} className="w-full bg-slate-900 text-white py-3.5 rounded-2xl font-bold hover:bg-slate-800 transition shadow-xl">
+              Assinar Agora
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-slate-200 py-6 px-4 text-center text-xs text-slate-500">
+        <p>© 2026 Tucky. Todos os direitos reservados. Sincronização segura iOS & Android.</p>
+      </footer>
+    </div>
   );
 }

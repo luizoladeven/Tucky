@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, Eye, EyeOff, Check, AlertCircle, LogIn, UserPlus, KeyRound, Globe } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Check, AlertCircle, LogIn, UserPlus, KeyRound, Globe, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TuckyMascot } from './TuckyMascot';
 import { useI18n } from '../context/I18nContext';
@@ -14,6 +14,7 @@ type AuthMode = 'login' | 'register' | 'forgot';
 export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding }) => {
   const { locale, setLocale } = useI18n();
   const isBR = locale === 'pt-BR';
+  const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
@@ -80,10 +81,22 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(body),
       });
 
       const contentType = res.headers.get('content-type') || '';
+      const isRedirectedToCookieCheck = res.redirected || (res.url && res.url.includes('cookie_check'));
+      const isHtmlResponse = contentType.includes('text/html');
+
+      if (isRedirectedToCookieCheck || (isHtmlResponse && !contentType.includes('application/json'))) {
+        throw new Error(
+          isBR
+            ? 'A pré-visualização embutida bloqueou os cookies de autenticação do navegador (cookies de terceiros no celular). Abra o aplicativo em uma nova aba para testar o login.'
+            : 'The embedded preview blocked security cookies in this iframe. Please open the app in a new tab to test login.'
+        );
+      }
+
       let data: any = null;
       if (contentType.includes('application/json')) {
         try {
@@ -107,7 +120,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
       }
 
       if (!data || !data.id) {
-        throw new Error(isBR ? 'Resposta inválida do servidor.' : 'Invalid server response.');
+        throw new Error(
+          isInIframe
+            ? (isBR ? 'A resposta de autenticação foi interceptada pelo iframe. Abra o app em uma nova aba.' : 'Auth response was intercepted by iframe. Open app in a new tab.')
+            : (isBR ? 'Resposta inválida do servidor.' : 'Invalid server response.')
+        );
       }
 
       try {
@@ -157,13 +174,28 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
           </button>
         ) : <div />}
         
-        <button
-          onClick={handleToggleLocale}
-          className="flex items-center gap-1.5 rounded-2xl border-2 border-black bg-white px-3.5 py-2 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-neutral-50 cursor-pointer"
-        >
-          <Globe size={14} strokeWidth={2.4} />
-          <span>{isBR ? 'PT-BR' : 'EN-US'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {isInIframe && (
+            <a
+              href={window.location.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 rounded-2xl border-2 border-black bg-[#FDC835] px-3 py-2 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-amber-400 cursor-pointer"
+              title={isBR ? 'Abrir app em nova aba' : 'Open in new tab'}
+            >
+              <ExternalLink size={14} strokeWidth={2.4} />
+              <span>{isBR ? 'Nova Aba' : 'New Tab'}</span>
+            </a>
+          )}
+
+          <button
+            onClick={handleToggleLocale}
+            className="flex items-center gap-1.5 rounded-2xl border-2 border-black bg-white px-3.5 py-2 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-neutral-50 cursor-pointer"
+          >
+            <Globe size={14} strokeWidth={2.4} />
+            <span>{isBR ? 'PT-BR' : 'EN-US'}</span>
+          </button>
+        </div>
       </div>
 
       <div className="max-w-md w-full mx-auto my-auto z-10">
@@ -221,9 +253,24 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
 
           <AnimatePresence>
             {error && (
-              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mb-4 flex items-center gap-2 rounded-2xl border-2 border-rose-500 bg-rose-50 p-3 text-xs font-bold text-rose-800 shadow-[2px_2px_0px_#f43f5e]">
-                <AlertCircle size={16} className="text-rose-600 shrink-0" />
-                <span>{error}</span>
+              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mb-4 flex flex-col gap-2 rounded-2xl border-2 border-rose-500 bg-rose-50 p-3 text-xs font-bold text-rose-800 shadow-[2px_2px_0px_#f43f5e]">
+                <div className="flex items-start gap-2">
+                  <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                  <span className="leading-snug">{error}</span>
+                </div>
+                {(isInIframe || error.includes('aba') || error.includes('tab')) && (
+                  <div className="pt-1 pl-6">
+                    <a
+                      href={window.location.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400 bg-white px-3 py-1.5 text-[11px] font-black text-rose-800 shadow-[1px_1px_0px_#f43f5e] hover:bg-rose-100 active:translate-y-0.5 transition-all"
+                    >
+                      <ExternalLink size={13} />
+                      <span>{isBR ? 'Abrir app em nova aba (tela cheia)' : 'Open app in new tab (full screen)'}</span>
+                    </a>
+                  </div>
+                )}
               </motion.div>
             )}
             {successMessage && (

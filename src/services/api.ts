@@ -30,6 +30,10 @@ async function parseJsonResponse<T>(res: Response, fallbackError = 'Request fail
     }
   }
 
+  if (res.redirected || (contentType.includes('text/html') && !contentType.includes('application/json'))) {
+    throw new Error('A requisição foi interceptada pelo ambiente de teste do iframe. Abra o app em uma nova aba.');
+  }
+
   if (!res.ok) {
     const errorMsg = data?.error || data?.message || `${fallbackError} (status ${res.status})`;
     throw new Error(errorMsg);

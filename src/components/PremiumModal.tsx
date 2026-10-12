@@ -31,7 +31,6 @@ import {
   SupportedBillingCountry,
   getBillingPlanPricing,
 } from '../config/billing';
-import { TuckyProIllustration } from './TuckyProIllustration';
 import { PinkHeartIcon } from './PinkHeartIcon';
 import { CharacterAvatar, CharacterType } from './CharacterAvatar';
 
@@ -514,9 +513,16 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 <div className="flex-1 overflow-y-auto pb-44 overscroll-contain">
                   {/* TOP HERO SECTION */}
                   <div className="relative pt-6 px-5 pb-2 flex flex-col items-center text-center">
-                    {/* 3D Mascot SVG with Crown & Chain at the top */}
-                    <div className="w-full max-w-[190px] sm:max-w-[220px] mb-2 mx-auto">
-                      <TuckyProIllustration />
+                    {/* 3D Mascot Hero with Crown & Chain at the top */}
+                    <div className="w-full max-w-[210px] sm:max-w-[250px] mb-2 mx-auto flex items-center justify-center">
+                      <img
+                        src="/premium-hero.webp"
+                        alt="Tucky Pro 3D Mascot"
+                        className="w-full h-auto object-contain pointer-events-none select-none"
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                      />
                     </div>
 
                     {/* Main Headline */}
