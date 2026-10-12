@@ -66,7 +66,7 @@ export interface UserSettings {
   reminders: boolean;
   isPro: boolean;
   isManualPro?: boolean;
-  theme: 'light' | 'cozy' | 'cozy-dark';
+  theme: 'light' | 'cozy' | 'cozy-dark' | 'cozy-pink';
   locale?: AppLocale;
   userId?: string;
   country?: 'BR' | 'US';

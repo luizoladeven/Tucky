@@ -1,1 +1,193 @@
 @import "tailwindcss";
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #FAF6EE;
+  color: #171717;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-handwriting {
+  font-family: 'Caveat', cursive;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes marquee-reverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+@keyframes float-subtle {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(1deg); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+
+.animate-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: marquee-reverse 32s linear infinite;
+}
+
+.animate-marquee-fast {
+  display: flex;
+  width: max-content;
+  animation: marquee 16s linear infinite;
+}
+
+.animate-float-subtle {
+  animation: float-subtle 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .animate-marquee-fast,
+  .animate-float-subtle {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   THEME: COZY PINK 🩷
+   Direction: Premium Playful Consumer SaaS + Warm Minimalism + Soft Cozy UI
+   Palette:
+   - Primary Background: #FFF4F7
+   - Surfaces & Cards: #FFFFFF
+   - Secondary Background: #FFE5ED
+   - Soft Pink: #F7B8CD
+   - Primary Pink: #F078A8
+   - Highlight / Vibrant Pink: #F53B78
+   - Main Text: #432531
+   - Secondary Text: #926A79
+   - Subtle Borders: #EAD4DC
+   - Main Borders: #432531
+   ========================================================================== */
+
+[data-theme="cozy-pink"] {
+  --theme-bg-main: #FFF4F7;
+  --theme-surface: #FFFFFF;
+  --theme-bg-subtle: #FFE5ED;
+  --theme-pink-soft: #F7B8CD;
+  --theme-pink-primary: #F078A8;
+  --theme-pink-accent: #F53B78;
+  --theme-text-main: #432531;
+  --theme-text-secondary: #926A79;
+  --theme-border-subtle: #EAD4DC;
+  --theme-border-main: #432531;
+  color: #432531;
+}
+
+/* Page, Body and Sticky Headers Backgrounds */
+[data-theme="cozy-pink"],
+[data-theme="cozy-pink"] body,
+[data-theme="cozy-pink"] .bg-\[\#FAF6EE\],
+[data-theme="cozy-pink"] .bg-neutral-50 {
+  background-color: #FFF4F7 !important;
+}
+
+/* Headings and Primary Typography */
+[data-theme="cozy-pink"] h1,
+[data-theme="cozy-pink"] h2,
+[data-theme="cozy-pink"] h3,
+[data-theme="cozy-pink"] h4,
+[data-theme="cozy-pink"] .text-neutral-900,
+[data-theme="cozy-pink"] .text-neutral-800 {
+  color: #432531 !important;
+}
+
+/* Secondary Typography */
+[data-theme="cozy-pink"] .text-neutral-600,
+[data-theme="cozy-pink"] .text-neutral-500 {
+  color: #926A79 !important;
+}
+
+[data-theme="cozy-pink"] .text-neutral-400 {
+  color: #B593A1 !important;
+}
+
+/* Primary Action Buttons & Accents (Yellow replaced by Cozy Pink) */
+[data-theme="cozy-pink"] .bg-\[\#FDC835\],
+[data-theme="cozy-pink"] .bg-\[\#FFE600\],
+[data-theme="cozy-pink"] .bg-\[\#FFC436\] {
+  background-color: #F078A8 !important;
+}
+
+[data-theme="cozy-pink"] .hover\:bg-\[\#ffcf3e\]:hover,
+[data-theme="cozy-pink"] .hover\:bg-\[\#ffcf40\]:hover,
+[data-theme="cozy-pink"] .hover\:bg-\[\#fed34c\]:hover,
+[data-theme="cozy-pink"] .hover\:bg-\[\#fed35b\]:hover {
+  background-color: #E26396 !important;
+}
+
+/* Soft Secondary Accents */
+[data-theme="cozy-pink"] .bg-\[\#FEF1C9\],
+[data-theme="cozy-pink"] .bg-amber-50,
+[data-theme="cozy-pink"] .bg-amber-100 {
+  background-color: #FFE5ED !important;
+}
+
+/* Borders in Cozy Pink */
+[data-theme="cozy-pink"] .border-black {
+  border-color: #432531 !important;
+}
+
+[data-theme="cozy-pink"] .border-neutral-200 {
+  border-color: #EAD4DC !important;
+}
+
+[data-theme="cozy-pink"] .border-black\/10,
+[data-theme="cozy-pink"] .border-black\/15,
+[data-theme="cozy-pink"] .border-black\/20 {
+  border-color: #EAD4DC !important;
+}
+
+/* Warm Shadows */
+[data-theme="cozy-pink"] [class*="shadow-["][class*="#000000"] {
+  box-shadow: 3px 3px 0px #432531 !important;
+}
+
+[data-theme="cozy-pink"] [class*="shadow-[1.5px_1.5px_0px_#000000]"] {
+  box-shadow: 1.5px 1.5px 0px #432531 !important;
+}
+
+[data-theme="cozy-pink"] [class*="shadow-[2px_2px_0px_#000000]"],
+[data-theme="cozy-pink"] [class*="shadow-[2.5px_2.5px_0px_#000000]"] {
+  box-shadow: 2px 2px 0px #432531 !important;
+}
+
+[data-theme="cozy-pink"] [class*="shadow-[4px_4px_0px_#000000]"] {
+  box-shadow: 4px 4px 0px #432531 !important;
+}
+
+/* Focus and Active Rings */
+[data-theme="cozy-pink"] input:focus,
+[data-theme="cozy-pink"] textarea:focus,
+[data-theme="cozy-pink"] .focus-within\:ring-black:focus-within {
+  --tw-ring-color: #F078A8 !important;
+}
+
+[data-theme="cozy-pink"] .ring-\[\#FDC835\] {
+  --tw-ring-color: #F078A8 !important;
+}
+
+/* Pro & Membership Banner in Cozy Pink */
+[data-theme="cozy-pink"] .from-amber-100.to-amber-200 {
+  background-image: linear-gradient(to right, #FFE5ED, #F7B8CD) !important;
+}
+
+/* Active Filter / Tag Pills */
+[data-theme="cozy-pink"] .bg-neutral-100 {
+  background-color: #FFE5ED !important;
+}
+
+

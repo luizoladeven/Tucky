@@ -241,6 +241,7 @@ export const translations = {
     cozyPaper: 'Papel Aconchegante (Cozy)',
     cleanLight: 'Claro Moderno (Clean)',
     cozyDark: 'Cozy Dark (Escuro Confortável)',
+    cozyPink: 'Cozy Pink 🩷 (Rosa Suave)',
     themeSet: (t: string) => `Tema alterado para ${t}`,
 
     yourTuckyDataTitle: 'SEUS DADOS NO TUCKY',
@@ -574,6 +575,7 @@ export const translations = {
     cozyPaper: 'Cozy Warm Paper',
     cleanLight: 'Clean Modern Light',
     cozyDark: 'Cozy Dark (Warm Dark)',
+    cozyPink: 'Cozy Pink 🩷 (Soft Pink)',
     themeSet: (t: string) => `Theme set to ${t}`,
 
     yourTuckyDataTitle: 'YOUR TUCKY DATA',

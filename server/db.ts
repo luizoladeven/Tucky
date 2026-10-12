@@ -1408,7 +1408,7 @@ export class StorageService {
       hapticFeedback: 'haptic_feedback', reminders: 'reminders', theme: 'theme', locale: 'locale', country: 'country'
     };
 
-    const allowedThemes = ['cozy', 'light', 'cozy-dark', 'zen'];
+    const allowedThemes = ['cozy', 'light', 'cozy-dark', 'zen', 'cozy-pink'];
 
     for (const key of Object.keys(settings)) {
       const col = mapping[key];

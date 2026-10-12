@@ -316,11 +316,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const handleToggleTheme = () => {
-    const next = settings.theme === 'cozy' ? 'cozy-dark' : settings.theme === 'cozy-dark' ? 'light' : 'cozy';
-    onUpdateSettings({ theme: next });
-    const name = next === 'cozy' ? t.cozyPaper : next === 'cozy-dark' ? (isBR ? 'Cozy Dark' : 'Cozy Dark') : t.cleanLight;
+  const handleSelectTheme = (themeId: 'cozy' | 'cozy-dark' | 'light' | 'cozy-pink') => {
+    onUpdateSettings({ theme: themeId });
+    const name = themeId === 'cozy' 
+      ? t.cozyPaper 
+      : themeId === 'cozy-dark' 
+      ? (isBR ? 'Cozy Dark' : 'Cozy Dark') 
+      : themeId === 'cozy-pink'
+      ? (isBR ? 'Cozy Pink 🩷' : 'Cozy Pink 🩷')
+      : t.cleanLight;
     onShowToast(t.themeSet(name));
+  };
+
+  const handleToggleTheme = () => {
+    const next = settings.theme === 'cozy' 
+      ? 'cozy-dark' 
+      : settings.theme === 'cozy-dark' 
+      ? 'light' 
+      : settings.theme === 'light'
+      ? 'cozy-pink'
+      : 'cozy';
+    handleSelectTheme(next);
   };
 
   const handleBackupFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -990,24 +1006,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
             </div>
 
-            {/* Theme Toggle */}
+            {/* Theme Toggle & Selector (Modo de Aparência) */}
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-purple-100">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-purple-100 shrink-0">
                   <Palette size={18} />
                 </div>
                 <div>
                   <div className="text-xs font-black text-neutral-900">{t.appearanceMode}</div>
                   <div className="text-[10px] text-neutral-500 font-semibold">
-                    {settings.theme === 'cozy' ? t.cozyPaper : settings.theme === 'cozy-dark' ? (isBR ? 'Cozy Dark (Escuro)' : 'Cozy Dark') : t.cleanLight}
+                    {settings.theme === 'cozy' 
+                      ? t.cozyPaper 
+                      : settings.theme === 'cozy-dark' 
+                      ? (isBR ? 'Dark (Escuro Confortável)' : 'Dark (Cozy Dark)') 
+                      : settings.theme === 'cozy-pink'
+                      ? t.cozyPink
+                      : (isBR ? 'White (Claro Moderno)' : 'White (Clean Light)')}
                   </div>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={handleToggleTheme}
-                className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px]"
+                className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-100 cursor-pointer shrink-0"
+                title={isBR ? 'Alternar tema' : 'Toggle theme'}
               >
-                {settings.theme === 'cozy' ? 'Cozy' : settings.theme === 'cozy-dark' ? 'Dark' : 'Clean'}
+                {settings.theme === 'cozy' ? 'Cozy' : settings.theme === 'cozy-dark' ? 'Dark' : settings.theme === 'cozy-pink' ? 'Pink 🩷' : 'White'}
               </button>
             </div>
           </div>
