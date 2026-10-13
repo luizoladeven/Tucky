@@ -6,7 +6,7 @@ import { requireUser, requireAdmin } from "./server/middleware/auth.js";
 import { adminRouter } from "./server/routes/admin.js";
 import { announcementsRouter } from "./server/routes/announcements.js";
 import { billingRouter } from "./server/routes/billing.js";
-import { blogRouter } from "./server/routes/blog.js";
+import { blogRouter, adminBlogRouter } from "./server/routes/blog.js";
 import { feedbacksRouter } from "./server/routes/feedbacks.js";
 import { reviewsRouter } from "./server/routes/reviews.js";
 import { webhooksRouter } from "./server/routes/webhooks.js";
@@ -320,6 +320,7 @@ app.get('/api/metadata', async (req, res) => {
 
 // Mount modular routers
 app.use('/api/admin', adminRouter);
+app.use('/api/admin/blog', adminBlogRouter);
 app.use('/api/announcements', announcementsRouter);
 app.use('/api/billing', billingRouter);
 app.use('/api/blog', blogRouter);
@@ -340,6 +341,18 @@ app.get("*", (req, res) => {
   }
 });
 
-app.listen(port, "0.0.0.0", () => {
-  console.log("Tucky server running on port " + port);
-});
+const isDirectRun =
+  !process.env.VERCEL &&
+  (
+    (typeof require !== "undefined" && require.main === module) ||
+    (typeof process !== "undefined" && Boolean(process.argv[1]) && /(?:^|[\\/])server\.(?:ts|cjs|js)$/.test(process.argv[1]))
+  );
+
+if (isDirectRun) {
+  app.listen(port, "0.0.0.0", () => {
+    console.log("Tucky server running on port " + port);
+  });
+}
+
+export default app;
+export { app };
