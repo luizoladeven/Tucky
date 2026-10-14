@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'crypto';
 import { Webhook } from 'standardwebhooks';
 import { db } from '../db.js';
+import { syncStripeSubscriptionForUser } from './stripeBillingService.js';
 
 // Polar Product IDs from Environment or Fallbacks
 export const POLAR_PRODUCTS = {
@@ -58,7 +59,7 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
   const isManualPro = settingsRes.rows.length > 0 && Boolean(settingsRes.rows[0].is_manual_pro);
 
   // 2. Query real subscriptions for this user across Stripe and Polar, filtering out any fake / manual subscriptions
-  const res = await db.query(
+  let res = await db.query(
     `SELECT * FROM subscriptions 
      WHERE user_id = $1 
        AND NOT (COALESCE(polar_subscription_id, '') LIKE 'manual_%' OR COALESCE(stripe_subscription_id, '') LIKE 'manual_%')
@@ -74,6 +75,30 @@ export async function getUserEntitlement(userId: string): Promise<UserEntitlemen
      LIMIT 1`,
     [userId]
   );
+
+  // If no active/trialing subscription is found locally, attempt on-demand reconciliation with Stripe
+  const hasLocalActive = res.rows.length > 0 && ['active', 'trialing'].includes((res.rows[0].status || '').toLowerCase());
+  if (!hasLocalActive && process.env.STRIPE_SECRET_KEY) {
+    const synced = await syncStripeSubscriptionForUser(userId);
+    if (synced) {
+      res = await db.query(
+        `SELECT * FROM subscriptions 
+         WHERE user_id = $1 
+           AND NOT (COALESCE(polar_subscription_id, '') LIKE 'manual_%' OR COALESCE(stripe_subscription_id, '') LIKE 'manual_%')
+         ORDER BY 
+           CASE 
+             WHEN status IN ('active', 'trialing') THEN 1
+             WHEN status = 'canceled' THEN 2
+             WHEN status = 'past_due' THEN 3
+             ELSE 4
+           END ASC,
+           current_period_end DESC NULLS LAST,
+           created_at DESC 
+         LIMIT 1`,
+        [userId]
+      );
+    }
+  }
 
   let hasValidSubscription = false;
   let sub: any = null;

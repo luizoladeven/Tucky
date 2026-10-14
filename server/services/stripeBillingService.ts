@@ -814,3 +814,99 @@ export async function verifyAndProcessStripeWebhook(
     throw err;
   }
 }
+
+/**
+ * Synchronizes an application user's subscription directly with Stripe.
+ * Looks up Stripe customers by email/userId and active subscriptions,
+ * records valid subscriptions in the subscriptions table, and returns the synced subscription or null.
+ */
+export async function syncStripeSubscriptionForUser(userId: string): Promise<any | null> {
+  if (!userId || !process.env.STRIPE_SECRET_KEY) return null;
+
+  try {
+    const userRes = await db.query('SELECT id, email, name FROM users WHERE id = $1', [userId]);
+    if (userRes.rows.length === 0) return null;
+    const user = userRes.rows[0];
+
+    const stripe = getStripeClient();
+
+    // 1. Search customers on Stripe by email
+    const customers = await stripe.customers.list({ email: user.email, limit: 5 });
+    if (customers.data.length === 0) return null;
+
+    for (const cust of customers.data) {
+      const subs = await stripe.subscriptions.list({
+        customer: cust.id,
+        status: 'all',
+        limit: 5,
+      });
+
+      // Find active or trialing subscription
+      const activeSub = subs.data.find(s => s.status === 'active' || s.status === 'trialing');
+      if (activeSub) {
+        const priceId = activeSub.items?.data?.[0]?.price?.id || null;
+        const resolvedPlan = (activeSub.metadata?.plan as 'monthly' | 'annual') || resolveStripePlanFromPriceId(priceId);
+        const amount = activeSub.items?.data?.[0]?.price?.unit_amount || 0;
+        const currency = activeSub.currency || 'usd';
+        const recurringInterval = activeSub.items?.data?.[0]?.price?.recurring?.interval || (resolvedPlan === 'annual' ? 'year' : 'month');
+        const rawPeriodStart = (activeSub as any).current_period_start;
+        const rawPeriodEnd = (activeSub as any).current_period_end;
+        const currentPeriodStart = rawPeriodStart ? new Date(rawPeriodStart * 1000) : new Date();
+        const currentPeriodEnd = rawPeriodEnd ? new Date(rawPeriodEnd * 1000) : new Date(Date.now() + 30 * 86400000);
+        const cancelAtPeriodEnd = Boolean(activeSub.cancel_at_period_end);
+        const canceledAt = activeSub.canceled_at ? new Date(activeSub.canceled_at * 1000) : null;
+        const status = activeSub.status || 'active';
+
+        const subInternalId = 'sub_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+
+        await db.query(
+          `INSERT INTO subscriptions (
+             id, user_id, provider, stripe_subscription_id, stripe_customer_id, stripe_price_id,
+             plan, status, amount, currency, recurring_interval,
+             current_period_start, current_period_end, cancel_at_period_end, canceled_at,
+             created_at, updated_at, metadata
+           ) VALUES ($1, $2, 'stripe', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW(), $15)
+           ON CONFLICT (stripe_subscription_id) DO UPDATE SET
+             user_id = $2,
+             provider = 'stripe',
+             stripe_customer_id = $4,
+             stripe_price_id = $5,
+             plan = $6,
+             status = $7,
+             amount = $8,
+             currency = $9,
+             recurring_interval = $10,
+             current_period_start = $11,
+             current_period_end = $12,
+             cancel_at_period_end = $13,
+             canceled_at = $14,
+             updated_at = NOW(),
+             metadata = $15`,
+          [
+            subInternalId,
+            userId,
+            activeSub.id,
+            cust.id,
+            priceId,
+            resolvedPlan,
+            status,
+            amount,
+            currency,
+            recurringInterval,
+            currentPeriodStart,
+            currentPeriodEnd,
+            cancelAtPeriodEnd,
+            canceledAt,
+            JSON.stringify({ metadata: activeSub.metadata }),
+          ]
+        );
+
+        return activeSub;
+      }
+    }
+  } catch (err: any) {
+    console.warn('[Stripe Sync Warning]: Failed to sync subscription on demand:', err.message);
+  }
+
+  return null;
+}

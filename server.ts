@@ -17,7 +17,12 @@ const port = parseInt(process.env.PORT || "3000", 10);
 const distDir = path.join(__dirname, "dist");
 const publicDir = path.join(__dirname, "public");
 
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({
+  limit: "10mb",
+  verify: (req: any, _res, buf) => {
+    req.rawBody = buf;
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 // Custom static middleware for SEO files
