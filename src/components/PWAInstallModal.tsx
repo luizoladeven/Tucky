@@ -43,8 +43,8 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
   const handleDirectInstall = async () => {
     setIsInstalling(true);
     try {
-      const success = await onInstall();
-      if (success) {
+      const outcome = await onInstall();
+      if (outcome === 'accepted' || outcome === 'dismissed' || outcome === true) {
         onClose();
       }
     } finally {

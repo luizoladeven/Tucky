@@ -2,13 +2,21 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tucky</title>
     <meta name="description" content="Salve agora. Encontre na hora que precisar. Nuvem privada com criptografia de ponta-a-ponta, login seguro com Google e sincronização iOS & Android." />
     <meta property="og:title" content="Tucky" />
     <meta property="og:description" content="Salve agora. Encontre na hora que precisar. Nuvem privada com criptografia de ponta-a-ponta, login seguro com Google e sincronização iOS & Android." />
-    <meta property="og:type" content="website" />
+    <!-- PWA Manifest & Mobile Configuration -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#FDC835" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Tucky" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-pink-500 selection:text-white">
     <div id="root"></div>

@@ -183,9 +183,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const isAdminOrSuper = authUser?.role === 'admin' || authUser?.role === 'superadmin';
 
   const handleInstallPwaClick = async () => {
+    // If the app is already installed, notify the user and avoid repeat prompt
+    if (isInstalled) {
+      onShowToast(
+        country === 'BR'
+          ? 'Tucky já está instalado no seu aparelho! 🎉'
+          : 'Tucky is already installed on your device! 🎉'
+      );
+      return;
+    }
+
+    // Direct installation on supported browsers (Android Chrome, Edge, etc.)
     if (isInstallable) {
-      const accepted = await install();
-      if (accepted) {
+      const outcome = await install();
+      if (outcome === 'accepted') {
         onShowToast(
           country === 'BR'
             ? 'Tucky instalado com sucesso no seu aparelho! 🎉'
@@ -193,7 +204,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         );
         return;
       }
+      if (outcome === 'dismissed') {
+        // Native prompt was presented directly and user dismissed/cancelled.
+        // Do not interrupt the flow with the tutorial modal.
+        return;
+      }
+      // If outcome was 'unavailable' (e.g. browser rejected prompt), fall back to modal
     }
+
+    // Direct installation unavailable (e.g. iOS Safari or browser without native prompt): show instructional modal
     setIsPWAInstallModalOpen(true);
   };
 
