@@ -17,6 +17,36 @@ const port = parseInt(process.env.PORT || "3000", 10);
 const distDir = path.join(__dirname, "dist");
 const publicDir = path.join(__dirname, "public");
 
+// Robust CORS Middleware for custom domains (tucky.online, www.tucky.online) and preview environments
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const allowedOrigins = [
+    'https://tucky.online',
+    'https://www.tucky.online',
+    'http://localhost:3000',
+    'http://localhost:5173',
+  ];
+
+  const isAllowed =
+    !origin ||
+    allowedOrigins.includes(origin) ||
+    origin.endsWith('.vercel.app') ||
+    origin.endsWith('.run.app');
+
+  if (isAllowed && origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept, Origin');
+  }
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+
+  next();
+});
+
 app.use(express.json({
   limit: "10mb",
   verify: (req: any, _res, buf) => {

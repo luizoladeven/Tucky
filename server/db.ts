@@ -47,7 +47,7 @@ export function getOrCreateNeonPool(): { pool: pg.Pool; isPooled: boolean } {
     max: maxPoolSize,
     min: 0,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
+    connectionTimeoutMillis: 15000,
   });
 
   // Handle idle connection drops gracefully so Node.js process does not crash
@@ -163,7 +163,21 @@ export class StorageService {
 
   async query(text: string, params?: any[]) {
     await this.ensureReady();
-    return this.pool.query(text, params);
+    try {
+      return await this.pool.query(text, params);
+    } catch (err: any) {
+      const msg = err.message || '';
+      if (
+        msg.includes('Connection terminated') ||
+        msg.includes('connection closed') ||
+        msg.includes('timeout exceeded') ||
+        msg.includes('Connection reset')
+      ) {
+        console.warn('[Neon Pool] Retrying query after transient connection issue:', msg);
+        return await this.pool.query(text, params);
+      }
+      throw err;
+    }
   }
 
   async connect() {
@@ -177,6 +191,14 @@ export class StorageService {
         try {
           const client = await this.pool.connect();
           try {
+            // Check if schema is already provisioned to prevent running 30+ DDL statements on every cold start
+            const tableCheck = await client.query(
+              "SELECT 1 FROM information_schema.tables WHERE table_name = 'users' LIMIT 1"
+            );
+            if (tableCheck.rows.length > 0) {
+              return;
+            }
+
             await client.query(`
               CREATE TABLE IF NOT EXISTS users (
                 id TEXT PRIMARY KEY,

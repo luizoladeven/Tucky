@@ -73,17 +73,28 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
     setIsLoading(true);
 
     try {
-      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const isApexDomain = typeof window !== 'undefined' && window.location.hostname === 'tucky.online';
+      const baseUrl = isApexDomain ? 'https://www.tucky.online' : '';
+      const endpoint = `${baseUrl}${mode === 'login' ? '/api/auth/login' : '/api/auth/register'}`;
       const body = mode === 'login' 
         ? { email: email.trim(), password, rememberMe }
         : { email: email.trim(), password, name: name.trim() };
 
-      const res = await fetch(endpoint, {
+      const fetchOptions: RequestInit = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(body),
-      });
+      };
+
+      let res: Response;
+      try {
+        res = await fetch(endpoint, fetchOptions);
+      } catch (firstError) {
+        // If initial connection failed (e.g. database cold start wake-up), retry once after a short delay
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        res = await fetch(endpoint, fetchOptions);
+      }
 
       const contentType = res.headers.get('content-type') || '';
       const isRedirectedToCookieCheck = res.redirected || (res.url && res.url.includes('cookie_check'));
@@ -153,7 +164,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
       });
 
     } catch (err: any) {
-      setError(err.message);
+      const isNetworkError = err?.message === 'Failed to fetch' || err?.name === 'TypeError';
+      const userMessage = isNetworkError
+        ? (isBR
+            ? 'Não foi possível conectar ao servidor. O serviço pode estar inicializando; tente novamente em instantes.'
+            : 'Could not connect to the server. The service may be waking up; please try again in a few moments.')
+        : (err?.message || (isBR ? 'Falha na autenticação.' : 'Authentication failed.'));
+      setError(userMessage);
     } finally {
       setIsLoading(false);
     }

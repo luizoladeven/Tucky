@@ -1,6 +1,9 @@
 import { AppState, AuthUser, Collection, LinkItem, UrlMetadata, UserSettings } from '../types';
 
-const API_BASE = '/api';
+const API_BASE =
+  typeof window !== 'undefined' && window.location.hostname === 'tucky.online'
+    ? 'https://www.tucky.online/api'
+    : '/api';
 
 function getHeaders() {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
