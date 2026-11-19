@@ -68,7 +68,7 @@ export const MoveCollectionSheet: React.FC<MoveCollectionSheetProps> = ({
           className="relative z-10 w-full max-w-md rounded-t-[34px] sm:rounded-[34px] border-t-3 border-x-3 sm:border-3 border-black bg-white p-5 sm:p-6 shadow-[0_-10px_35px_rgba(0,0,0,0.35)] select-none"
         >
           {/* Drag Handle Pill */}
-          <div className="w-12 h-1.5 bg-neutral-300 rounded-full mx-auto mb-4" />
+          <div className="tucky-sheet-handle w-12 h-1.5 bg-neutral-300 rounded-full mx-auto mb-4" />
 
           {/* Header */}
           <div className="flex items-center justify-between gap-3 mb-4">
@@ -118,13 +118,13 @@ export const MoveCollectionSheet: React.FC<MoveCollectionSheetProps> = ({
                       onClick={() => setSelectedTargetId(col.id)}
                       className={`flex w-full items-center justify-between rounded-2xl border-2 border-black p-3 transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-amber-50 shadow-[2.5px_2.5px_0px_#000000] ring-2 ring-black'
+                          ? 'tucky-selected-row bg-amber-50 shadow-[2.5px_2.5px_0px_#000000] ring-2 ring-black'
                           : 'bg-white shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-50'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="h-9 w-9 rounded-xl border-1.5 border-black flex items-center justify-center shrink-0 shadow-xs"
+                          className="tucky-swatch h-9 w-9 rounded-xl border-1.5 border-black flex items-center justify-center shrink-0 shadow-xs text-black"
                           style={{ backgroundColor: col.color }}
                         >
                           <IconRenderer icon={col.icon} size={18} />

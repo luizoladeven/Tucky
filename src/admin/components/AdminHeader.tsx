@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, RefreshCw, Database, Shield } from 'lucide-react';
+import { Menu, RefreshCw, Database, Shield, Moon, Sun } from 'lucide-react';
 import { AdminTab } from '../types';
 
 interface AdminHeaderProps {
@@ -7,6 +7,8 @@ interface AdminHeaderProps {
   onOpenMobileMenu: () => void;
   onRefresh: () => void;
   isRefreshing?: boolean;
+  isDarkMode?: boolean;
+  onToggleDarkMode?: () => void;
 }
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({
@@ -14,6 +16,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onOpenMobileMenu,
   onRefresh,
   isRefreshing = false,
+  isDarkMode = false,
+  onToggleDarkMode,
 }) => {
   const getTabTitle = (tab: AdminTab) => {
     switch (tab) {
@@ -97,7 +101,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-base sm:text-lg font-black tracking-tight text-neutral-900">{title}</h1>
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-300">
+            <span className="tucky-admin-live-pill hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               Live DB
             </span>
@@ -107,11 +111,24 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       </div>
 
       <div className="flex items-center gap-2">
+        {onToggleDarkMode && (
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            className="flex h-8 w-8 sm:h-auto sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white sm:px-3 sm:py-1.5 text-xs font-black text-neutral-800 shadow-[2px_2px_0px_#000000] hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer whitespace-nowrap shrink-0"
+            title={isDarkMode ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+            aria-label={isDarkMode ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+          >
+            {isDarkMode ? <Sun size={13} /> : <Moon size={13} />}
+            <span className="hidden sm:inline">{isDarkMode ? 'Claro' : 'Escuro'}</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-neutral-800 shadow-[2px_2px_0px_#000000] hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-neutral-800 shadow-[2px_2px_0px_#000000] hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           title="Recarregar dados"
         >
           <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />

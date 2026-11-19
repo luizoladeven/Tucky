@@ -169,7 +169,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
         {/* Top row: Icon container + count */}
         <div className="flex items-start justify-between">
           <div
-            className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_#000000] text-black"
+            className="tucky-swatch flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_#000000] text-black"
             style={{ backgroundColor: collection.color }}
           >
             <IconRenderer icon={collection.icon} size={22} />

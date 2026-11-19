@@ -204,7 +204,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
             className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border-3 border-black bg-white p-6 shadow-[6px_6px_0px_#000000] select-none"
           >
             {/* Top Sheet Handle */}
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
+            <div className="tucky-sheet-handle mx-auto mb-4 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
 
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-black tracking-tight text-neutral-900">
@@ -348,8 +348,10 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                         onClick={() => setCollectionId(col.id)}
                         className={`flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-bold transition-all ${
                           isSelected
-                            ? 'shadow-[2px_2px_0px_#000000] scale-105'
-                            : 'bg-white hover:bg-neutral-50 opacity-80'
+                            ? `tucky-selected-swatch shadow-[2px_2px_0px_#000000] scale-105 ${
+                                ['#2D3748', '#374151', '#6C5CE7'].includes(col.color) ? 'text-white' : 'text-black'
+                              }`
+                            : 'bg-white hover:bg-neutral-50 opacity-80 text-neutral-900'
                         }`}
                         style={isSelected ? { backgroundColor: col.color } : undefined}
                       >

@@ -88,20 +88,28 @@ function TuckyApp() {
   // Sync theme with documentElement and cache
   useEffect(() => {
     const activeTheme = settings.theme || 'cozy';
-    document.documentElement.setAttribute('data-theme', activeTheme);
+    const effectiveTheme =
+      viewMode === 'landing'
+        ? 'cozy'
+        : viewMode === 'admin'
+        ? activeTheme === 'cozy-dark'
+          ? 'cozy-dark'
+          : 'cozy'
+        : activeTheme;
+    document.documentElement.setAttribute('data-theme', effectiveTheme);
     try {
       localStorage.setItem('tucky_theme_cached', activeTheme);
     } catch {}
-    if (activeTheme === 'cozy-pink') {
+    if (effectiveTheme === 'cozy-pink') {
       document.body.style.backgroundColor = '#FFF4F7';
-    } else if (activeTheme === 'cozy-dark') {
-      document.body.style.backgroundColor = '#1E1B18';
-    } else if (activeTheme === 'light') {
+    } else if (effectiveTheme === 'cozy-dark') {
+      document.body.style.backgroundColor = '#0A0A0A';
+    } else if (effectiveTheme === 'light') {
       document.body.style.backgroundColor = '#FAFAFA';
     } else {
       document.body.style.backgroundColor = '#FAF6EE';
     }
-  }, [settings.theme]);
+  }, [settings.theme, viewMode]);
 
   // User Notifications State & Callback
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -824,7 +832,7 @@ function TuckyApp() {
   const bgClass = settings.theme === 'cozy' 
     ? 'bg-[#FAF6EE] text-neutral-900' 
     : settings.theme === 'cozy-dark' 
-    ? 'bg-[#1E1B18] text-[#F2EFE9]' 
+    ? 'bg-[#0A0A0A] text-[#F5F5F5]' 
     : settings.theme === 'cozy-pink'
     ? 'bg-[#FFF4F7] text-[#432531]'
     : 'bg-neutral-50 text-neutral-900';
@@ -852,6 +860,20 @@ function TuckyApp() {
   if (viewMode === 'admin') {
     return (
         <AdminApp
+          isDarkMode={settings.theme === 'cozy-dark'}
+          onToggleDarkMode={async () => {
+            const nextTheme = settings.theme === 'cozy-dark' ? 'cozy' : 'cozy-dark';
+            setSettings((prev) => ({ ...prev, theme: nextTheme }));
+            try {
+              localStorage.setItem('tucky_theme_cached', nextTheme);
+            } catch {}
+            try {
+              const updated = await api.updateSettings({ theme: nextTheme });
+              setSettings((prev) => ({ ...prev, ...updated }));
+            } catch (err) {
+              console.error('Failed to sync admin theme setting:', err);
+            }
+          }}
           onExitAdmin={() => {
             window.history.pushState({}, '', '/');
             const authData = localStorage.getItem('tucky_auth_user');
@@ -871,7 +893,7 @@ function TuckyApp() {
     const splashBg = settings.theme === 'cozy-pink'
       ? 'bg-[#FFF4F7]'
       : settings.theme === 'cozy-dark'
-      ? 'bg-[#1E1B18]'
+      ? 'bg-[#0A0A0A]'
       : settings.theme === 'light'
       ? 'bg-neutral-50'
       : 'bg-[#FAF6EE]';
@@ -898,6 +920,10 @@ function TuckyApp() {
           if (userData.name) {
             updateUserId(userData.name);
           }
+          // Immediately transition to app view so user is not stuck on the login screen
+          setViewMode('app');
+          showToast(isBR ? `Bem-vindo, ${userData.name}!` : `Welcome, ${userData.name}!`);
+
           try {
             const [state, fetchedNotifications] = await Promise.all([
               api.getState(),
@@ -918,9 +944,9 @@ function TuckyApp() {
             if (state.pagination?.hasMore && state.pagination?.nextCursor) {
               loadRemainingLinks(state.pagination.nextCursor);
             }
-          } catch(e) {}
-          setViewMode('app');
-          showToast(isBR ? `Bem-vindo, ${userData.name}!` : `Welcome, ${userData.name}!`);
+          } catch(e) {
+            console.warn('[Tucky] Background state sync error:', e);
+          }
         }}
         
       />
@@ -979,10 +1005,10 @@ function TuckyApp() {
                     setActiveScreen('collection');
                   }
                 }}
-                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
+                className="tucky-banner-green mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
+                  <div className="tucky-banner-green-icon flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
                     <Bell size={20} strokeWidth={2.5} />
                   </div>
                   <div>
@@ -1010,10 +1036,10 @@ function TuckyApp() {
                   const annId = notif.announcementId || notif.referenceId || notif.id;
                   setActiveAnnouncementId(annId);
                 }}
-                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#FFE600] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
+                className="tucky-banner-yellow mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#FFE600] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] text-black">
+                  <div className="tucky-banner-yellow-icon flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] text-black">
                     <Megaphone size={20} strokeWidth={2.5} />
                   </div>
                   <div>
@@ -1027,7 +1053,7 @@ function TuckyApp() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {unreadAnnouncements.length > 1 && (
-                    <span className="rounded-full bg-black px-2 py-0.5 text-[10px] font-black text-[#FFE600]">
+                    <span className="tucky-banner-yellow-badge rounded-full bg-black px-2 py-0.5 text-[10px] font-black text-[#FFE600]">
                       {unreadAnnouncements.length}
                     </span>
                   )}
@@ -1044,10 +1070,10 @@ function TuckyApp() {
                 onClick={() => {
                   setActiveScreen('feedback-history');
                 }}
-                className="mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
+                className="tucky-banner-green mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
+                  <div className="tucky-banner-green-icon flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
                     <MessageSquare size={20} strokeWidth={2.5} />
                   </div>
                   <div>
@@ -1089,7 +1115,7 @@ function TuckyApp() {
                     setEditingCollection(null);
                     setIsAddCollectionOpen(true);
                   }}
-                  className="flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-xs font-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px]"
+                  className="flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 cursor-pointer"
                 >
                   <Plus size={14} strokeWidth={2.5} />
                   <span>{t.newCollection}</span>
@@ -1155,7 +1181,7 @@ function TuckyApp() {
               {!settings.isPro && (
                 <div
                   onClick={() => setIsPremiumOpen(true)}
-                  className="mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
+                  className="tucky-pro-promo-banner mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] shrink-0 overflow-hidden">

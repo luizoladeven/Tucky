@@ -177,7 +177,7 @@ export const ReviewsAdminView: React.FC = () => {
               onClick={() => setStatusFilter(s)}
               className={`rounded-xl px-3 py-1.5 text-xs font-black border-2 transition-all cursor-pointer ${
                 statusFilter === s
-                  ? 'border-black bg-black text-white shadow-[2px_2px_0px_#000000]'
+                  ? 'tucky-admin-seg-active border-black bg-black text-white shadow-[2px_2px_0px_#000000]'
                   : 'border-black/20 bg-white text-neutral-700 hover:bg-neutral-100'
               }`}
             >
@@ -194,7 +194,7 @@ export const ReviewsAdminView: React.FC = () => {
               onClick={() => setPlacementFilter(p)}
               className={`rounded-xl px-3 py-1.5 text-xs font-black border-2 transition-all cursor-pointer ${
                 placementFilter === p
-                  ? 'border-black bg-amber-400 text-black shadow-[2px_2px_0px_#000000]'
+                  ? 'tucky-admin-seg-active border-black bg-amber-400 text-black shadow-[2px_2px_0px_#000000]'
                   : 'border-black/20 bg-white text-neutral-700 hover:bg-neutral-100'
               }`}
             >

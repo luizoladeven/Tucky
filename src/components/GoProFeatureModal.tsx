@@ -261,10 +261,10 @@ export const GoProFeatureModal: React.FC<GoProFeatureModalProps> = ({
                     <th className="p-2 bg-white text-neutral-900 border-r-2 border-black w-[46%] text-[11px] font-black uppercase">
                       {isBR ? 'Recurso' : 'Feature'}
                     </th>
-                    <th className="p-2 bg-[#CBE4FE] text-neutral-900 text-center border-r-2 border-black w-[27%] text-[11px] font-black">
+                    <th className="tucky-table-free-head p-2 bg-[#CBE4FE] text-neutral-900 text-center border-r-2 border-black w-[27%] text-[11px] font-black">
                       {isBR ? 'Grátis' : 'Free'}
                     </th>
-                    <th className="p-2 bg-[#FDC835] text-neutral-900 text-center w-[27%] text-[11px] font-black">
+                    <th className="tucky-table-pro-head p-2 bg-[#FDC835] text-neutral-900 text-center w-[27%] text-[11px] font-black">
                       <div className="flex items-center justify-center gap-1">
                         <Crown size={11} strokeWidth={2.8} />
                         <span>Pro</span>
@@ -278,7 +278,7 @@ export const GoProFeatureModal: React.FC<GoProFeatureModalProps> = ({
                       <td className="p-1.5 px-2 border-r-2 border-black bg-white">
                         <div className="flex items-center gap-1.5">
                           <div
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${row.iconBg}`}
+                            className={`tucky-table-icon-chip flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${row.iconBg}`}
                           >
                             {row.icon}
                           </div>
@@ -290,7 +290,7 @@ export const GoProFeatureModal: React.FC<GoProFeatureModalProps> = ({
                       <td className="p-1.5 text-center border-r-2 border-black bg-white">
                         {renderCellContent(row.free)}
                       </td>
-                      <td className="p-1.5 text-center bg-amber-50/40">
+                      <td className="tucky-table-pro-col p-1.5 text-center bg-amber-50/40">
                         {renderCellContent(row.pro)}
                       </td>
                     </tr>

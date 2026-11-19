@@ -80,20 +80,31 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
         ? { email: email.trim(), password, rememberMe }
         : { email: email.trim(), password, name: name.trim() };
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
       const fetchOptions: RequestInit = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(body),
+        signal: controller.signal,
       };
 
       let res: Response;
       try {
-        res = await fetch(endpoint, fetchOptions);
-      } catch (firstError) {
-        // If initial connection failed (e.g. database cold start wake-up), retry once after a short delay
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        res = await fetch(endpoint, fetchOptions);
+        try {
+          res = await fetch(endpoint, fetchOptions);
+        } catch (firstError: any) {
+          if (firstError?.name === 'AbortError') {
+            throw firstError;
+          }
+          // If initial connection failed (e.g. database cold start wake-up), retry once after a short delay
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          res = await fetch(endpoint, fetchOptions);
+        }
+      } finally {
+        clearTimeout(timeoutId);
       }
 
       const contentType = res.headers.get('content-type') || '';
@@ -164,8 +175,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
       });
 
     } catch (err: any) {
+      const isAbort = err?.name === 'AbortError';
       const isNetworkError = err?.message === 'Failed to fetch' || err?.name === 'TypeError';
-      const userMessage = isNetworkError
+      const userMessage = isAbort
+        ? (isBR
+            ? 'Tempo de resposta esgotado. O servidor pode estar inicializando; tente novamente em instantes.'
+            : 'Connection timed out. The server may be waking up; please try again in a few moments.')
+        : isNetworkError
         ? (isBR
             ? 'Não foi possível conectar ao servidor. O serviço pode estar inicializando; tente novamente em instantes.'
             : 'Could not connect to the server. The service may be waking up; please try again in a few moments.')
@@ -243,7 +259,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
           </div>
 
           {mode !== 'forgot' && (
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border-2 border-black bg-neutral-100 p-1">
+            <div className="tucky-auth-tabs mb-6 grid grid-cols-2 gap-1 rounded-2xl border-2 border-black bg-neutral-100 p-1">
               <button
                 type="button"
                 onClick={() => { setMode('login'); setError(null); setSuccessMessage(null); }}
@@ -270,7 +286,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
 
           <AnimatePresence>
             {error && (
-              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mb-4 flex flex-col gap-2 rounded-2xl border-2 border-rose-500 bg-rose-50 p-3 text-xs font-bold text-rose-800 shadow-[2px_2px_0px_#f43f5e]">
+              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="tucky-alert-error mb-4 flex flex-col gap-2 rounded-2xl border-2 border-rose-500 bg-rose-50 p-3 text-xs font-bold text-rose-800 shadow-[2px_2px_0px_#f43f5e]">
                 <div className="flex items-start gap-2">
                   <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
                   <span className="leading-snug">{error}</span>
@@ -291,7 +307,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
               </motion.div>
             )}
             {successMessage && (
-              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mb-4 flex items-center gap-2 rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-3 text-xs font-bold text-emerald-900 shadow-[2px_2px_0px_#059669]">
+              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="tucky-alert-success mb-4 flex items-center gap-2 rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-3 text-xs font-bold text-emerald-900 shadow-[2px_2px_0px_#059669]">
                 <Check size={16} className="text-emerald-700 shrink-0" />
                 <span>{successMessage}</span>
               </motion.div>
@@ -322,7 +338,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[11px] font-black uppercase tracking-wider text-neutral-800">{isBR ? 'Senha' : 'Password'}</label>
                   {mode === 'login' && (
-                    <button type="button" onClick={() => { setMode('forgot'); setError(null); setSuccessMessage(null); }} className="text-[11px] font-black text-amber-700 hover:text-amber-900 hover:underline transition-colors cursor-pointer">
+                    <button type="button" onClick={() => { setMode('forgot'); setError(null); setSuccessMessage(null); }} className="tucky-forgot-link text-[11px] font-black text-amber-700 hover:text-amber-900 hover:underline transition-colors cursor-pointer">
                       {isBR ? 'Esqueceu a senha?' : 'Forgot password?'}
                     </button>
                   )}

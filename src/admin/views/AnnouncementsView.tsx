@@ -838,7 +838,7 @@ export const AnnouncementsView: React.FC = () => {
               <button
                 onClick={() => handleArchive(archivingId)}
                 disabled={isActionLoading}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-neutral-900 py-3 text-xs font-black text-white shadow-[2px_2px_0px_#000000] hover:bg-neutral-800"
+                className="tucky-admin-dark-btn flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-neutral-900 py-3 text-xs font-black text-white shadow-[2px_2px_0px_#000000] hover:bg-neutral-800"
               >
                 {isActionLoading && <Loader2 size={16} className="animate-spin" />}
                 Arquivar

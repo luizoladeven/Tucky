@@ -262,7 +262,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenExternal(link.url)}
-                    className="absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/85 text-black shadow-lg border-2 border-black/80 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                    className="tucky-media-overlay-btn absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/85 text-black shadow-lg border-2 border-black/80 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
                     title="Reproduzir vídeo original"
                   >
                     <Play size={26} className="fill-black ml-1 text-black" />
@@ -273,7 +273,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setImageFit(imageFit === 'cover' ? 'contain' : 'cover')}
-                  className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg border-1.5 border-black bg-white/90 text-black shadow-xs hover:bg-white transition-colors cursor-pointer"
+                  className="tucky-media-overlay-btn absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg border-1.5 border-black bg-white/90 text-black shadow-xs hover:bg-white transition-colors cursor-pointer"
                   title="Ajustar proporção"
                 >
                   <Crop size={14} strokeWidth={2.5} />
@@ -396,7 +396,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                       />
                       <button
                         onClick={handleAddTag}
-                        className="rounded-lg border border-black bg-[#FDC835] px-1.5 py-0.5 text-xs font-bold"
+                        className="rounded-lg border border-black bg-[#FDC835] px-1.5 py-0.5 text-xs font-bold text-black"
                       >
                         ✓
                       </button>

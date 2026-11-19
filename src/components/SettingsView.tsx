@@ -472,7 +472,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="sticky top-0 z-30 flex items-center justify-between border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5">
         <button
           onClick={onBack}
-          className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+          className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
           aria-label={t.back}
         >
           <ArrowLeft size={20} strokeWidth={2.5} />
@@ -485,11 +485,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       <div className="px-5 py-4 space-y-6">
         {/* TOP MEMBERSHIP CARD matching Screenshot 1 */}
-        <div className="rounded-3xl border-3 border-black bg-[#FDC835] p-5 shadow-[4px_4px_0px_#000000]">
+        <div className="tucky-membership-card rounded-3xl border-3 border-black bg-[#FDC835] p-5 shadow-[4px_4px_0px_#000000]">
           {/* Top Row: Mascot + Plan Name + Badge */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full border-2.5 border-black bg-white shadow-[2px_2px_0px_#000000] shrink-0 p-1">
+              <div className="tucky-membership-avatar flex h-14 w-14 items-center justify-center rounded-full border-2.5 border-black bg-white shadow-[2px_2px_0px_#000000] shrink-0 p-1">
                 <TuckyMascot size={46} />
               </div>
               <div>
@@ -505,11 +505,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="flex flex-col items-end gap-1">
-              <div className="rounded-lg border-2 border-black bg-white px-3 py-1 text-[11px] font-black uppercase tracking-wider shadow-[1.5px_1.5px_0px_#000000]">
+              <div className={`rounded-lg border-2 border-black bg-white px-3 py-1 text-[11px] font-black uppercase tracking-wider text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] ${settings.isPro ? 'tucky-membership-badge-pro' : 'tucky-membership-badge-free'}`}>
                 {settings.isPro ? t.proActive : t.freePlan}
               </div>
               {settings.isPro && entitlement?.cancelAtPeriodEnd && (
-                <span className="text-[10px] font-bold text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded border border-black">
+                <span className="tucky-membership-cancel-tag text-[10px] font-bold text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded border border-black">
                   {isBR ? 'Cancela no fim do ciclo' : 'Cancels at period end'}
                 </span>
               )}
@@ -518,7 +518,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* If Pro and active, show renewal info */}
           {settings.isPro && entitlement?.currentPeriodEnd && (
-            <div className="mt-3 rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-xs font-medium text-neutral-800 flex items-center justify-between">
+            <div className="tucky-membership-period mt-3 rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-xs font-medium text-neutral-800 flex items-center justify-between">
               <span>{entitlement.cancelAtPeriodEnd ? (isBR ? 'Acesso Pro ativo até:' : 'Pro access active until:') : (isBR ? 'Próxima renovação:' : 'Next renewal:')}</span>
               <span className="font-bold text-neutral-900">
                 {new Date(entitlement.currentPeriodEnd).toLocaleDateString(isBR ? 'pt-BR' : 'en-US', {
@@ -534,7 +534,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="my-4 border-b border-black" />
 
           {/* DAILY USAGE Card matching Screenshot_20260914-235203.png */}
-          <div className="rounded-2xl border-2.5 border-black bg-white p-4 shadow-[2px_2px_0px_#000000] mb-3.5">
+          <div className="tucky-usage-card rounded-2xl border-2.5 border-black bg-white p-4 shadow-[2px_2px_0px_#000000] mb-3.5">
             {/* Header: Title + Subtitle and Resets in Timer Pill */}
             <div className="flex items-start justify-between gap-2 mb-3.5">
               <div>
@@ -549,7 +549,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               {/* Countdown Pill matching Screenshot_20260914-235203.png */}
-              <div className="flex items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 py-1 shadow-[1px_1px_0px_#000000] shrink-0">
+              <div className="tucky-usage-pill flex items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 py-1 shadow-[1px_1px_0px_#000000] shrink-0">
                 <Clock size={13} strokeWidth={2.6} className="text-black" />
                 <span className="text-xs font-black text-black tracking-tight">
                   ⏳ Resets in {timeLeft}
@@ -561,7 +561,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="mb-3">
               <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1.5">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
+                  <div className="tucky-usage-icon flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
                     <Link2 size={16} strokeWidth={2.5} />
                   </div>
                   <span className="font-black text-xs text-neutral-900">
@@ -572,9 +572,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {settings.isPro ? `${linksToday}` : `${linksToday}/4`}
                 </span>
               </div>
-              <div className="h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
+              <div className="tucky-usage-track h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
                 <div
-                  className="h-full bg-neutral-900 transition-all duration-300"
+                  className="tucky-usage-fill-links h-full bg-neutral-900 transition-all duration-300"
                   style={{
                     width: settings.isPro
                       ? '100%'
@@ -588,7 +588,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div>
               <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1.5">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
+                  <div className="tucky-usage-icon flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
                     <Folder size={16} strokeWidth={2.5} />
                   </div>
                   <span className="font-black text-xs text-neutral-900">
@@ -599,9 +599,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {settings.isPro ? `${collections.length}` : `${collections.length}/3`}
                 </span>
               </div>
-              <div className="h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
+              <div className="tucky-usage-track h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
                 <div
-                  className="h-full bg-[#FDC835] transition-all duration-300"
+                  className="tucky-usage-fill-collections h-full bg-[#FDC835] transition-all duration-300"
                   style={{
                     width: settings.isPro
                       ? '100%'
@@ -617,7 +617,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               onClick={handleManageSubscription}
               disabled={isPortalLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-white py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all cursor-pointer disabled:opacity-60"
+              className="tucky-membership-cta-secondary flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-white py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all cursor-pointer disabled:opacity-60"
             >
               {isPortalLoading ? (
                 <>
@@ -634,7 +634,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           ) : (
             <button
               onClick={onOpenPremium}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FEF1C9] py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#ffefa8] transition-all cursor-pointer"
+              className="tucky-membership-cta-upgrade flex w-full items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FEF1C9] py-3 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#ffefa8] transition-all cursor-pointer"
             >
               <span>{t.upgradeForMoreArrow}</span>
               <ArrowRight size={16} strokeWidth={2.5} />
@@ -773,7 +773,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               {/* Action Button / Installed Badge */}
               {isInstalled ? (
-                <div className="flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 py-2.5 text-xs font-black text-emerald-800">
+                <div className="tucky-installed-box flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 py-2.5 text-xs font-black text-emerald-800">
                   <CheckCircle2 size={16} />
                   <span>{isBR ? 'App Já Instalado no Celular' : 'App Already Installed on Device'}</span>
                 </div>
@@ -877,7 +877,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0 pr-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-rose-100 shrink-0">
+                  <div className="tucky-icon-chip tucky-icon-rose flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-rose-100 shrink-0">
                     <LogIn size={18} className="text-rose-800" />
                   </div>
                   <div className="min-w-0">
@@ -910,16 +910,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* ADMIN ACCESS CARD (ONLY VISIBLE TO VERIFIED ADMIN / SUPERADMIN) */}
             {isAdminOrSuper && (
-              <div className="rounded-2xl border-2.5 border-black bg-[#FFE600] p-3.5 shadow-[3px_3px_0px_#000000]">
+              <div className="tucky-admin-card rounded-2xl border-2.5 border-black bg-[#FFE600] p-3.5 shadow-[3px_3px_0px_#000000]">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0 pr-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-black text-[#FFE600] shrink-0">
+                    <div className="tucky-admin-icon flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-black text-[#FFE600] shrink-0">
                       <Shield size={18} strokeWidth={2.5} />
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-black text-black flex items-center gap-1.5">
                         Tucky Admin
-                        <span className="rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFE600] uppercase">
+                        <span className="tucky-admin-badge rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFE600] uppercase">
                           {authUser?.role}
                         </span>
                       </div>
@@ -938,7 +938,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         window.location.href = '/admin';
                       }
                     }}
-                    className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 cursor-pointer shrink-0"
+                    className="tucky-admin-btn flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 cursor-pointer shrink-0"
                   >
                     <span>Acessar</span>
                     <ArrowRight size={13} />
@@ -950,7 +950,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* USER LOCATION & LANGUAGE IDENTIFIER */}
             <div className="rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3.5 mb-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-black bg-emerald-100 shrink-0">
+                <div className="tucky-icon-chip tucky-icon-emerald flex h-8 w-8 items-center justify-center rounded-lg border border-black bg-emerald-100 shrink-0">
                   <Globe size={16} className="text-emerald-700" />
                 </div>
                 <div className="text-xs font-black text-neutral-900">{t.languageRegion}</div>
@@ -995,7 +995,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Haptic Feedback */}
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100">
+                <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100 text-neutral-900">
                   <Smartphone size={18} />
                 </div>
                 <div>
@@ -1005,12 +1005,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <button
                 onClick={handleToggleHaptic}
-                className={`relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
-                  settings.hapticFeedback ? 'bg-[#FDC835]' : 'bg-neutral-200'
+                className={`tucky-toggle-track relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
+                  settings.hapticFeedback ? 'bg-[#FDC835] is-on' : 'bg-neutral-200'
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full border-2 border-black bg-white transition-transform ${
+                  className={`tucky-toggle-thumb absolute top-0.5 h-5 w-5 rounded-full border-2 border-black bg-white transition-transform ${
                     settings.hapticFeedback ? 'left-5' : 'left-0.5'
                   }`}
                 />
@@ -1020,7 +1020,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* New Link Reminders */}
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-sky-100">
+                <div className="tucky-icon-chip tucky-icon-sky flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-sky-100 text-neutral-900">
                   <Bell size={18} />
                 </div>
                 <div>
@@ -1030,12 +1030,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <button
                 onClick={handleToggleReminders}
-                className={`relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
-                  settings.reminders ? 'bg-[#FDC835]' : 'bg-neutral-200'
+                className={`tucky-toggle-track relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
+                  settings.reminders ? 'bg-[#FDC835] is-on' : 'bg-neutral-200'
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full border-2 border-black bg-white transition-transform ${
+                  className={`tucky-toggle-thumb absolute top-0.5 h-5 w-5 rounded-full border-2 border-black bg-white transition-transform ${
                     settings.reminders ? 'left-5' : 'left-0.5'
                   }`}
                 />
@@ -1045,7 +1045,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Theme Toggle & Selector (Modo de Aparência) */}
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-purple-100 shrink-0">
+                <div className="tucky-icon-chip tucky-icon-purple flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-purple-100 text-neutral-900 shrink-0">
                   <Palette size={18} />
                 </div>
                 <div>
@@ -1139,7 +1139,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-orange-100">
+                <div className="tucky-icon-chip tucky-icon-orange flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-orange-100 text-neutral-900">
                   <FileCode size={18} />
                 </div>
                 <div className="text-left">
@@ -1172,7 +1172,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100">
+                <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100 text-neutral-900">
                   <HelpCircle size={18} />
                 </div>
                 <div className="text-left">
@@ -1188,14 +1188,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-teal-100">
+                <div className="tucky-icon-chip tucky-icon-teal flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-teal-100 text-neutral-900">
                   <MessageSquare size={18} />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-black text-neutral-900 flex items-center gap-2 flex-wrap">
                     {t.sendFeedback}
                     {unreadFeedbackCount > 0 && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-lg text-[9px] font-black bg-[#FFECCC] text-[#7A4B00] border border-amber-400 uppercase tracking-wider">
+                      <span className="tucky-feedback-badge inline-flex items-center px-1.5 py-0.5 rounded-lg text-[9px] font-black bg-[#FFECCC] text-[#7A4B00] border border-amber-400 uppercase tracking-wider">
                         {unreadFeedbackCount} {locale === 'pt-BR' ? (unreadFeedbackCount === 1 ? 'resposta nova' : 'respostas novas') : (unreadFeedbackCount === 1 ? 'new reply' : 'new replies')}
                       </span>
                     )}
@@ -1211,7 +1211,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100">
+                <div className="tucky-icon-chip flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100 text-neutral-900">
                   <Shield size={18} />
                 </div>
                 <div className="text-left">
@@ -1227,7 +1227,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100">
+                <div className="tucky-icon-chip flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100 text-neutral-900">
                   <FileText size={18} />
                 </div>
                 <div className="text-left">
@@ -1251,10 +1251,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onClearAllData();
               }
             }}
-            className="flex w-full items-center justify-between rounded-2xl border-2.5 border-rose-500 bg-rose-50 p-3.5 shadow-[3px_3px_0px_#f43f5e] active:translate-x-[1px] active:translate-y-[1px] hover:bg-rose-100"
+            className="tucky-danger-card flex w-full items-center justify-between rounded-2xl border-2.5 border-rose-500 bg-rose-50 p-3.5 shadow-[3px_3px_0px_#f43f5e] active:translate-x-[1px] active:translate-y-[1px] hover:bg-rose-100"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500 bg-white text-rose-600">
+              <div className="tucky-danger-icon flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500 bg-white text-rose-600">
                 <Trash2 size={18} />
               </div>
               <div className="text-left">

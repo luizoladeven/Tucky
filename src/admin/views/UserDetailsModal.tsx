@@ -345,7 +345,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                         {Boolean(data.plan.isManualPro) && (
                           <button
                             onClick={() => handleOpenPlanConfirm(false)}
-                            className="w-full rounded-xl border-2 border-black bg-rose-100 hover:bg-rose-200 text-rose-900 py-1.5 text-[11px] font-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                            className="tucky-admin-danger-soft-btn w-full rounded-xl border-2 border-black bg-rose-100 hover:bg-rose-200 text-rose-900 py-1.5 text-[11px] font-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
                           >
                             Revogar Pro manual
                           </button>
@@ -421,7 +421,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           <button
                             onClick={() => handleOpenRoleConfirm('user')}
                             disabled={data.user.role === 'user'}
-                            className={`flex-1 rounded-xl border-2 border-black py-1.5 text-[10px] font-black shadow-[1px_1px_0px_#000000] cursor-pointer ${
+                            className={`tucky-admin-role-btn flex-1 rounded-xl border-2 border-black py-1.5 text-[10px] font-black shadow-[1px_1px_0px_#000000] cursor-pointer ${
                               data.user.role === 'user' ? 'bg-neutral-200 opacity-50' : 'bg-white hover:bg-neutral-100'
                             }`}
                           >
@@ -430,8 +430,8 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           <button
                             onClick={() => handleOpenRoleConfirm('admin')}
                             disabled={data.user.role === 'admin'}
-                            className={`flex-1 rounded-xl border-2 border-black py-1.5 text-[10px] font-black shadow-[1px_1px_0px_#000000] cursor-pointer ${
-                              data.user.role === 'admin' ? 'bg-neutral-200 opacity-50' : 'bg-amber-300 hover:bg-amber-400'
+                            className={`tucky-admin-role-btn flex-1 rounded-xl border-2 border-black py-1.5 text-[10px] font-black shadow-[1px_1px_0px_#000000] cursor-pointer ${
+                              data.user.role === 'admin' ? 'bg-neutral-200 opacity-50' : 'tucky-admin-btn-amber bg-amber-300 hover:bg-amber-400'
                             }`}
                           >
                             Admin
@@ -439,7 +439,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           <button
                             onClick={() => handleOpenRoleConfirm('superadmin')}
                             disabled={data.user.role === 'superadmin'}
-                            className={`flex-1 rounded-xl border-2 border-black py-1.5 text-[10px] font-black shadow-[1px_1px_0px_#000000] cursor-pointer ${
+                            className={`tucky-admin-role-btn flex-1 rounded-xl border-2 border-black py-1.5 text-[10px] font-black shadow-[1px_1px_0px_#000000] cursor-pointer ${
                               data.user.role === 'superadmin' ? 'bg-neutral-200 opacity-50' : 'bg-purple-600 text-white hover:bg-purple-700'
                             }`}
                           >

@@ -103,7 +103,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   ];
 
   const content = (
-    <div className="flex h-full flex-col justify-between p-4 bg-[#FAF6EE] border-r-3 border-black select-none">
+    <div className="tucky-admin-sidebar flex h-full flex-col justify-between p-4 bg-[#FAF6EE] border-r-3 border-black select-none">
       {/* Top Brand & Header */}
       <div>
         <div className="flex items-center justify-between pb-5 border-b-2 border-black/10">
@@ -113,7 +113,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             </div>
             <div>
               <div className="text-sm font-black tracking-tight text-neutral-900 flex items-center gap-1.5">
-                TUCKY <span className="rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFE600]">ADMIN</span>
+                TUCKY <span className="tucky-admin-brand-pill rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFE600]">ADMIN</span>
               </div>
               <div className="text-[10px] font-semibold text-neutral-500">Painel Operacional v2.0</div>
             </div>
@@ -152,7 +152,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   <span>{item.label}</span>
                 </div>
                 {item.badge && (
-                  <span className="rounded-md bg-black px-1.5 py-0.5 text-[9px] font-black text-white">
+                  <span className={`tucky-admin-nav-badge rounded-md bg-black px-1.5 py-0.5 text-[9px] font-black text-white ${isActive ? 'is-active' : ''}`}>
                     {item.badge}
                   </span>
                 )}

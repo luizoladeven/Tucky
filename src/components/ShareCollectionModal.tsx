@@ -67,7 +67,7 @@ export const ShareCollectionModal: React.FC<ShareCollectionModalProps> = ({
           className="relative z-10 w-full max-w-lg rounded-t-[34px] sm:rounded-[34px] border-t-3 border-x-3 sm:border-3 border-black bg-white p-5 sm:p-6 shadow-[0_-10px_35px_rgba(0,0,0,0.35)] select-none"
         >
           {/* Top Pill Handle */}
-          <div className="w-12 h-1.5 bg-neutral-300 rounded-full mx-auto mb-4" />
+          <div className="tucky-sheet-handle w-12 h-1.5 bg-neutral-300 rounded-full mx-auto mb-4" />
 
           {/* Header */}
           <div className="flex items-start justify-between gap-3 mb-5">
@@ -96,12 +96,12 @@ export const ShareCollectionModal: React.FC<ShareCollectionModalProps> = ({
               onClick={() => setSelectedMode('root')}
               className={`rounded-2xl border-2.5 border-black p-4 flex items-center gap-3.5 transition-all cursor-pointer ${
                 selectedMode === 'root'
-                  ? 'bg-amber-50/80 shadow-[3px_3px_0px_#000000] ring-2 ring-black'
+                  ? 'tucky-selected-row bg-amber-50/80 shadow-[3px_3px_0px_#000000] ring-2 ring-black'
                   : 'bg-white shadow-[2px_2px_0px_#000000] hover:bg-neutral-50'
               }`}
             >
               {/* Folder Icon in Purple Box */}
-              <div className="w-12 h-12 rounded-2xl bg-[#F3E8FF] border-2 border-[#D8B4FE] text-[#9333EA] flex items-center justify-center shrink-0 shadow-xs">
+              <div className="tucky-icon-chip tucky-icon-purple w-12 h-12 rounded-2xl bg-[#F3E8FF] border-2 border-[#D8B4FE] text-[#9333EA] flex items-center justify-center shrink-0 shadow-xs">
                 <Folder size={22} strokeWidth={2.4} />
               </div>
 
@@ -116,7 +116,7 @@ export const ShareCollectionModal: React.FC<ShareCollectionModalProps> = ({
                       {rootCount} {rootCount === 1 ? (isBR ? 'link' : 'link') : (isBR ? 'links' : 'links')}
                     </span>
                     {selectedMode === 'root' && (
-                      <div className="w-4 h-4 rounded-full bg-black text-white flex items-center justify-center">
+                      <div className="tucky-share-check w-4 h-4 rounded-full bg-black text-white flex items-center justify-center">
                         <Check size={10} strokeWidth={3} />
                       </div>
                     )}
@@ -136,12 +136,12 @@ export const ShareCollectionModal: React.FC<ShareCollectionModalProps> = ({
               onClick={() => setSelectedMode('all')}
               className={`rounded-2xl border-2.5 border-black p-4 flex items-center gap-3.5 transition-all cursor-pointer ${
                 selectedMode === 'all'
-                  ? 'bg-amber-50/80 shadow-[3px_3px_0px_#000000] ring-2 ring-black'
+                  ? 'tucky-selected-row bg-amber-50/80 shadow-[3px_3px_0px_#000000] ring-2 ring-black'
                   : 'bg-white shadow-[2px_2px_0px_#000000] hover:bg-neutral-50'
               }`}
             >
               {/* Layers Icon in Amber/Yellow Box */}
-              <div className="w-12 h-12 rounded-2xl bg-[#FEF3C7] border-2 border-[#FDE68A] text-[#D97706] flex items-center justify-center shrink-0 shadow-xs">
+              <div className="tucky-icon-chip tucky-icon-amber w-12 h-12 rounded-2xl bg-[#FEF3C7] border-2 border-[#FDE68A] text-[#D97706] flex items-center justify-center shrink-0 shadow-xs">
                 <Layers size={22} strokeWidth={2.4} />
               </div>
 
@@ -161,7 +161,7 @@ export const ShareCollectionModal: React.FC<ShareCollectionModalProps> = ({
                       </span>
                     </div>
                     {selectedMode === 'all' && (
-                      <div className="w-4 h-4 rounded-full bg-black text-white flex items-center justify-center mt-0.5">
+                      <div className="tucky-share-check w-4 h-4 rounded-full bg-black text-white flex items-center justify-center mt-0.5">
                         <Check size={10} strokeWidth={3} />
                       </div>
                     )}
@@ -180,7 +180,7 @@ export const ShareCollectionModal: React.FC<ShareCollectionModalProps> = ({
           {/* Bottom Share Now Button */}
           <button
             onClick={handleShare}
-            className="mt-6 w-full rounded-2xl border-2.5 border-black bg-[#FAF6EE] hover:bg-[#F5EFE0] py-4 text-sm font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2"
+            className="tucky-share-now-btn mt-6 w-full rounded-2xl border-2.5 border-black bg-[#FAF6EE] hover:bg-[#F5EFE0] py-4 text-sm font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <Crown size={18} className="text-[#FDC835] fill-[#FDC835]" strokeWidth={1.5} />
             <span>{isBR ? 'Compartilhar agora' : 'Share now'}</span>

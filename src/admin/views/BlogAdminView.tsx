@@ -171,7 +171,7 @@ export const BlogAdminView = () => {
         </div>
         <button
           onClick={handleOpenCreate}
-          className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-300 font-black text-xs uppercase tracking-wider text-neutral-900 border-2.5 border-black shadow-[3px_3px_0px_#000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
+          className="tucky-admin-cta flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-300 font-black text-xs uppercase tracking-wider text-neutral-900 border-2.5 border-black shadow-[3px_3px_0px_#000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
         >
           <Plus size={16} strokeWidth={3} />
           Nova publicação
@@ -204,7 +204,7 @@ export const BlogAdminView = () => {
                 setOffset(0);
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border-2 border-black transition-all cursor-pointer shrink-0 ${
-                statusFilter === st ? 'bg-black text-white shadow-[2px_2px_0px_#000]' : 'bg-white text-neutral-800 hover:bg-neutral-100'
+                statusFilter === st ? 'tucky-admin-seg-active bg-black text-white shadow-[2px_2px_0px_#000]' : 'bg-white text-neutral-800 hover:bg-neutral-100'
               }`}
             >
               {st === 'ALL' ? 'Todos' : st === 'DRAFT' ? 'Rascunhos' : st === 'PUBLISHED' ? 'Publicados' : 'Arquivados'}
@@ -266,7 +266,7 @@ export const BlogAdminView = () => {
                   </button>
                   <button
                     onClick={() => handleOpenEdit(post)}
-                    className="p-2 rounded-xl border-2 border-black bg-amber-200 hover:bg-amber-300 text-neutral-900 shadow-[2px_2px_0px_#000] cursor-pointer"
+                    className="tucky-admin-btn-amber p-2 rounded-xl border-2 border-black bg-amber-200 hover:bg-amber-300 text-neutral-900 shadow-[2px_2px_0px_#000] cursor-pointer"
                     title="Editar"
                   >
                     <Edit3 size={16} />
@@ -274,7 +274,7 @@ export const BlogAdminView = () => {
                   {post.status !== 'PUBLISHED' && (
                     <button
                       onClick={() => setPublishingId(post.id)}
-                      className="flex items-center gap-1 px-3 py-2 rounded-xl border-2 border-black bg-emerald-300 hover:bg-emerald-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_#000] cursor-pointer"
+                      className="tucky-admin-btn-green flex items-center gap-1 px-3 py-2 rounded-xl border-2 border-black bg-emerald-300 hover:bg-emerald-400 text-neutral-900 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_#000] cursor-pointer"
                     >
                       <Send size={14} /> Publicar
                     </button>
@@ -432,7 +432,7 @@ export const BlogAdminView = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-amber-300 hover:bg-amber-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[3px_3px_0px_#000] disabled:opacity-50"
+                  className="tucky-admin-cta flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-amber-300 hover:bg-amber-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[3px_3px_0px_#000] disabled:opacity-50"
                 >
                   {isSubmitting && <Loader2 size={14} className="animate-spin" />}
                   {editingPost ? 'Salvar Alterações' : 'Criar Publicação'}
@@ -495,7 +495,7 @@ export const BlogAdminView = () => {
               <button
                 onClick={() => handlePublish(publishingId)}
                 disabled={isActionLoading}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-emerald-300 hover:bg-emerald-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[2px_2px_0px_#000]"
+                className="tucky-admin-btn-green flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-emerald-300 hover:bg-emerald-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[2px_2px_0px_#000]"
               >
                 {isActionLoading && <Loader2 size={14} className="animate-spin" />}
                 Confirmar Publicação
@@ -523,7 +523,7 @@ export const BlogAdminView = () => {
               <button
                 onClick={() => handleArchive(archivingId)}
                 disabled={isActionLoading}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-rose-300 hover:bg-rose-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[2px_2px_0px_#000]"
+                className="tucky-admin-btn-rose flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-rose-300 hover:bg-rose-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[2px_2px_0px_#000]"
               >
                 {isActionLoading && <Loader2 size={14} className="animate-spin" />}
                 Confirmar Arquivamento

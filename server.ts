@@ -37,7 +37,11 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept, Origin');
+    const reqHeaders = req.headers['access-control-request-headers'];
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      reqHeaders || 'Content-Type, Authorization, X-Requested-With, Accept, Origin, x-user-id'
+    );
   }
 
   if (req.method === 'OPTIONS') {
@@ -342,6 +346,25 @@ app.patch(['/api/settings', '/api/user/settings'], requireUser, async (req: any,
   }
 });
 
+// User Notifications
+app.get('/api/notifications', requireUser, async (req: any, res) => {
+  try {
+    const notifications = await db.getUserNotifications(req.userId);
+    res.json(notifications);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/notifications/:id/read', requireUser, async (req: any, res) => {
+  try {
+    const success = await db.markNotificationRead(req.userId, req.params.id);
+    res.json({ success });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.get('/api/metadata', async (req, res) => {
   const url = req.query.url as string;
   if (!url) return res.status(400).json({ error: 'URL required' });
@@ -363,19 +386,6 @@ app.use('/api/feedbacks', feedbacksRouter);
 app.use('/api/reviews', reviewsRouter);
 app.use('/api/webhooks', webhooksRouter);
 
-// Serve public and dist
-app.use(express.static(publicDir));
-app.use(express.static(distDir));
-
-app.get("*", (req, res) => {
-  const indexHtml = path.join(distDir, "index.html");
-  if (fs.existsSync(indexHtml)) {
-    res.sendFile(indexHtml);
-  } else {
-    res.send("<!DOCTYPE html><html><head><title>Tucky</title></head><body><h1>Tucky</h1></body></html>");
-  }
-});
-
 const isDirectRun =
   !process.env.VERCEL &&
   (
@@ -383,9 +393,68 @@ const isDirectRun =
     (typeof process !== "undefined" && Boolean(process.argv[1]) && /(?:^|[\\/])server\.(?:ts|cjs|js)$/.test(process.argv[1]))
   );
 
+// Serve public static assets (icons, manifest, sw.js)
+app.use(express.static(publicDir));
+
+// Return JSON 404 for unmatched API routes instead of HTML fallback
+app.all('/api/*', (req, res) => {
+  res.status(404).json({ error: 'API route not found', path: req.originalUrl });
+});
+
+async function setupFrontendAndStart() {
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (isDirectRun && !isProd) {
+    try {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } catch (err) {
+      console.warn('[Vite] Dev middleware unavailable, falling back to dist:', err);
+      app.use(express.static(distDir));
+      app.get('*', (req, res) => {
+        const indexHtml = path.join(distDir, 'index.html');
+        if (fs.existsSync(indexHtml)) {
+          res.sendFile(indexHtml);
+        } else {
+          res.status(500).send('Build output (dist/index.html) not found.');
+        }
+      });
+    }
+  } else {
+    app.use(express.static(distDir));
+    app.get('*', (req, res) => {
+      const indexHtml = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexHtml)) {
+        res.sendFile(indexHtml);
+      } else {
+        res.send("<!DOCTYPE html><html><head><title>Tucky</title></head><body><h1>Tucky</h1></body></html>");
+      }
+    });
+  }
+
+  if (isDirectRun) {
+    app.listen(port, "0.0.0.0", () => {
+      console.log("Tucky server running on port " + port);
+    });
+  }
+}
+
 if (isDirectRun) {
-  app.listen(port, "0.0.0.0", () => {
-    console.log("Tucky server running on port " + port);
+  setupFrontendAndStart();
+} else {
+  // Serverless / imported mode (e.g., Vercel)
+  app.use(express.static(distDir));
+  app.get('*', (req, res) => {
+    const indexHtml = path.join(distDir, 'index.html');
+    if (fs.existsSync(indexHtml)) {
+      res.sendFile(indexHtml);
+    } else {
+      res.send("<!DOCTYPE html><html><head><title>Tucky</title></head><body><h1>Tucky</h1></body></html>");
+    }
   });
 }
 

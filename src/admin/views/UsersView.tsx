@@ -316,7 +316,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                           e.stopPropagation();
                           setSelectedUserId(user.id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-xs font-bold text-neutral-900 shadow-[1px_1px_0px_#000000] hover:bg-[#FFE600] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                        className="tucky-admin-manage-btn inline-flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-xs font-bold text-neutral-900 shadow-[1px_1px_0px_#000000] hover:bg-[#FFE600] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                       >
                         <Eye size={12} />
                         Gerenciar

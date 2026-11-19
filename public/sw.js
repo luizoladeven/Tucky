@@ -1,7 +1,5 @@
-const CACHE_NAME = 'tucky-pwa-v3';
+const CACHE_NAME = 'tucky-pwa-v4';
 const PRECACHE_URLS = [
-  '/',
-  '/index.html',
   '/manifest.json',
   '/icon.svg',
   '/pwa-192x192.png',
@@ -38,8 +36,20 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Skip non-GET requests and API requests (API is dynamic / network-first)
+  // Skip non-GET, cross-origin, and Vite dev server module/HMR requests
   if (event.request.method !== 'GET') return;
+  if (url.origin !== self.location.origin) return;
+  if (
+    url.pathname.startsWith('/@vite') ||
+    url.pathname.startsWith('/@react-refresh') ||
+    url.pathname.startsWith('/@fs/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
+    return;
+  }
+
+  // Network-only with offline JSON fallback for API requests
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(event.request).catch(() => {
@@ -51,7 +61,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-While-Revalidate for static assets and navigation
+  // Network-First for HTML navigation so preview & production always load the latest entry HTML
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cached = (await caches.match(event.request)) || (await caches.match('/'));
+          return cached || Response.error();
+        })
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate for static icons, manifest, and built assets
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       const fetchPromise = fetch(event.request)
@@ -64,12 +95,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => {
-          // If offline and request is HTML navigation, fallback to root/index
-          if (event.request.mode === 'navigate') {
-            return caches.match('/');
-          }
-        });
+        .catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
     })

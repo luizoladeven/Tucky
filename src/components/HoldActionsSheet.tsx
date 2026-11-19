@@ -52,7 +52,7 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
             className="relative w-full max-w-sm rounded-t-3xl sm:rounded-3xl border-3 border-black bg-white p-5 shadow-[6px_6px_0px_#000000] select-none"
           >
             {/* Top Sheet Handle */}
-            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
+            <div className="tucky-sheet-handle mx-auto mb-3 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
 
             {/* Link Preview Snippet */}
             <div className="mb-4 flex items-center gap-3 rounded-2xl border-2 border-black bg-[#FAF6EE] p-3 shadow-[2px_2px_0px_#000000]">
@@ -159,7 +159,7 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
                   onDelete(link);
                   onClose();
                 }}
-                className="flex w-full items-center justify-between rounded-2xl border-2 border-rose-500 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 shadow-[2px_2px_0px_#f43f5e] active:translate-x-[1px] active:translate-y-[1px] hover:bg-rose-100"
+                className="tucky-danger-card flex w-full items-center justify-between rounded-2xl border-2 border-rose-500 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 shadow-[2px_2px_0px_#f43f5e] active:translate-x-[1px] active:translate-y-[1px] hover:bg-rose-100"
               >
                 <div className="flex items-center gap-2.5">
                   <Trash2 size={16} strokeWidth={2.2} />

@@ -39,7 +39,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             className="relative w-full max-w-sm rounded-3xl border-3 border-black bg-white p-6 text-center shadow-[6px_6px_0px_#000000]"
           >
             {/* Warning Icon Badge */}
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border-2 border-black bg-amber-100 text-amber-500 shadow-[2px_2px_0px_#000000]">
+            <div className="tucky-icon-chip tucky-icon-amber mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border-2 border-black bg-amber-100 text-amber-500 shadow-[2px_2px_0px_#000000]">
               <AlertCircle size={32} strokeWidth={2.5} />
             </div>
 

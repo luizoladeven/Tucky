@@ -173,7 +173,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                 onClick={() => setStatusFilter('')}
                 className={`rounded-xl px-3 py-1.5 text-[11px] font-black border-2 transition-all ${
                   statusFilter === ''
-                    ? 'border-black bg-black text-white shadow-[2px_2px_0px_#FFE600]'
+                    ? 'tucky-admin-seg-active border-black bg-black text-white shadow-[2px_2px_0px_#FFE600]'
                     : 'border-black/20 bg-neutral-50 text-neutral-600 hover:border-black'
                 }`}
               >
@@ -206,7 +206,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
               <button
                 onClick={() => setOriginFilter('')}
                 className={`rounded-lg px-2.5 py-1 text-[10px] font-black border transition-all ${
-                  originFilter === '' ? 'border-black bg-neutral-800 text-white' : 'border-black/20 bg-neutral-50 text-neutral-600'
+                  originFilter === '' ? 'tucky-admin-seg-active border-black bg-neutral-800 text-white' : 'border-black/20 bg-neutral-50 text-neutral-600'
                 }`}
               >
                 Todas
@@ -250,7 +250,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                     key={f.id}
                     onClick={() => setSelectedId(f.id)}
                     className={`p-4 cursor-pointer transition-all hover:bg-neutral-50 relative ${
-                      isSelected ? 'bg-amber-50/80 border-l-4 border-l-black' : ''
+                      isSelected ? 'tucky-admin-feedback-selected bg-amber-50/80 border-l-4 border-l-black' : ''
                     } ${f.hasUnread ? 'bg-blue-50/40' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-1">

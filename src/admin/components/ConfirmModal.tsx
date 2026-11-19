@@ -65,7 +65,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       default:
         return {
           iconBg: 'bg-neutral-100 text-neutral-800',
-          btnBg: 'bg-neutral-900 hover:bg-black text-white',
+          btnBg: 'tucky-admin-dark-btn bg-neutral-900 hover:bg-black text-white',
           border: 'border-black',
         };
     }

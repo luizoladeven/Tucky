@@ -76,7 +76,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                   <h1 className="text-3xl font-black leading-tight tracking-tight text-neutral-900">
                     {isBR ? 'Bem-vindo' : 'Welcome'} <br />
                     {isBR ? 'ao ' : 'to '}
-                    <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 shadow-[2px_2px_0px_#000000]">
+                    <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 text-black shadow-[2px_2px_0px_#000000]">
                       Tucky
                     </span>
                     .
@@ -115,22 +115,22 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
 
                 {/* Mini folder cards grid */}
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border-2 border-black bg-white p-2 shadow-[2px_2px_0px_#000000]">
+                  <div className="tucky-onboarding-subcard rounded-xl border-2 border-black bg-white p-2 shadow-[2px_2px_0px_#000000]">
                     <div className="h-4 w-4 rounded-md bg-neutral-200 mb-1" />
                     <div className="text-[9px] font-bold">Geral</div>
                     <div className="text-[8px] text-neutral-500">1 {t.link}</div>
                   </div>
-                  <div className="rounded-xl border-2 border-black bg-[#6BCB77]/20 p-2 shadow-[2px_2px_0px_#000000]">
+                  <div className="tucky-onboarding-subcard rounded-xl border-2 border-black bg-[#6BCB77]/20 p-2 shadow-[2px_2px_0px_#000000]">
                     <div className="h-4 w-4 rounded-md bg-[#6BCB77] mb-1" />
                     <div className="text-[9px] font-bold">{isBR ? 'Assistir' : 'Must watch'}</div>
                     <div className="text-[8px] text-neutral-500">57 {t.links}</div>
                   </div>
-                  <div className="rounded-xl border-2 border-black bg-[#FDC835]/20 p-2 shadow-[2px_2px_0px_#000000]">
+                  <div className="tucky-onboarding-subcard rounded-xl border-2 border-black bg-[#FDC835]/20 p-2 shadow-[2px_2px_0px_#000000]">
                     <div className="h-4 w-4 rounded-md bg-[#FDC835] mb-1" />
                     <div className="text-[9px] font-bold truncate">{isBR ? 'Pesquisa' : 'Research'}</div>
                     <div className="text-[8px] text-neutral-500">24 {t.links}</div>
                   </div>
-                  <div className="rounded-xl border-2 border-black bg-[#00D2A0]/20 p-2 shadow-[2px_2px_0px_#000000]">
+                  <div className="tucky-onboarding-subcard rounded-xl border-2 border-black bg-[#00D2A0]/20 p-2 shadow-[2px_2px_0px_#000000]">
                     <div className="h-4 w-4 rounded-md bg-[#00D2A0] mb-1" />
                     <div className="text-[9px] font-bold truncate">{isBR ? 'Lugares' : 'Coffee Spots'}</div>
                     <div className="text-[8px] text-neutral-500">7 {t.links}</div>
@@ -154,7 +154,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                 <h1 className="text-3xl font-black leading-tight tracking-tight text-neutral-900">
                   {isBR ? 'Salve links' : 'Save links'} <br />
                   {isBR ? 'em ' : 'in '}
-                  <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 shadow-[2px_2px_0px_#000000]">
+                  <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 text-black shadow-[2px_2px_0px_#000000]">
                     {isBR ? '1 toque' : '1 tap'}
                   </span>
                   .
@@ -236,7 +236,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                 <h1 className="text-3xl font-black leading-tight tracking-tight text-neutral-900">
                   {isBR ? 'Organize' : 'Organize'} <br />
                   {isBR ? 'do seu ' : 'your '}
-                  <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 shadow-[2px_2px_0px_#000000]">
+                  <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 text-black shadow-[2px_2px_0px_#000000]">
                     {isBR ? 'jeito' : 'way'}
                   </span>
                   .
@@ -246,7 +246,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
               {/* 4 Cards Grid exactly like screenshot 4 */}
               <div className="grid grid-cols-2 gap-3 my-auto">
                 {/* 1: Hold for Actions */}
-                <div className="flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
+                <div className="tucky-onboarding-card flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#A682FF] text-[10px] font-black text-white">
@@ -272,7 +272,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                 </div>
 
                 {/* 2: Bulk Actions */}
-                <div className="flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
+                <div className="tucky-onboarding-card flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#00D2A0] text-[10px] font-black text-black">
@@ -288,14 +288,14 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                         : 'Select multiple links to move, share, or delete at once.'}
                     </p>
                   </div>
-                  <div className="flex items-center justify-center gap-1 rounded-xl border border-black bg-amber-100 p-1.5 text-[9px] font-bold text-neutral-900">
+                  <div className="tucky-onboarding-subcard flex items-center justify-center gap-1 rounded-xl border border-black bg-amber-100 p-1.5 text-[9px] font-bold text-neutral-900">
                     <Check size={12} className="text-emerald-600" />
                     <span>3 {t.selected}</span>
                   </div>
                 </div>
 
                 {/* 3: Share Instantly */}
-                <div className="flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
+                <div className="tucky-onboarding-card flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FDC835] text-[10px] font-black text-black">
@@ -311,14 +311,14 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                         : 'Share collections with anyone in a tap.'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-black bg-[#6BCB77]/20 p-1.5 flex items-center justify-between">
+                  <div className="tucky-onboarding-subcard rounded-xl border border-black bg-[#6BCB77]/20 p-1.5 flex items-center justify-between">
                     <span className="text-[9px] font-bold">✈️ {isBR ? 'Viagem' : 'Travel plan'}</span>
                     <Share2 size={12} />
                   </div>
                 </div>
 
                 {/* 4: Tag Management */}
-                <div className="flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
+                <div className="tucky-onboarding-card flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FF5E8A] text-[10px] font-black text-white">
@@ -335,10 +335,10 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    <span className="rounded-md border border-black bg-amber-200 px-1.5 py-0.5 text-[8px] font-bold">
+                    <span className="tucky-onboarding-subcard rounded-md border border-black bg-amber-200 px-1.5 py-0.5 text-[8px] font-bold">
                       #receitas
                     </span>
-                    <span className="rounded-md border border-black bg-sky-200 px-1.5 py-0.5 text-[8px] font-bold">
+                    <span className="tucky-onboarding-subcard rounded-md border border-black bg-sky-200 px-1.5 py-0.5 text-[8px] font-bold">
                       #viagens
                     </span>
                   </div>
@@ -354,8 +354,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
             {[0, 1, 2].map((idx) => (
               <span
                 key={idx}
-                className={`h-2.5 transition-all duration-300 rounded-full border border-black ${
-                  currentSlide === idx ? 'w-6 bg-black' : 'w-2.5 bg-neutral-300'
+                className={`tucky-onboarding-dot h-2.5 transition-all duration-300 rounded-full border border-black ${
+                  currentSlide === idx ? 'is-active w-6 bg-black' : 'w-2.5 bg-neutral-300'
                 }`}
               />
             ))}

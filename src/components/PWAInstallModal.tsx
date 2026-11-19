@@ -13,6 +13,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { TuckyMascot } from './TuckyMascot';
+import type { PWAInstallOutcome } from '../hooks/usePWAInstall';
 
 interface PWAInstallModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ interface PWAInstallModalProps {
   isInstalled: boolean;
   isIOS: boolean;
   isInIframe: boolean;
-  onInstall: () => Promise<boolean>;
+  onInstall: () => Promise<PWAInstallOutcome | boolean>;
   isBR: boolean;
 }
 
@@ -83,7 +84,7 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
               <h3 className="text-base font-black text-neutral-900">
                 {isBR ? 'Baixar App no Celular' : 'Download App to Phone'}
               </h3>
-              <span className="rounded-md border border-black bg-black px-1.5 py-0.5 text-[9px] font-black uppercase text-[#FDC835]">
+              <span className="tucky-pwa-badge rounded-md border border-black bg-black px-1.5 py-0.5 text-[9px] font-black uppercase text-[#FDC835]">
                 PWA
               </span>
             </div>
@@ -94,7 +95,7 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
         </div>
 
         {/* Highlight Perks Banner */}
-        <div className="mb-4 grid grid-cols-3 gap-2 rounded-2xl border-2 border-black bg-[#FFFBEA] p-2.5">
+        <div className="tucky-pwa-perks mb-4 grid grid-cols-3 gap-2 rounded-2xl border-2 border-black bg-[#FFFBEA] p-2.5">
           <div className="flex flex-col items-center text-center p-1">
             <Zap size={16} className="text-amber-700 mb-1" />
             <span className="text-[10px] font-black text-neutral-900">
@@ -126,7 +127,7 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
 
         {/* Already Installed Notice */}
         {isInstalled && (
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-3 text-emerald-900">
+          <div className="tucky-installed-box mb-4 flex items-center gap-3 rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-3 text-emerald-900">
             <CheckCircle2 size={22} className="text-emerald-600 shrink-0" />
             <div>
               <div className="text-xs font-black">
@@ -187,8 +188,8 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
             onClick={() => setActiveTab('android')}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-black transition-all cursor-pointer ${
               activeTab === 'android'
-                ? 'bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'tucky-tab-active bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
+                : 'tucky-tab-idle text-neutral-600 hover:text-neutral-900'
             }`}
           >
             <Smartphone size={15} />
@@ -198,8 +199,8 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
             onClick={() => setActiveTab('ios')}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-black transition-all cursor-pointer ${
               activeTab === 'ios'
-                ? 'bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'tucky-tab-active bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
+                : 'tucky-tab-idle text-neutral-600 hover:text-neutral-900'
             }`}
           >
             <span> iPhone / iPad</span>

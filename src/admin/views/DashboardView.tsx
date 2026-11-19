@@ -116,10 +116,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
           </div>
 
           {/* Pro Users */}
-          <div className="rounded-2xl border-2 border-black bg-[#FFE600] p-3.5 shadow-[3px_3px_0px_#000000]">
+          <div className="tucky-admin-kpi-pro rounded-2xl border-2 border-black bg-[#FFE600] p-3.5 shadow-[3px_3px_0px_#000000]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-black text-black">Usuários Pro</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-white">
+              <div className="tucky-admin-kpi-pro-icon flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-white">
                 <Crown size={14} className="text-black fill-black" />
               </div>
             </div>
@@ -233,7 +233,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
               <div className="h-5 w-full rounded-xl border-2 border-black bg-neutral-100 overflow-hidden flex shadow-[1px_1px_0px_#000000]">
                 <div
                   style={{ width: `${Math.max(2, 100 - proPercent)}%` }}
-                  className="bg-neutral-300 transition-all duration-500"
+                  className="tucky-admin-bar-free bg-neutral-300 transition-all duration-500"
                 />
                 <div
                   style={{ width: `${Math.max(2, proPercent)}%` }}
@@ -250,7 +250,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                 <div className="text-[10px] text-neutral-600 font-medium">Uso pessoal</div>
               </div>
 
-              <div className="p-3 rounded-2xl border-2 border-black bg-[#FFE600]/30 text-left">
+              <div className="tucky-admin-pro-mini p-3 rounded-2xl border-2 border-black bg-[#FFE600]/30 text-left">
                 <div className="text-[10px] font-black text-amber-900 uppercase flex items-center gap-1">
                   <Crown size={12} className="fill-amber-900" /> Pro
                 </div>
@@ -325,7 +325,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                 onClick={() => setActiveChartMetric('users')}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-black transition-all cursor-pointer ${
                   activeChartMetric === 'users'
-                    ? 'bg-black text-white shadow-xs'
+                    ? 'tucky-admin-seg-active bg-black text-white shadow-xs'
                     : 'text-neutral-700 hover:text-black'
                 }`}
               >
@@ -335,7 +335,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                 onClick={() => setActiveChartMetric('links')}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-black transition-all cursor-pointer ${
                   activeChartMetric === 'links'
-                    ? 'bg-black text-white shadow-xs'
+                    ? 'tucky-admin-seg-active bg-black text-white shadow-xs'
                     : 'text-neutral-700 hover:text-black'
                 }`}
               >
@@ -345,7 +345,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                 onClick={() => setActiveChartMetric('collections')}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-black transition-all cursor-pointer ${
                   activeChartMetric === 'collections'
-                    ? 'bg-black text-white shadow-xs'
+                    ? 'tucky-admin-seg-active bg-black text-white shadow-xs'
                     : 'text-neutral-700 hover:text-black'
                 }`}
               >
@@ -365,7 +365,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                 return (
                   <div key={idx} className="flex-1 flex flex-col items-center group relative h-full justify-end">
                     {/* Tooltip */}
-                    <div className="absolute -top-9 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 whitespace-nowrap rounded-md bg-black px-2 py-1 text-[10px] font-bold text-white shadow-md">
+                    <div className="tucky-admin-tooltip absolute -top-9 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 whitespace-nowrap rounded-md bg-black px-2 py-1 text-[10px] font-bold text-white shadow-md">
                       {item.date}: <strong>{item.count}</strong>
                     </div>
 

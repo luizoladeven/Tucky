@@ -144,13 +144,13 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
       resolved: isBR ? 'FINALIZADO' : 'FINISHED',
     };
     const styleMap: Record<string, string> = {
-      open: 'bg-[#FFECCC] text-[#7A4B00] border-amber-400',
-      in_progress: 'bg-[#D2E9FF] text-[#00428A] border-sky-400',
-      resolved: 'bg-[#D2F9E3] text-[#006020] border-emerald-400',
+      open: 'tucky-status-open bg-[#FFECCC] text-[#7A4B00] border-amber-400',
+      in_progress: 'tucky-status-progress bg-[#D2E9FF] text-[#00428A] border-sky-400',
+      resolved: 'tucky-status-resolved bg-[#D2F9E3] text-[#006020] border-emerald-400',
     };
 
     return (
-      <span className={`px-2 py-0.5 rounded-lg border text-[10px] font-black uppercase tracking-wider ${styleMap[status] || styleMap.open}`}>
+      <span className={`tucky-status-badge px-2 py-0.5 rounded-lg border text-[10px] font-black uppercase tracking-wider ${styleMap[status] || styleMap.open}`}>
         {textMap[status] || status}
       </span>
     );
@@ -184,7 +184,7 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
             {/* New Feedback Trigger button */}
             <button
               onClick={() => setIsNewFeedbackModalOpen(true)}
-              className="w-full flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-4 shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#b0f5be] transition-all font-black text-sm text-black"
+              className="tucky-feedback-new-btn w-full flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-4 shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#b0f5be] transition-all font-black text-sm text-black"
             >
               <Plus size={18} strokeWidth={2.5} />
               {isBR ? 'Enviar Novo Feedback' : 'Send New Feedback'}
@@ -286,8 +286,8 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
                         key={msg.id}
                         className={`max-w-[85%] rounded-2xl border-2 border-black p-3.5 shadow-[2px_2px_0px_rgba(0,0,0,1)] ${
                           isAdmin
-                            ? 'self-start bg-[#FFECCC]' // Soft Pastel yellow for admin
-                            : 'self-end bg-[#CCFFD8]' // Soft Pastel mint/green for user
+                            ? 'tucky-chat-admin self-start bg-[#FFECCC]' // Soft Pastel yellow for admin
+                            : 'tucky-chat-user self-end bg-[#CCFFD8]' // Soft Pastel mint/green for user
                         }`}
                       >
                         <div className="flex items-center gap-1.5 mb-1 justify-between">

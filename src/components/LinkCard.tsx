@@ -128,14 +128,14 @@ export const LinkCard: React.FC<LinkCardProps> = ({
     const lower = (link.url + ' ' + link.domain).toLowerCase();
     if (lower.includes('threads.net')) {
       return (
-        <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black text-white text-[8px] font-black shrink-0">
+        <span className="tucky-threads-badge flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black text-white text-[8px] font-black shrink-0">
           @
         </span>
       );
     }
     if (lower.includes('twitter.com') || lower.includes('x.com')) {
       return (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="text-black shrink-0">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="tucky-x-icon text-black shrink-0">
           <path d="M4 4l11.733 16h4.267l-11.733 -16z" />
           <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
         </svg>
@@ -191,7 +191,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
     return (
       <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border-2.5 border-black bg-white shadow-[3px_3px_0px_#000000] select-none">
         {/* Top half: Dark slate container with waiting mascot & SAVING badge */}
-        <div className="relative aspect-video w-full flex flex-col items-center justify-center border-b-2.5 border-black bg-[#4B5563] p-4 text-white">
+        <div className="tucky-saving-stage relative aspect-video w-full flex flex-col items-center justify-center border-b-2.5 border-black bg-[#4B5563] p-4 text-white">
           {/* Waiting face expression */}
           <div className="flex flex-col items-center mb-2.5">
             <div className="flex items-center gap-3">
@@ -293,9 +293,9 @@ export const LinkCard: React.FC<LinkCardProps> = ({
               }}
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#FFF9E6] to-[#FDE8AA] p-3 text-center select-none">
+            <div className="tucky-fallback-thumb flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#FFF9E6] to-[#FDE8AA] p-3 text-center select-none">
               {link.favicon ? (
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] mb-1.5">
+                <div className="tucky-fallback-iconbox flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] mb-1.5">
                   <img
                     src={link.favicon}
                     alt=""
@@ -306,7 +306,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
                   />
                 </div>
               ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] mb-1.5 text-base font-black text-black">
+                <div className="tucky-fallback-iconbox flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] mb-1.5 text-base font-black text-black">
                   {link.domain ? link.domain.charAt(0).toUpperCase() : '🔗'}
                 </div>
               )}
@@ -403,7 +403,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
             }}
           />
         ) : (
-          <div className="h-14 w-14 rounded-xl border-2 border-black bg-[#FAF6EE] flex items-center justify-center text-lg">
+          <div className="tucky-fallback-thumb h-14 w-14 rounded-xl border-2 border-black bg-[#FAF6EE] flex items-center justify-center text-lg">
             🔗
           </div>
         )}

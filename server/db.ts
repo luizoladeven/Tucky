@@ -39,7 +39,9 @@ export function getOrCreateNeonPool(): { pool: pg.Pool; isPooled: boolean } {
     return { pool: globalThis.__neonPgPool, isPooled: Boolean(globalThis.__neonIsPooled) };
   }
 
-  const maxPoolSize = process.env.PG_POOL_MAX ? parseInt(process.env.PG_POOL_MAX, 10) : 10;
+  const maxPoolSize = process.env.PG_POOL_MAX
+    ? parseInt(process.env.PG_POOL_MAX, 10)
+    : (process.env.VERCEL ? 2 : 10);
 
   const pool = new Pool({
     connectionString,

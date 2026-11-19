@@ -38,7 +38,7 @@ const EmptyFolderIllustration: React.FC<{ className?: string }> = ({
     viewBox="0 0 100 85"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className={className}
+    className={`tucky-empty-folder ${className}`}
   >
     {/* Soft drop shadow behind */}
     <ellipse cx="50" cy="77" rx="36" ry="5" fill="#000000" fillOpacity="0.08" />
@@ -177,7 +177,7 @@ const SubcollectionItem: React.FC<{
       className="flex-shrink-0 min-w-[145px] max-w-[190px] flex items-center gap-2.5 p-2.5 rounded-2xl border-2 border-black bg-white shadow-[2px_2px_0px_#000000] text-left hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
     >
       <div
-        className="w-8 h-8 rounded-xl border border-black flex items-center justify-center shrink-0 shadow-xs"
+        className="tucky-swatch w-8 h-8 rounded-xl border border-black flex items-center justify-center shrink-0 shadow-xs text-black"
         style={{ backgroundColor: sub.color }}
       >
         <IconRenderer icon={sub.icon} size={15} />
@@ -471,7 +471,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
           <div className="flex items-center justify-between">
             <button
               onClick={onBack}
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer transition-all hover:bg-neutral-50"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer transition-all hover:bg-neutral-50"
               aria-label={t.back}
             >
               <ArrowLeft size={20} strokeWidth={2.5} />
@@ -550,7 +550,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                       onCreateSubcollection(collection);
                     }
                   }}
-                  className="flex items-center gap-1 text-[11px] font-black text-black hover:underline cursor-pointer"
+                  className="tucky-action-link flex items-center gap-1 text-[11px] font-black text-black hover:underline cursor-pointer"
                 >
                   <Plus size={13} strokeWidth={3} />
                   <span>
@@ -667,8 +667,8 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                 setIsSelectMode(!isSelectMode);
                 setSelectedIds([]);
               }}
-              className={`flex items-center gap-1 rounded-xl border-2 border-black px-2.5 py-1.5 text-xs font-bold shadow-[2px_2px_0px_#000000] transition-colors cursor-pointer ${
-                isSelectMode ? 'bg-black text-white' : 'bg-white text-neutral-900'
+              className={`tucky-select-pill flex items-center gap-1 rounded-xl border-2 border-black px-2.5 py-1.5 text-xs font-bold shadow-[2px_2px_0px_#000000] transition-colors cursor-pointer ${
+                isSelectMode ? 'bg-black text-white is-active' : 'bg-white text-neutral-900'
               }`}
             >
               <CheckSquare size={14} />
@@ -815,7 +815,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
           {/* Bottom Sheet Drawer */}
           <div className="relative z-10 w-full max-w-lg rounded-t-[32px] border-t-3 border-x-3 border-black bg-white p-5 sm:p-6 shadow-[0_-8px_30px_rgba(0,0,0,0.3)] max-h-[92vh] overflow-y-auto">
             {/* Pill Handle */}
-            <div className="w-12 h-1.5 bg-black rounded-full mx-auto mb-4" />
+            <div className="tucky-sheet-handle w-12 h-1.5 bg-black rounded-full mx-auto mb-4" />
 
             {/* Header */}
             <div className="flex items-start justify-between gap-3 mb-2">
@@ -989,7 +989,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
               className="relative z-10 w-full max-w-lg rounded-t-[36px] border-t-3 border-x-3 border-black bg-white pt-4 pb-8 shadow-[0_-10px_35px_rgba(0,0,0,0.35)] select-none touch-pan-y"
             >
               {/* Black drag handle pill */}
-              <div className="w-12 h-1.5 bg-black rounded-full mx-auto mb-3 cursor-grab active:cursor-grabbing" />
+              <div className="tucky-sheet-handle w-12 h-1.5 bg-black rounded-full mx-auto mb-3 cursor-grab active:cursor-grabbing" />
 
               {/* List of actions separated by solid black dividers */}
               <div className="flex flex-col">

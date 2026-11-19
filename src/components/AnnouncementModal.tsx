@@ -56,19 +56,19 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
   const getTypeBadge = (type: string) => {
     switch (type) {
       case 'FEATURE':
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-300">NOVA FEATURE</span>;
+        return <span className="tucky-type-badge tucky-type-feature px-2.5 py-1 rounded-lg text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-300">NOVA FEATURE</span>;
       case 'UPDATE':
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-300">ATUALIZAÇÃO</span>;
+        return <span className="tucky-type-badge tucky-type-update px-2.5 py-1 rounded-lg text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-300">ATUALIZAÇÃO</span>;
       case 'IMPORTANT':
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300">IMPORTANTE</span>;
+        return <span className="tucky-type-badge tucky-type-important px-2.5 py-1 rounded-lg text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300">IMPORTANTE</span>;
       case 'OFFER':
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">OFERTA PRO</span>;
+        return <span className="tucky-type-badge tucky-type-offer px-2.5 py-1 rounded-lg text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">OFERTA PRO</span>;
       case 'MAINTENANCE':
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-orange-100 text-orange-800 border border-orange-300">MANUTENÇÃO</span>;
+        return <span className="tucky-type-badge tucky-type-maintenance px-2.5 py-1 rounded-lg text-[10px] font-black bg-orange-100 text-orange-800 border border-orange-300">MANUTENÇÃO</span>;
       case 'TIP':
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-teal-100 text-teal-800 border border-teal-300">DICA</span>;
+        return <span className="tucky-type-badge tucky-type-tip px-2.5 py-1 rounded-lg text-[10px] font-black bg-teal-100 text-teal-800 border border-teal-300">DICA</span>;
       default:
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-neutral-100 text-neutral-800 border border-neutral-300">{type}</span>;
+        return <span className="tucky-type-badge px-2.5 py-1 rounded-lg text-[10px] font-black bg-neutral-100 text-neutral-800 border border-neutral-300">{type}</span>;
     }
   };
 

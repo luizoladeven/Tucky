@@ -153,7 +153,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
     }
     if (lower.includes('twitter.com') || lower.includes('x.com')) {
       return (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="text-black shrink-0">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="tucky-x-icon text-black shrink-0">
           <path d="M4 4l11.733 16h4.267l-11.733 -16z" />
           <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
         </svg>
@@ -260,7 +260,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
       <div className="px-5 py-4 space-y-6">
         {/* 2. "YOUR LIBRARY" YELLOW CARD (Matching Screenshot Exactly) */}
-        <div className="rounded-2xl border-2.5 border-black bg-[#FDC835] p-4 text-black shadow-[3.5px_3.5px_0px_#000000]">
+        <div className="tucky-library-card rounded-2xl border-2.5 border-black bg-[#FDC835] p-4 text-black shadow-[3.5px_3.5px_0px_#000000]">
           {/* Card Label */}
           <div className="text-xs font-black uppercase tracking-wider text-black mb-3">
             {isBR ? 'SUA BIBLIOTECA' : 'YOUR LIBRARY'}
@@ -399,9 +399,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                           setSelectedTag(tag);
                         }
                       }}
-                      className={`flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer ${
+                      className={`tucky-filter-chip flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-black text-white'
+                          ? 'is-active bg-black text-white'
                           : 'bg-white text-neutral-900 hover:bg-neutral-50'
                       }`}
                     >
@@ -474,7 +474,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                           }}
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
+                        <div className="tucky-fallback-thumb flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
                           🔗
                         </div>
                       )}
@@ -496,7 +496,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                       )}
 
                       {/* Collection Pill on Bottom-Left of Thumbnail (e.g. Unsorted) */}
-                      <div className="absolute bottom-2 left-2 z-10 rounded-md border border-black bg-white/90 backdrop-blur-xs px-2 py-0.5 text-[9px] font-bold text-black shadow-xs max-w-[80%] truncate">
+                      <div className="tucky-thumb-badge absolute bottom-2 left-2 z-10 rounded-md border border-black bg-white/90 backdrop-blur-xs px-2 py-0.5 text-[9px] font-bold text-black shadow-xs max-w-[80%] truncate">
                         {getCollectionName(link.collectionId)}
                       </div>
                     </div>
@@ -538,9 +538,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
               <button
                 onClick={() => setActiveFilter('all')}
-                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                className={`tucky-filter-chip rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
                   activeFilter === 'all'
-                    ? 'bg-black text-white shadow-none'
+                    ? 'is-active bg-black text-white shadow-none'
                     : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
                 }`}
               >
@@ -549,9 +549,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
               <button
                 onClick={() => setActiveFilter('links')}
-                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                className={`tucky-filter-chip rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
                   activeFilter === 'links'
-                    ? 'bg-black text-white shadow-none'
+                    ? 'is-active bg-black text-white shadow-none'
                     : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
                 }`}
               >
@@ -560,9 +560,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
               <button
                 onClick={() => setActiveFilter('collections')}
-                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                className={`tucky-filter-chip rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
                   activeFilter === 'collections'
-                    ? 'bg-black text-white shadow-none'
+                    ? 'is-active bg-black text-white shadow-none'
                     : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
                 }`}
               >
@@ -573,9 +573,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
               <button
                 onClick={() => setActiveFilter('pinned')}
-                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                className={`tucky-filter-chip rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
                   activeFilter === 'pinned'
-                    ? 'bg-black text-white shadow-none'
+                    ? 'is-active bg-black text-white shadow-none'
                     : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
                 }`}
               >
@@ -591,9 +591,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                     setActiveFilter('tags');
                   }
                 }}
-                className={`rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
+                className={`tucky-filter-chip rounded-xl border-2 border-black px-3 py-1 text-xs font-black transition-all cursor-pointer ${
                   activeFilter === 'tags'
-                    ? 'bg-black text-white shadow-none'
+                    ? 'is-active bg-black text-white shadow-none'
                     : 'bg-white text-black shadow-[1.5px_1.5px_0px_#000000]'
                 }`}
               >
@@ -673,7 +673,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                                 }}
                               />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
+                              <div className="tucky-fallback-thumb flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
                                 🔗
                               </div>
                             )}
@@ -692,7 +692,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                               </div>
                             )}
 
-                            <div className="absolute bottom-2 left-2 z-10 rounded-md border border-black bg-white/90 backdrop-blur-xs px-2 py-0.5 text-[9px] font-bold text-black shadow-xs max-w-[80%] truncate">
+                            <div className="tucky-thumb-badge absolute bottom-2 left-2 z-10 rounded-md border border-black bg-white/90 backdrop-blur-xs px-2 py-0.5 text-[9px] font-bold text-black shadow-xs max-w-[80%] truncate">
                               {getCollectionName(link.collectionId)}
                             </div>
                           </div>

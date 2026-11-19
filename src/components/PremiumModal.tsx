@@ -479,7 +479,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                       </button>
                     </div>
                   ) : (
-                    <div className="w-full max-w-md mx-auto bg-white rounded-2xl border-2.5 border-black p-4 sm:p-5 shadow-[4px_4px_0px_#000]">
+                    <div className="tucky-stripe-box w-full max-w-md mx-auto bg-white rounded-2xl border-2.5 border-black p-4 sm:p-5 shadow-[4px_4px_0px_#000]">
                       <div className="flex items-center justify-between mb-3 pb-2.5 border-b-2 border-neutral-100">
                         <div className="flex items-center gap-2">
                           <ShieldCheck size={18} className="text-[#22C55E]" />
@@ -576,9 +576,9 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 {/* 1. Monthly Plan */}
                 <div
                   onClick={() => setSelectedPlan('monthly')}
-                  className={`relative rounded-[22px] border-2.5 border-black transition-all cursor-pointer ${
+                  className={`tucky-plan-card relative rounded-[22px] border-2.5 border-black transition-all cursor-pointer ${
                     selectedPlan === 'monthly'
-                      ? 'bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-black'
+                      ? 'is-selected bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-black'
                       : 'bg-[#FAF8F5] shadow-[2px_2px_0px_#000000] opacity-80 hover:opacity-100'
                   }`}
                 >
@@ -596,9 +596,9 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
 
                       {/* Radio & Title */}
                       <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white">
+                        <div className="tucky-radio-ring mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white">
                           {selectedPlan === 'monthly' && (
-                            <div className="h-2.5 w-2.5 rounded-full bg-black" />
+                            <div className="tucky-radio-dot h-2.5 w-2.5 rounded-full bg-black" />
                           )}
                         </div>
                         <div>
@@ -627,9 +627,9 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 {/* 2. Yearly Plan */}
                 <div
                   onClick={() => setSelectedPlan('yearly')}
-                  className={`relative rounded-[22px] border-2.5 border-black transition-all cursor-pointer ${
+                  className={`tucky-plan-card relative rounded-[22px] border-2.5 border-black transition-all cursor-pointer ${
                     selectedPlan === 'yearly'
-                      ? 'bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-black'
+                      ? 'is-selected bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-black'
                       : 'bg-[#FAF8F5] shadow-[2px_2px_0px_#000000] opacity-80 hover:opacity-100'
                   }`}
                 >
@@ -647,9 +647,9 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
 
                       {/* Radio & Title */}
                       <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white">
+                        <div className="tucky-radio-ring mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-black bg-white">
                           {selectedPlan === 'yearly' && (
-                            <div className="h-2.5 w-2.5 rounded-full bg-black" />
+                            <div className="tucky-radio-dot h-2.5 w-2.5 rounded-full bg-black" />
                           )}
                         </div>
                         <div>
@@ -700,10 +700,10 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                     <div className="p-3.5 bg-white border-r-2 border-black text-xs font-black text-neutral-900">
                       {t.featureColHeader}
                     </div>
-                    <div className="p-3.5 bg-[#CBE4FF] border-r-2 border-black text-center text-xs font-black text-neutral-900">
+                    <div className="tucky-table-free-head p-3.5 bg-[#CBE4FF] border-r-2 border-black text-center text-xs font-black text-neutral-900">
                       {t.freeColHeader}
                     </div>
-                    <div className="p-3.5 bg-[#FFE588] text-center text-xs font-black text-neutral-900">
+                    <div className="tucky-table-pro-head p-3.5 bg-[#FFE588] text-center text-xs font-black text-neutral-900">
                       {t.proColHeader}
                     </div>
                   </div>
@@ -719,7 +719,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                       {/* Feature Name & Icon */}
                       <div className="p-3 border-r-2 border-black flex items-center gap-2.5 bg-white min-h-[50px]">
                         <div
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-black ${row.iconBg}`}
+                          className={`tucky-table-icon-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-black ${row.iconBg}`}
                         >
                           {row.icon}
                         </div>
@@ -740,7 +740,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                       </div>
 
                       {/* Pro Value */}
-                      <div className="p-2.5 flex items-center justify-center text-center bg-[#FFFDF5] min-h-[50px]">
+                      <div className="tucky-table-pro-col p-2.5 flex items-center justify-center text-center bg-[#FFFDF5] min-h-[50px]">
                         {row.proIsCheck ? (
                           <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#22C55E] text-white border border-black shadow-[1px_1px_0px_#000]">
                             <Check size={12} strokeWidth={3.2} />
@@ -890,7 +890,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   type="button"
                   disabled={isPortalLoading}
                   onClick={handleOpenCustomerPortal}
-                  className="w-full rounded-2xl border-3 border-black bg-[#FEF1C9] py-4 px-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffefa8] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="tucky-manage-btn w-full rounded-2xl border-3 border-black bg-[#FEF1C9] py-4 px-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffefa8] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {isPortalLoading ? (
                     <>

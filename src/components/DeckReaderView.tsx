@@ -158,7 +158,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
               }}
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-[#FFF7D6] text-neutral-800 p-6 text-center">
+            <div className="tucky-fallback-thumb w-full h-full flex flex-col items-center justify-center bg-[#FFF7D6] text-neutral-800 p-6 text-center">
               <span className="text-4xl mb-2">{platform.icon}</span>
               <span className="text-sm font-black text-neutral-900 truncate max-w-[200px]">
                 {link.domain}
@@ -169,7 +169,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
           {/* Video Play badge if video */}
           {link.isVideo && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-black shadow-lg border-2 border-black">
+              <div className="tucky-media-overlay-btn flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-black shadow-lg border-2 border-black">
                 <Play size={22} className="fill-black text-black ml-0.5" />
               </div>
             </div>
@@ -178,7 +178,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
           {/* Badges Bar (Bottom-Left: Platform & Collection, matching Screenshot_20260913-172848.png) */}
           <div className="absolute bottom-3 left-3 flex items-center gap-1.5 z-10 pointer-events-auto">
             {/* Platform pill */}
-            <div className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]">
+            <div className="tucky-deck-pill flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]">
               {link.favicon ? (
                 <img
                   src={link.favicon}
@@ -193,7 +193,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
             </div>
 
             {/* Collection pill */}
-            <div className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]">
+            <div className="tucky-deck-pill flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]">
               <Folder size={13} strokeWidth={2.4} className="text-neutral-800" />
               <span className="truncate max-w-[120px]">{collection.name}</span>
             </div>

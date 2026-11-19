@@ -72,7 +72,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
             className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border-3 border-black bg-white p-6 shadow-[6px_6px_0px_#000000] select-none"
           >
             {/* Top Sheet Pill Handle */}
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
+            <div className="tucky-sheet-handle mx-auto mb-4 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
 
             {/* Header with Title and Close X */}
             <div className="flex items-center justify-between mb-5">
@@ -123,9 +123,9 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
                       type="button"
                       onClick={() => setColor(c)}
                       style={{ backgroundColor: c }}
-                      className={`relative flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black transition-all ${
+                      className={`tucky-swatch relative flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black transition-all ${
                         color === c
-                          ? 'scale-110 shadow-[2px_2px_0px_#000000] ring-2 ring-black ring-offset-2'
+                          ? 'tucky-swatch-ring scale-110 shadow-[2px_2px_0px_#000000] ring-2 ring-black ring-offset-2'
                           : 'hover:scale-105 opacity-90 hover:opacity-100'
                       }`}
                     >
@@ -156,7 +156,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
                         onClick={() => setIcon(item.id)}
                         className={`flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black transition-all ${
                           isSelected
-                            ? 'shadow-[2px_2px_0px_#000000]'
+                            ? 'tucky-swatch shadow-[2px_2px_0px_#000000]'
                             : 'bg-white hover:bg-neutral-100'
                         }`}
                         style={isSelected ? { backgroundColor: color } : undefined}
@@ -180,7 +180,13 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
               <button
                 type="submit"
                 disabled={!name.trim()}
-                className="w-full rounded-2xl border-2.5 border-black bg-neutral-100 py-3.5 text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#000000] transition-all hover:bg-neutral-200 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] disabled:opacity-50"
+                className={`tucky-swatch-submit w-full rounded-2xl border-2.5 border-black bg-neutral-100 py-3.5 text-sm font-black shadow-[3px_3px_0px_#000000] transition-all hover:bg-neutral-200 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] disabled:opacity-50 ${
+                  name.trim()
+                    ? ['#2D3748', '#374151', '#6C5CE7'].includes(color)
+                      ? 'text-white'
+                      : 'text-black'
+                    : 'text-neutral-900'
+                }`}
                 style={name.trim() ? { backgroundColor: color } : undefined}
               >
                 {initialData ? t.saveChanges : t.createCollectionBtn}
