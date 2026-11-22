@@ -1418,5 +1418,304 @@ img.pointer-events-none {
   -webkit-user-drag: none !important;
 }
 
+/* ==========================================================================
+   TUCKY NOTES — ANIMATED STICKERS, THEME ISOLATION & PRINT EXPORT
+   ========================================================================== */
 
+@keyframes tuckyFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
 
+@keyframes tuckyTwinkle {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.72; transform: scale(1.09) rotate(6deg); }
+}
+
+@keyframes tuckyPulseSoft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+@keyframes tuckyBounceGentle {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-3px) scale(1.03); }
+}
+
+@keyframes tuckyFlutter {
+  0%, 100% { transform: rotate(-2deg) scale(1); }
+  50% { transform: rotate(3deg) scale(1.04); }
+}
+
+.tucky-anim-float {
+  animation: tuckyFloat 3.4s ease-in-out infinite;
+}
+
+.tucky-anim-twinkle {
+  animation: tuckyTwinkle 2.6s ease-in-out infinite;
+}
+
+.tucky-anim-pulse-soft {
+  animation: tuckyPulseSoft 2.4s ease-in-out infinite;
+}
+
+.tucky-anim-bounce-gentle {
+  animation: tuckyBounceGentle 2.8s ease-in-out infinite;
+}
+
+.tucky-anim-flutter {
+  animation: tuckyFlutter 3.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tucky-anim-float,
+  .tucky-anim-twinkle,
+  .tucky-anim-pulse-soft,
+  .tucky-anim-bounce-gentle,
+  .tucky-anim-flutter {
+    animation: none !important;
+  }
+}
+
+/* Isolate independent Note Themes from global Cozy Dark / Cozy Pink overrides */
+[data-theme="cozy-dark"] header.tucky-note-header,
+[data-theme="cozy-dark"] header.sticky.top-0.tucky-note-header {
+  background-color: var(--note-header-bg) !important;
+  border-color: var(--note-border) !important;
+  color: var(--note-text-primary, inherit) !important;
+}
+
+[data-theme="cozy-dark"] .tucky-note-themed h1,
+[data-theme="cozy-dark"] .tucky-note-themed h2,
+[data-theme="cozy-dark"] .tucky-note-themed h3,
+[data-theme="cozy-dark"] .tucky-note-themed h4,
+[data-theme="cozy-pink"] .tucky-note-themed h1,
+[data-theme="cozy-pink"] .tucky-note-themed h2,
+[data-theme="cozy-pink"] .tucky-note-themed h3,
+[data-theme="cozy-pink"] .tucky-note-themed h4 {
+  color: var(--note-text-primary, inherit) !important;
+}
+
+[data-theme="cozy-dark"] .tucky-note-themed input.bg-transparent:not(.tucky-note-subtitle):not(.tucky-note-caption):not(.tucky-note-accent-input),
+[data-theme="cozy-dark"] .tucky-note-themed textarea.bg-transparent:not(.tucky-note-subtitle):not(.tucky-note-caption):not(.tucky-note-accent-input) {
+  color: var(--block-text-color, var(--note-text-primary, inherit)) !important;
+}
+
+[data-theme="cozy-dark"] .tucky-note-themed .tucky-note-subtitle,
+[data-theme="cozy-dark"] .tucky-note-themed .tucky-note-caption {
+  color: var(--note-text-secondary, #858585) !important;
+}
+
+[data-theme="cozy-dark"] .tucky-note-themed .tucky-note-accent-input {
+  color: var(--note-accent, #FFC629) !important;
+}
+
+[data-theme="cozy-dark"] .tucky-note-themed input::placeholder,
+[data-theme="cozy-dark"] .tucky-note-themed textarea::placeholder {
+  color: var(--note-text-muted, #858585) !important;
+  opacity: 0.55 !important;
+}
+
+/* Dark Mode 2.0 support for Notes Library chrome, popovers, and modals */
+[data-theme="cozy-dark"] .tucky-notes-surface {
+  background-color: #181818 !important;
+  border-color: #2A2A2A !important;
+  color: #F5F5F5 !important;
+}
+
+[data-theme="cozy-dark"] .tucky-notes-popover {
+  background-color: #202020 !important;
+  border-color: #2A2A2A !important;
+  color: #F5F5F5 !important;
+}
+
+/* Clean Print / PDF export rendering for Tucky Notes */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #tucky-note-print-root,
+  #tucky-note-print-root * {
+    visibility: visible !important;
+  }
+
+  #tucky-note-print-root {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* ==========================================================================
+   TUCKY NOTES — WOODEN BOOKSHELF & 3D GOLDEN BOOK ANIMATION
+   ========================================================================== */
+
+.tucky-bookshelf-room {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 224, 155, 0.28) 0%, transparent 65%),
+    linear-gradient(180deg, #F4ECE0 0%, #EADFCB 100%);
+}
+
+[data-theme="cozy-pink"] .tucky-bookshelf-room {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(247, 184, 205, 0.25) 0%, transparent 65%),
+    linear-gradient(180deg, #FFF2F6 0%, #F8E3EB 100%);
+}
+
+[data-theme="cozy-dark"] .tucky-bookshelf-room {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 198, 41, 0.08) 0%, transparent 60%),
+    linear-gradient(180deg, #111113 0%, #0A0A0C 100%);
+}
+
+/* Tactile Oak Shelf Plank (Light / Cozy / Pink) */
+.tucky-shelf-plank {
+  height: 18px;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(95, 58, 28, 0.06) 0px,
+      rgba(95, 58, 28, 0.06) 14px,
+      transparent 14px,
+      transparent 38px
+    ),
+    linear-gradient(180deg, #DFBC8E 0%, #C4935B 42%, #9C6C3C 72%, #7D5128 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 244, 220, 0.55),
+    inset 0 -2px 4px rgba(58, 32, 12, 0.45),
+    0 10px 18px -4px rgba(68, 42, 18, 0.36);
+  border-top: 1px solid rgba(255, 240, 210, 0.65);
+}
+
+/* Rich Dark Espresso Walnut Plank (Dark Mode 2.0) */
+[data-theme="cozy-dark"] .tucky-shelf-plank {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.16) 0px,
+      rgba(0, 0, 0, 0.16) 16px,
+      transparent 16px,
+      transparent 44px
+    ),
+    linear-gradient(180deg, #3C2C22 0%, #2B1F17 45%, #1D140E 78%, #130D09 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 208, 130, 0.18),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.75),
+    0 12px 22px -4px rgba(0, 0, 0, 0.72);
+  border-top: 1px solid rgba(255, 200, 120, 0.18);
+}
+
+/* Mini Hardcover Book: Realistic Paper-Edge Stack & Shelf Contact Shadow */
+.tucky-shelf-book {
+  position: relative;
+  box-shadow:
+    0 10px 18px -5px rgba(38, 24, 10, 0.45),
+    0 3px 6px -2px rgba(24, 16, 8, 0.3);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+
+.tucky-shelf-book:hover {
+  transform: translateY(-6px) rotate(-1deg);
+  box-shadow:
+    0 16px 28px -5px rgba(255, 198, 41, 0.34),
+    0 12px 22px -4px rgba(24, 16, 8, 0.52);
+}
+
+.tucky-shelf-book:active {
+  transform: translateY(-2px) scale(0.97);
+}
+
+/* Visible Stacked Paper Edge (Right & Bottom Margins under Overhanging Cover Board) */
+.tucky-book-paper-edge-right {
+  background: repeating-linear-gradient(
+    90deg,
+    #efe6d5 0px,
+    #efe6d5 1px,
+    #d9ceb8 1px,
+    #d9ceb8 2px
+  );
+  box-shadow: inset 2px 0 3px rgba(0, 0, 0, 0.22);
+}
+
+.tucky-book-paper-edge-bottom {
+  background: repeating-linear-gradient(
+    180deg,
+    #efe6d5 0px,
+    #efe6d5 1px,
+    #d5c9b2 1px,
+    #d5c9b2 2px
+  );
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.22);
+}
+
+/* Fine Cloth / Linen Cover Texture & Diagonal Lighting Sheen */
+.tucky-book-cloth-texture {
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, transparent 45%, rgba(0, 0, 0, 0.14) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.03) 0px,
+      rgba(0, 0, 0, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+/* Horizontal Embossed Binding Bands on Left 3D Spine */
+.tucky-book-spine-band {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(0, 0, 0, 0.26) 100%);
+}
+
+/* Golden radial rays behind opening book */
+.tucky-book-rays {
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 214, 92, 0.32) 0deg 10deg,
+    transparent 10deg 26deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 70%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 70%);
+}
+
+@keyframes tuckyReadReveal {
+  from {
+    opacity: 0.72;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.tucky-read-reveal {
+  animation: tuckyReadReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tucky-read-reveal {
+    animation: none !important;
+  }
+}

@@ -1,4 +1,4 @@
-import { AppState, AuthUser, Collection, LinkItem, UrlMetadata, UserSettings } from '../types';
+import { AppState, AuthUser, Collection, LinkItem, NoteItem, UrlMetadata, UserSettings } from '../types';
 
 const API_BASE =
   typeof window !== 'undefined' && window.location.hostname === 'tucky.online'
@@ -440,6 +440,84 @@ export const api = {
     const res = await fetch(url);
     const data = await parseJsonResponse<{ reviews: any[] }>(res, 'Falha ao carregar avaliações públicas');
     return Array.isArray(data.reviews) ? data.reviews : [];
+  },
+
+  // Tucky Notes API
+  async getNotes(params?: { q?: string; sort?: 'updated' | 'created' | 'alpha' }): Promise<NoteItem[]> {
+    const search = new URLSearchParams();
+    if (params?.q) search.append('q', params.q);
+    if (params?.sort) search.append('sort', params.sort);
+    const url = `${API_BASE}/notes${search.toString() ? `?${search.toString()}` : ''}`;
+    const res = await fetch(url, { headers: getHeaders() });
+    const data = await parseJsonResponse<{ notes: NoteItem[] }>(res, 'Falha ao carregar notas');
+    return Array.isArray(data.notes) ? data.notes : [];
+  },
+
+  async getNote(id: string): Promise<NoteItem> {
+    const res = await fetch(`${API_BASE}/notes/${encodeURIComponent(id)}`, { headers: getHeaders() });
+    const data = await parseJsonResponse<{ note: NoteItem }>(res, 'Falha ao carregar nota');
+    return data.note;
+  },
+
+  async createNote(payload: Partial<NoteItem>): Promise<NoteItem> {
+    const res = await fetch(`${API_BASE}/notes`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonResponse<{ note: NoteItem }>(res, 'Falha ao criar nota');
+    return data.note;
+  },
+
+  async updateNote(id: string, payload: Partial<NoteItem>): Promise<NoteItem> {
+    const res = await fetch(`${API_BASE}/notes/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonResponse<{ note: NoteItem }>(res, 'Falha ao salvar nota');
+    return data.note;
+  },
+
+  async duplicateNote(id: string): Promise<NoteItem> {
+    const res = await fetch(`${API_BASE}/notes/${encodeURIComponent(id)}/duplicate`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    const data = await parseJsonResponse<{ note: NoteItem }>(res, 'Falha ao duplicar nota');
+    return data.note;
+  },
+
+  async deleteNote(id: string): Promise<boolean> {
+    const res = await fetch(`${API_BASE}/notes/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return res.ok;
+  },
+
+  async previewNoteLink(url: string): Promise<UrlMetadata> {
+    const res = await fetch(`${API_BASE}/notes/link-preview`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ url }),
+    });
+    return parseJsonResponse<UrlMetadata>(res, 'Falha ao carregar prévia do link');
+  },
+
+  async getTrendingGifs(limit = 18): Promise<{ configured: boolean; items: { id: string; title: string; previewUrl: string; url: string; category: string }[] }> {
+    const res = await fetch(`${API_BASE}/notes/gifs/trending?limit=${limit}`, { headers: getHeaders() });
+    return parseJsonResponse(res, 'Falha ao carregar GIFs em alta');
+  },
+
+  async searchGifs(q: string, limit = 18): Promise<{ configured: boolean; items: { id: string; title: string; previewUrl: string; url: string; category: string }[] }> {
+    const res = await fetch(`${API_BASE}/notes/gifs/search?q=${encodeURIComponent(q)}&limit=${limit}`, { headers: getHeaders() });
+    return parseJsonResponse(res, 'Falha ao buscar GIFs');
+  },
+
+  async getNotesCatalog(): Promise<{ banners: any[] | null; themes: any[] | null; fallback?: boolean }> {
+    const res = await fetch(`${API_BASE}/notes/catalog`, { headers: getHeaders() });
+    return parseJsonResponse(res, 'Falha ao carregar catálogo do Tucky Notes');
   },
 };
 

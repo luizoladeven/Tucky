@@ -8,6 +8,7 @@ import { announcementsRouter } from "./server/routes/announcements.js";
 import { billingRouter } from "./server/routes/billing.js";
 import { blogRouter, adminBlogRouter } from "./server/routes/blog.js";
 import { feedbacksRouter } from "./server/routes/feedbacks.js";
+import { notesRouter } from "./server/routes/notes.js";
 import { reviewsRouter } from "./server/routes/reviews.js";
 import { webhooksRouter } from "./server/routes/webhooks.js";
 
@@ -132,10 +133,13 @@ app.get('/api/state', requireUser, async (req: any, res) => {
 
 app.get('/api/backup', requireUser, async (req: any, res) => {
   try {
-    const state = await db.getState(req.userId, 10000);
+    const [state, notes] = await Promise.all([
+      db.getState(req.userId, 10000),
+      db.getNotes(req.userId).catch(() => []),
+    ]);
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename=tucky-backup-${new Date().toISOString().slice(0, 10)}.json`);
-    res.json(state);
+    res.json({ ...state, notes });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -143,7 +147,15 @@ app.get('/api/backup', requireUser, async (req: any, res) => {
 
 app.post('/api/backup/import', requireUser, async (req: any, res) => {
   try {
-    res.json({ success: true, state: await db.getState(req.userId) });
+    let importedNotesCount = 0;
+    if (Array.isArray(req.body?.notes)) {
+      importedNotesCount = await db.importNotesBackup(req.userId, req.body.notes);
+    }
+    const [state, notes] = await Promise.all([
+      db.getState(req.userId),
+      db.getNotes(req.userId).catch(() => []),
+    ]);
+    res.json({ success: true, state, notes, importedNotesCount });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -383,6 +395,7 @@ app.use('/api/announcements', announcementsRouter);
 app.use('/api/billing', billingRouter);
 app.use('/api/blog', blogRouter);
 app.use('/api/feedbacks', feedbacksRouter);
+app.use('/api/notes', notesRouter);
 app.use('/api/reviews', reviewsRouter);
 app.use('/api/webhooks', webhooksRouter);
 

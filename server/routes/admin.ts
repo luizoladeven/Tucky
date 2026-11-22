@@ -4,6 +4,7 @@ import { adminRateLimiter } from '../middleware/rateLimit.js';
 import { adminService } from '../services/adminService.js';
 import { announcementService } from '../services/announcementService.js';
 import { reviewService } from '../services/reviewService.js';
+import { notesCatalogService } from '../services/notesCatalogService.js';
 
 export const adminRouter = Router();
 
@@ -829,5 +830,113 @@ adminRouter.patch('/reviews/:id', requireAdmin, async (req: Request, res: Respon
     res.status(status).json({ error: err.message });
   }
 });
+
+/**
+ * TUCKY NOTES ADMIN STUDIO (/api/admin/notes/*)
+ */
+adminRouter.get('/notes/catalog', requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    const data = await notesCatalogService.getAdminDashboardData();
+    res.json(data);
+  } catch (err: any) {
+    console.error('[Admin Notes Catalog Error]:', err);
+    res.status(500).json({ error: 'Erro ao carregar catálogo do Tucky Notes', details: err.message });
+  }
+});
+
+adminRouter.post('/notes/banners', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const banner = await notesCatalogService.createBanner(req.user!.id, req.body || {}, {
+      ipAddress: clientIp,
+      userAgent,
+    });
+    res.status(201).json({ success: true, banner });
+  } catch (err: any) {
+    console.error('[Admin Create Note Banner Error]:', err);
+    res.status(400).json({ error: err.message || 'Erro ao criar banner' });
+  }
+});
+
+adminRouter.patch('/notes/banners/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const banner = await notesCatalogService.updateBanner(req.user!.id, req.params.id, req.body || {}, {
+      ipAddress: clientIp,
+      userAgent,
+    });
+    res.json({ success: true, banner });
+  } catch (err: any) {
+    console.error('[Admin Update Note Banner Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 400;
+    res.status(status).json({ error: err.message || 'Erro ao atualizar banner' });
+  }
+});
+
+adminRouter.delete('/notes/banners/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    await notesCatalogService.deleteBanner(req.user!.id, req.params.id, {
+      ipAddress: clientIp,
+      userAgent,
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('[Admin Delete Note Banner Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 400;
+    res.status(status).json({ error: err.message || 'Erro ao remover banner' });
+  }
+});
+
+adminRouter.post('/notes/themes', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const theme = await notesCatalogService.createTheme(req.user!.id, req.body || {}, {
+      ipAddress: clientIp,
+      userAgent,
+    });
+    res.status(201).json({ success: true, theme });
+  } catch (err: any) {
+    console.error('[Admin Create Note Theme Error]:', err);
+    res.status(400).json({ error: err.message || 'Erro ao criar tema' });
+  }
+});
+
+adminRouter.patch('/notes/themes/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    const theme = await notesCatalogService.updateTheme(req.user!.id, req.params.id, req.body || {}, {
+      ipAddress: clientIp,
+      userAgent,
+    });
+    res.json({ success: true, theme });
+  } catch (err: any) {
+    console.error('[Admin Update Note Theme Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 400;
+    res.status(status).json({ error: err.message || 'Erro ao atualizar tema' });
+  }
+});
+
+adminRouter.delete('/notes/themes/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || req.ip) as string | undefined;
+    const userAgent = req.headers['user-agent'] as string | undefined;
+    await notesCatalogService.deleteTheme(req.user!.id, req.params.id, {
+      ipAddress: clientIp,
+      userAgent,
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('[Admin Delete Note Theme Error]:', err);
+    const status = err.message?.includes('não encontrado') ? 404 : 400;
+    res.status(status).json({ error: err.message || 'Erro ao remover tema' });
+  }
+});
+
 
 

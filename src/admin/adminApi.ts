@@ -13,6 +13,10 @@ import {
   AdminAnnouncementsResult,
   AdminAnnouncementItem,
   AdminAnnouncementRecipientsResult,
+  AdminNotesCatalogResponse,
+  AdminNoteBannerItem,
+  AdminNoteThemeItem,
+  NotesCatalogStatus,
 } from './types';
 import { AuthUser, UserRole, UserAccountStatus } from '../types';
 
@@ -662,6 +666,129 @@ export const adminApi = {
       headers: getAdminHeaders(),
     });
     return handleResponse<any>(res, 'Falha ao arquivar artigo');
+  },
+
+  async getNotesCatalog(): Promise<AdminNotesCatalogResponse> {
+    const res = await fetch(`${ADMIN_API_BASE}/notes/catalog`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminNotesCatalogResponse>(res, 'Falha ao carregar catálogo do Tucky Notes');
+  },
+
+  async createNoteBanner(data: {
+    category: string;
+    labelPt: string;
+    labelEn?: string;
+    imageUrl: string;
+    status: NotesCatalogStatus;
+  }): Promise<{ success: boolean; banner: AdminNoteBannerItem }> {
+    const res = await fetch(`${ADMIN_API_BASE}/notes/banners`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<{ success: boolean; banner: AdminNoteBannerItem }>(res, 'Falha ao criar banner');
+  },
+
+  async updateNoteBanner(
+    id: string,
+    data: {
+      category?: string;
+      labelPt?: string;
+      labelEn?: string;
+      imageUrl?: string;
+      status?: NotesCatalogStatus;
+    }
+  ): Promise<{ success: boolean; banner: AdminNoteBannerItem }> {
+    const res = await fetch(`${ADMIN_API_BASE}/notes/banners/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<{ success: boolean; banner: AdminNoteBannerItem }>(res, 'Falha ao atualizar banner');
+  },
+
+  async deleteNoteBanner(id: string): Promise<{ success: boolean }> {
+    const res = await fetch(`${ADMIN_API_BASE}/notes/banners/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ success: boolean }>(res, 'Falha ao remover banner');
+  },
+
+  async createNoteTheme(data: {
+    id?: string;
+    name: string;
+    taglinePt?: string;
+    taglineEn?: string;
+    isDarkSurface: boolean;
+    palette: {
+      canvasBg: string;
+      cardSurface: string;
+      elevatedSurface: string;
+      textPrimary: string;
+      textSecondary: string;
+      textMuted: string;
+      accent: string;
+      accentContrast: string;
+      border: string;
+      divider: string;
+    };
+    defaultTitleFont: string;
+    defaultBodyFont: string;
+    defaultBannerPresetId?: string;
+    patternStyle?: string;
+    status: NotesCatalogStatus;
+  }): Promise<{ success: boolean; theme: AdminNoteThemeItem }> {
+    const res = await fetch(`${ADMIN_API_BASE}/notes/themes`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<{ success: boolean; theme: AdminNoteThemeItem }>(res, 'Falha ao criar tema');
+  },
+
+  async updateNoteTheme(
+    id: string,
+    data: {
+      name?: string;
+      taglinePt?: string;
+      taglineEn?: string;
+      isDarkSurface?: boolean;
+      palette?: {
+        canvasBg: string;
+        cardSurface: string;
+        elevatedSurface: string;
+        textPrimary: string;
+        textSecondary: string;
+        textMuted: string;
+        accent: string;
+        accentContrast: string;
+        border: string;
+        divider: string;
+      };
+      defaultTitleFont?: string;
+      defaultBodyFont?: string;
+      defaultBannerPresetId?: string;
+      patternStyle?: string;
+      status?: NotesCatalogStatus;
+    }
+  ): Promise<{ success: boolean; theme: AdminNoteThemeItem }> {
+    const res = await fetch(`${ADMIN_API_BASE}/notes/themes/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse<{ success: boolean; theme: AdminNoteThemeItem }>(res, 'Falha ao atualizar tema');
+  },
+
+  async deleteNoteTheme(id: string): Promise<{ success: boolean }> {
+    const res = await fetch(`${ADMIN_API_BASE}/notes/themes/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ success: boolean }>(res, 'Falha ao remover tema');
   },
 };
 

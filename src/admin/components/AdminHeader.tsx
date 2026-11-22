@@ -71,6 +71,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           title: 'Gerenciamento do Blog',
           subtitle: 'Criação e publicação de artigos oficiais na Landing Page',
         };
+      case 'notes':
+        return {
+          title: 'Tucky Notes Studio',
+          subtitle: 'Livros criados, banners por categoria e editor de temas multicoloridos',
+        };
       default:
         return {
           title: 'Painel Administrativo',

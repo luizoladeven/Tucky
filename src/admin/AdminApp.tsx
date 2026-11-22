@@ -16,6 +16,7 @@ import { BillingView } from './views/BillingView';
 import { AnnouncementsView } from './views/AnnouncementsView';
 import { ReviewsAdminView } from './views/ReviewsAdminView';
 import { BlogAdminView } from './views/BlogAdminView';
+import { TuckyNotesAdminView } from './views/TuckyNotesAdminView';
 
 interface AdminAppProps {
   onExitAdmin: () => void;
@@ -50,6 +51,7 @@ export default function AdminApp({
     if (path.startsWith('/admin/feedbacks')) return 'feedbacks';
     if (path.startsWith('/admin/reviews')) return 'reviews';
     if (path.startsWith('/admin/blog')) return 'blog';
+    if (path.startsWith('/admin/notes')) return 'notes';
     return 'overview';
   });
 
@@ -130,6 +132,7 @@ export default function AdminApp({
       else if (path.startsWith('/admin/feedbacks')) setCurrentTab('feedbacks');
       else if (path.startsWith('/admin/reviews')) setCurrentTab('reviews');
       else if (path.startsWith('/admin/blog')) setCurrentTab('blog');
+      else if (path.startsWith('/admin/notes')) setCurrentTab('notes');
       else if (path.startsWith('/admin')) setCurrentTab('overview');
       else {
         onExitAdmin();
@@ -280,6 +283,7 @@ export default function AdminApp({
           {currentTab === 'feedbacks' && <FeedbacksView onUpdateUnreadCount={setUnreadFeedbacksCount} />}
           {currentTab === 'reviews' && <ReviewsAdminView />}
           {currentTab === 'blog' && <BlogAdminView />}
+          {currentTab === 'notes' && <TuckyNotesAdminView />}
         </main>
       </div>
     </div>

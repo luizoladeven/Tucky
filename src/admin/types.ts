@@ -375,6 +375,88 @@ export interface AdminAnnouncementRecipientsResult {
   offset: number;
 }
 
-export type AdminTab = 'overview' | 'users' | 'billing' | 'content' | 'audit' | 'system' | 'feedbacks' | 'announcements' | 'reviews' | 'blog';
+export type AdminTab = 'overview' | 'users' | 'billing' | 'content' | 'audit' | 'system' | 'feedbacks' | 'announcements' | 'reviews' | 'blog' | 'notes';
+
+export type NotesCatalogStatus = 'draft' | 'published';
+
+export type NotesBannerCategoryId =
+  | 'midnight'
+  | 'cozy-paper'
+  | 'soft-pink'
+  | 'dark-academia'
+  | 'botanical'
+  | 'y2k'
+  | 'minimal';
+
+export interface AdminNoteBannerItem {
+  id: string;
+  category: NotesBannerCategoryId;
+  labelPt: string;
+  labelEn: string;
+  imageUrl: string;
+  status: NotesCatalogStatus;
+  isDefault: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminNoteThemeItem {
+  id: string;
+  name: string;
+  taglinePt: string;
+  taglineEn: string;
+  isDarkSurface: boolean;
+  canvasBg: string;
+  cardSurface: string;
+  elevatedSurface: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  accent: string;
+  accentContrast: string;
+  border: string;
+  divider: string;
+  defaultTitleFont: string;
+  defaultBodyFont: string;
+  defaultBannerPresetId: string;
+  patternStyle: string;
+  status: NotesCatalogStatus;
+  isDefault: boolean;
+  sortOrder: number;
+  booksCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminNotesStats {
+  totalBooks: number;
+  publishedBanners: number;
+  draftBanners: number;
+  totalBanners: number;
+  publishedThemes: number;
+  draftThemes: number;
+  totalThemes: number;
+}
+
+export interface AdminNoteThemeDistributionItem {
+  themeId: string;
+  themeName: string;
+  accent: string;
+  cardSurface: string;
+  isDarkSurface: boolean;
+  status: string;
+  isRemoved: boolean;
+  count: number;
+  percentage: number;
+}
+
+export interface AdminNotesCatalogResponse {
+  stats: AdminNotesStats;
+  themeDistribution: AdminNoteThemeDistributionItem[];
+  banners: AdminNoteBannerItem[];
+  themes: AdminNoteThemeItem[];
+}
+
 
 

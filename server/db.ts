@@ -193,11 +193,13 @@ export class StorageService {
         try {
           const client = await this.pool.connect();
           try {
-            // Check if schema is already provisioned to prevent running 30+ DDL statements on every cold start
+            // Check if core schema is already provisioned to prevent running 30+ DDL statements on every cold start
             const tableCheck = await client.query(
               "SELECT 1 FROM information_schema.tables WHERE table_name = 'users' LIMIT 1"
             );
             if (tableCheck.rows.length > 0) {
+              // Ensure additive Tucky Notes table exists even on already-provisioned databases
+              await this.ensureNotesSchema(client);
               return;
             }
 
@@ -1753,6 +1755,245 @@ export class StorageService {
       [notificationId, userId]
     );
     return res.rows.length > 0;
+  }
+
+  private async ensureNotesSchema(client: pg.PoolClient) {
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS notes (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL DEFAULT '',
+        subtitle TEXT NOT NULL DEFAULT '',
+        content_blocks JSONB NOT NULL DEFAULT '[]'::jsonb,
+        theme_id TEXT NOT NULL DEFAULT 'midnight',
+        banner_json JSONB,
+        font_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+        color_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+        stickers JSONB NOT NULL DEFAULT '[]'::jsonb,
+        mood TEXT NOT NULL DEFAULT '',
+        note_date TEXT NOT NULL DEFAULT '',
+        cover_icon TEXT NOT NULL DEFAULT '',
+        is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+        deleted_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_notes_user_id ON notes(user_id);
+      CREATE INDEX IF NOT EXISTS idx_notes_user_active ON notes(user_id, deleted_at, is_pinned DESC, updated_at DESC);
+    `);
+  }
+
+  private mapNoteRow(r: any) {
+    return {
+      id: r.id,
+      userId: r.user_id,
+      title: r.title || '',
+      subtitle: r.subtitle || '',
+      contentBlocks: Array.isArray(r.content_blocks) ? r.content_blocks : [],
+      themeId: r.theme_id || 'midnight',
+      banner: r.banner_json || null,
+      fontConfig: r.font_config && typeof r.font_config === 'object' ? r.font_config : {},
+      colorConfig: r.color_config && typeof r.color_config === 'object' ? r.color_config : {},
+      stickers: Array.isArray(r.stickers) ? r.stickers : [],
+      mood: r.mood || '',
+      noteDate: r.note_date || '',
+      coverIcon: r.cover_icon || '',
+      isPinned: Boolean(r.is_pinned),
+      createdAt: new Date(r.created_at).toISOString(),
+      updatedAt: new Date(r.updated_at).toISOString(),
+    };
+  }
+
+  async getNotes(userId: string, options?: { q?: string; sort?: 'updated' | 'created' | 'alpha' }) {
+    await this.ensureUser(userId);
+    const params: any[] = [userId];
+    let sql = `SELECT * FROM notes WHERE user_id = $1 AND deleted_at IS NULL`;
+
+    if (options?.q && options.q.trim()) {
+      const pattern = `%${options.q.trim().toLowerCase()}%`;
+      params.push(pattern);
+      sql += ` AND (
+        LOWER(title) LIKE $2 OR
+        LOWER(subtitle) LIKE $2 OR
+        LOWER(mood) LIKE $2 OR
+        LOWER(content_blocks::text) LIKE $2
+      )`;
+    }
+
+    const sort = options?.sort || 'updated';
+    if (sort === 'created') {
+      sql += ` ORDER BY is_pinned DESC, created_at DESC, id DESC`;
+    } else if (sort === 'alpha') {
+      sql += ` ORDER BY is_pinned DESC, LOWER(COALESCE(NULLIF(title, ''), 'Sem título')) ASC, updated_at DESC`;
+    } else {
+      sql += ` ORDER BY is_pinned DESC, updated_at DESC, created_at DESC`;
+    }
+
+    const res = await this.query(sql, params);
+    return res.rows.map((r) => this.mapNoteRow(r));
+  }
+
+  async getNoteById(userId: string, noteId: string) {
+    const res = await this.query(
+      `SELECT * FROM notes WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+      [noteId, userId]
+    );
+    if (res.rows.length === 0) return null;
+    return this.mapNoteRow(res.rows[0]);
+  }
+
+  async createNote(userId: string, data: any) {
+    await this.ensureUser(userId);
+    const id = (typeof data.id === 'string' && data.id.startsWith('note-') && data.id.length <= 64)
+      ? data.id
+      : `note-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+
+    const res = await this.query(
+      `INSERT INTO notes (
+        id, user_id, title, subtitle, content_blocks, theme_id, banner_json,
+        font_config, color_config, stickers, mood, note_date, cover_icon, is_pinned
+      ) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11, $12, $13, $14)
+      RETURNING *`,
+      [
+        id,
+        userId,
+        data.title || '',
+        data.subtitle || '',
+        JSON.stringify(data.contentBlocks || []),
+        data.themeId || 'midnight',
+        data.banner ? JSON.stringify(data.banner) : null,
+        JSON.stringify(data.fontConfig || {}),
+        JSON.stringify(data.colorConfig || {}),
+        JSON.stringify(data.stickers || []),
+        data.mood || '',
+        data.noteDate || '',
+        data.coverIcon || '',
+        Boolean(data.isPinned),
+      ]
+    );
+    return this.mapNoteRow(res.rows[0]);
+  }
+
+  async updateNote(userId: string, noteId: string, updates: any) {
+    const setClauses: string[] = [];
+    const values: any[] = [noteId, userId];
+    let idx = 3;
+
+    if (updates.title !== undefined) {
+      setClauses.push(`title = $${idx++}`);
+      values.push(updates.title);
+    }
+    if (updates.subtitle !== undefined) {
+      setClauses.push(`subtitle = $${idx++}`);
+      values.push(updates.subtitle);
+    }
+    if (updates.contentBlocks !== undefined) {
+      setClauses.push(`content_blocks = $${idx++}::jsonb`);
+      values.push(JSON.stringify(updates.contentBlocks));
+    }
+    if (updates.themeId !== undefined) {
+      setClauses.push(`theme_id = $${idx++}`);
+      values.push(updates.themeId);
+    }
+    if (updates.banner !== undefined) {
+      setClauses.push(`banner_json = $${idx++}::jsonb`);
+      values.push(updates.banner ? JSON.stringify(updates.banner) : null);
+    }
+    if (updates.fontConfig !== undefined) {
+      setClauses.push(`font_config = $${idx++}::jsonb`);
+      values.push(JSON.stringify(updates.fontConfig));
+    }
+    if (updates.colorConfig !== undefined) {
+      setClauses.push(`color_config = $${idx++}::jsonb`);
+      values.push(JSON.stringify(updates.colorConfig));
+    }
+    if (updates.stickers !== undefined) {
+      setClauses.push(`stickers = $${idx++}::jsonb`);
+      values.push(JSON.stringify(updates.stickers));
+    }
+    if (updates.mood !== undefined) {
+      setClauses.push(`mood = $${idx++}`);
+      values.push(updates.mood);
+    }
+    if (updates.noteDate !== undefined) {
+      setClauses.push(`note_date = $${idx++}`);
+      values.push(updates.noteDate);
+    }
+    if (updates.coverIcon !== undefined) {
+      setClauses.push(`cover_icon = $${idx++}`);
+      values.push(updates.coverIcon);
+    }
+    if (updates.isPinned !== undefined) {
+      setClauses.push(`is_pinned = $${idx++}`);
+      values.push(Boolean(updates.isPinned));
+    }
+
+    if (setClauses.length === 0) {
+      return this.getNoteById(userId, noteId);
+    }
+
+    setClauses.push(`updated_at = NOW()`);
+
+    const res = await this.query(
+      `UPDATE notes SET ${setClauses.join(', ')} WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL RETURNING *`,
+      values
+    );
+    if (res.rows.length === 0) return null;
+    return this.mapNoteRow(res.rows[0]);
+  }
+
+  async duplicateNote(userId: string, noteId: string) {
+    const existing = await this.getNoteById(userId, noteId);
+    if (!existing) return null;
+
+    const copyTitle = existing.title
+      ? `${existing.title} (Cópia)`
+      : 'Nota sem título (Cópia)';
+
+    return this.createNote(userId, {
+      title: copyTitle.slice(0, 180),
+      subtitle: existing.subtitle,
+      contentBlocks: existing.contentBlocks,
+      themeId: existing.themeId,
+      banner: existing.banner,
+      fontConfig: existing.fontConfig,
+      colorConfig: existing.colorConfig,
+      stickers: existing.stickers,
+      mood: existing.mood,
+      noteDate: existing.noteDate,
+      coverIcon: existing.coverIcon,
+      isPinned: false,
+    });
+  }
+
+  async deleteNote(userId: string, noteId: string) {
+    const res = await this.query(
+      `DELETE FROM notes WHERE id = $1 AND user_id = $2`,
+      [noteId, userId]
+    );
+    return (res.rowCount || 0) > 0;
+  }
+
+  async importNotesBackup(userId: string, notesList: any[]) {
+    if (!Array.isArray(notesList) || notesList.length === 0) return 0;
+    await this.ensureUser(userId);
+    let imported = 0;
+
+    for (const raw of notesList.slice(0, 200)) {
+      if (!raw || typeof raw !== 'object') continue;
+      const safeId = `note-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+      const existing = typeof raw.id === 'string'
+        ? await this.getNoteById(userId, raw.id)
+        : null;
+
+      if (existing) {
+        await this.updateNote(userId, existing.id, raw);
+      } else {
+        await this.createNote(userId, { ...raw, id: typeof raw.id === 'string' && raw.id.startsWith('note-') ? raw.id : safeId });
+      }
+      imported++;
+    }
+    return imported;
   }
 }
 

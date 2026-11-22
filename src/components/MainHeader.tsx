@@ -1,9 +1,10 @@
 import React from 'react';
-import { Settings, FolderPlus, Search, Globe } from 'lucide-react';
+import { Settings, FolderPlus, Search, Globe, Pencil } from 'lucide-react';
 
 interface MainHeaderProps {
   onOpenSettings: () => void;
   onOpenAddCollection: () => void;
+  onOpenNotes?: () => void;
   onOpenSearch: () => void;
   onOpenLanding?: () => void;
 }
@@ -11,6 +12,7 @@ interface MainHeaderProps {
 export const MainHeader: React.FC<MainHeaderProps> = ({
   onOpenSettings,
   onOpenAddCollection,
+  onOpenNotes,
   onOpenSearch,
   onOpenLanding,
 }) => {
@@ -49,6 +51,17 @@ export const MainHeader: React.FC<MainHeaderProps> = ({
         >
           <FolderPlus size={22} strokeWidth={2.2} className="text-neutral-900" />
         </button>
+
+        {onOpenNotes && (
+          <button
+            onClick={onOpenNotes}
+            className="flex h-12 w-12 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-neutral-50 cursor-pointer"
+            aria-label="Tucky Notes"
+            title="Tucky Notes"
+          >
+            <Pencil size={21} strokeWidth={2.2} className="text-neutral-900" />
+          </button>
+        )}
 
         <button
           onClick={onOpenSearch}

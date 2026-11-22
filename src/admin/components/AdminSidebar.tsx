@@ -16,6 +16,7 @@ import {
   Megaphone,
   Star,
   FileText,
+  Pencil,
 } from 'lucide-react';
 import { AdminTab } from '../types';
 import { AuthUser } from '../../types';
@@ -99,6 +100,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       id: 'blog',
       label: 'Blog',
       icon: FileText,
+    },
+    {
+      id: 'notes',
+      label: 'Tucky Notes',
+      icon: Pencil,
     },
   ];
 

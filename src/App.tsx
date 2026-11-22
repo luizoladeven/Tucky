@@ -29,6 +29,7 @@ import { I18nProvider, useI18n } from './context/I18nContext';
 import { LoginView } from './components/LoginView';
 import { LandingView } from './components/landing/LandingView';
 import AdminApp from './admin/AdminApp';
+import { NotesModule } from './features/notes/NotesModule';
 
 function TuckyApp() {
   const { t, locale, country, setLocale, config, userProfile, updateUserId } = useI18n();
@@ -767,12 +768,17 @@ function TuckyApp() {
     } catch {}
   };
 
-  const handleExportBackup = () => {
+  const handleExportBackup = async () => {
+    let notes: any[] = [];
+    try {
+      notes = await api.getNotes();
+    } catch {}
     const fullState = {
       collections,
       links,
       tags,
       settings,
+      notes,
       exportedAt: new Date().toISOString(),
     };
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(fullState, null, 2));
@@ -955,7 +961,7 @@ function TuckyApp() {
 
   return (
     <div className={`min-h-screen w-full ${bgClass} flex justify-center transition-colors`}>
-      <div className="w-full max-w-xl flex flex-col min-h-screen relative shadow-2xl bg-inherit border-x-2.5 border-black/10">
+      <div className={`w-full ${activeScreen === 'notes' ? 'max-w-3xl' : 'max-w-xl'} flex flex-col min-h-screen relative shadow-2xl bg-inherit border-x-2.5 border-black/10`}>
         {/* Onboarding Flow */}
         {isOnboardingOpen && <Onboarding onComplete={completeOnboarding} />}
 
@@ -971,7 +977,7 @@ function TuckyApp() {
             {/* Header */}
             <MainHeader
               onOpenSettings={() => setActiveScreen('settings')}
-              
+              onOpenNotes={() => setActiveScreen('notes')}
               onOpenAddCollection={() => {
                 setEditingCollection(null);
                 setIsAddCollectionOpen(true);
@@ -1393,6 +1399,24 @@ function TuckyApp() {
               onShowToast={showToast}
               notifications={notifications}
               onRefreshNotifications={refreshNotifications}
+            />
+          </motion.div>
+        )}
+
+        {/* SCREEN 6: Tucky Notes */}
+        {activeScreen === 'notes' && (
+          <motion.div
+            key="notes-screen"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
+            <NotesModule
+              userLinks={links}
+              isBR={locale === 'pt-BR'}
+              onBackToHome={() => setActiveScreen('main')}
+              onShowToast={showToast}
             />
           </motion.div>
         )}

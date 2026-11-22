@@ -95,6 +95,123 @@ export interface UrlMetadata {
   isVideo?: boolean;
 }
 
-export type ActiveScreen = 'main' | 'collection' | 'search' | 'settings' | 'onboarding' | 'feedback-history';
+export type ActiveScreen = 'main' | 'collection' | 'search' | 'settings' | 'onboarding' | 'feedback-history' | 'notes';
 
 export type LibraryFilter = 'all' | 'collections' | 'links' | 'pinned' | 'tags';
+
+export type BuiltInNoteThemeId =
+  | 'cozy-paper'
+  | 'midnight'
+  | 'soft-pink'
+  | 'dark-academia'
+  | 'botanical'
+  | 'y2k'
+  | 'minimal'
+  | 'tucky-yellow';
+
+export type NoteThemeId = BuiltInNoteThemeId | (string & {});
+
+export type NoteBlockType =
+  | 'paragraph'
+  | 'heading'
+  | 'checklist'
+  | 'bullet_list'
+  | 'numbered_list'
+  | 'quote'
+  | 'callout'
+  | 'divider'
+  | 'image'
+  | 'link'
+  | 'sticker'
+  | 'caption';
+
+export interface NoteInlineRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  color?: string;
+}
+
+export interface NoteContentBlock {
+  id: string;
+  type: NoteBlockType;
+  text?: string;
+  runs?: NoteInlineRun[];
+  checked?: boolean;
+  level?: 1 | 2 | 3;
+  align?: 'left' | 'center' | 'right';
+  textColor?: string;
+  fontSize?: 'sm' | 'base' | 'lg' | 'xl';
+  calloutTone?: 'warm' | 'accent' | 'soft' | 'quote';
+  dividerStyle?: 'line' | 'dots' | 'stars' | 'dashed';
+  imageUrl?: string;
+  imageCaption?: string;
+  imageRatio?: 'wide' | 'square' | 'tall';
+  linkUrl?: string;
+  linkTitle?: string;
+  linkDescription?: string;
+  linkImageUrl?: string;
+  linkDomain?: string;
+  linkFavicon?: string;
+  sourceLinkId?: string;
+  stickerId?: string;
+  stickerKind?: 'svg' | 'animated' | 'gif';
+  stickerUrl?: string;
+  stickerSize?: number;
+  stickerCaption?: string;
+}
+
+export interface NoteBanner {
+  type: 'preset' | 'upload' | 'none';
+  presetId?: string;
+  url?: string;
+  alt?: string;
+  overlayTag?: string;
+}
+
+export interface NoteFontConfig {
+  titleFont?: string;
+  bodyFont?: string;
+  sizeScale?: 'sm' | 'md' | 'lg';
+  weight?: 'normal' | 'medium' | 'semibold' | 'bold';
+  align?: 'left' | 'center' | 'right';
+  lineHeight?: 'snug' | 'normal' | 'relaxed';
+}
+
+export interface NoteColorConfig {
+  accentColor?: string;
+  textColor?: string;
+  surfaceTint?: string;
+}
+
+export interface NoteStickerPlacement {
+  id: string;
+  stickerId: string;
+  kind: 'svg' | 'animated' | 'gif';
+  url?: string;
+  placement: 'banner-corner' | 'title-right' | 'body-float' | 'footer-left';
+  size?: number;
+  rotation?: number;
+}
+
+export interface NoteItem {
+  id: string;
+  userId?: string;
+  title: string;
+  subtitle: string;
+  contentBlocks: NoteContentBlock[];
+  themeId: NoteThemeId;
+  banner: NoteBanner | null;
+  fontConfig: NoteFontConfig;
+  colorConfig: NoteColorConfig;
+  stickers: NoteStickerPlacement[];
+  mood: string;
+  noteDate: string;
+  coverIcon: string;
+  isPinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
