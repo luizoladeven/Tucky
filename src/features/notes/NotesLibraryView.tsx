@@ -11,6 +11,7 @@ import {
   ArrowUpDown,
   X,
   BookOpen,
+  Check,
 } from 'lucide-react';
 import { NoteItem } from '../../types';
 import { useI18n } from '../../context/I18nContext';
@@ -19,6 +20,73 @@ import { useNotesCatalog } from './notesCatalogStore';
 import { NOTE_TEMPLATES, NoteTemplateDefinition } from './notesTemplates';
 import { BookOriginRect } from './BookOpenOverlay';
 import { PhysicalBookCoverContent } from './PhysicalBookCard';
+import {
+  SHELF_THEMES,
+  ShelfThemeId,
+  getShelfTheme,
+  getSavedShelfThemeId,
+  saveShelfThemeId,
+} from './shelfThemes';
+import { ShelfBackdrop } from './ShelfBackdrop';
+
+/** Hand-drawn dark-pencil sketch icon: open template notebook with ribbon */
+const HandDrawnTemplatesPencilIcon: React.FC<{ color?: string }> = ({ color = '#24181D' }) => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M3.6 6.2C6.4 5.2 9.4 5.5 11.9 7.1C14.4 5.4 17.5 5.2 20.4 6.2C20.6 10.6 20.5 14.3 20.2 18.2C17.2 17.3 14.3 17.6 11.9 19.2C9.5 17.6 6.5 17.3 3.8 18.3C3.5 14.2 3.4 10.4 3.6 6.2Z"
+      stroke={color}
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M11.9 7.2C12 11.2 12 15.1 11.9 19.1"
+      stroke={color}
+      strokeWidth="1.45"
+      strokeLinecap="round"
+    />
+    <path
+      d="M6.2 9.6C7.5 9.3 8.8 9.4 9.8 9.9M6.1 12.6C7.4 12.3 8.6 12.4 9.7 12.8M14.3 9.8C15.5 9.4 16.8 9.3 17.9 9.7"
+      stroke={color}
+      strokeWidth="1.25"
+      strokeLinecap="round"
+    />
+    <path
+      d="M16.1 12.8L16.3 17.5L17.4 16.4L18.4 17.6L18.5 12.7"
+      stroke={color}
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/** Hand-drawn dark-pencil sketch icon: paintbrush & flower motif for shelf themes */
+const HandDrawnThemePencilIcon: React.FC<{ color?: string }> = ({ color = '#24181D' }) => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M18.4 4.2C19.5 5.3 19.1 7.2 17.2 9.2L10.4 16.1C9.5 17 8.4 17.2 7.5 16.5C6.8 15.7 7 14.5 7.9 13.6L14.8 6.8C16.7 4.9 17.5 3.3 18.4 4.2Z"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M7.6 16.5C6.1 16.8 4.9 17.6 4.4 19.4C6.2 19.8 7.9 19.2 8.7 17.4"
+      stroke={color}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M6.4 6.1C6.4 4.9 7.5 4.2 8.2 5.2C9.2 4.5 10.2 5.4 9.4 6.5C10.3 7.3 9.4 8.5 8.2 8C7.6 9 6.3 8.6 6.5 7.5C5.3 7.5 5.2 6.2 6.4 6.1Z"
+      stroke={color}
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 interface NotesLibraryViewProps {
   notes: NoteItem[];
@@ -81,6 +149,8 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
 
   const [showSearchBar, setShowSearchBar] = useState(false);
   const [showTemplatesDrawer, setShowTemplatesDrawer] = useState(false);
+  const [shelfThemeId, setShelfThemeId] = useState<ShelfThemeId>(() => getSavedShelfThemeId());
+  const [showShelfThemeMenu, setShowShelfThemeMenu] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [confirmDeleteNote, setConfirmDeleteNote] = useState<NoteItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -88,6 +158,14 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
     if (typeof window !== 'undefined' && window.innerWidth >= 640) return 4;
     return 3;
   });
+
+  const activeShelfTheme = getShelfTheme(shelfThemeId);
+
+  const handleSelectShelfTheme = (id: ShelfThemeId) => {
+    setShelfThemeId(id);
+    saveShelfThemeId(id);
+    setShowShelfThemeMenu(false);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -252,68 +330,70 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
 
   const renderShelfRow = (rowBooks: NoteItem[], key: string) => (
     <div key={key} className="relative">
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 px-2.5 pb-1 items-end">
+      <div className="relative z-20 grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-4 px-0 pb-0 items-end">
         {rowBooks.map(renderMiniBook)}
       </div>
-      {/* Wooden Shelf Plank */}
-      <div className="tucky-shelf-plank relative z-0 w-full" aria-hidden="true" />
+      {/* Bookshelf Plank extending slightly past book outer edges */}
+      <div className="tucky-shelf-plank relative z-10 -mt-[2px] -mx-1.5" aria-hidden="true" />
     </div>
   );
 
   return (
     <div
-      className="tucky-bookshelf-room flex-1 flex flex-col min-h-screen"
-      onClick={() => openMenuId && setOpenMenuId(null)}
+      data-shelf-theme={shelfThemeId}
+      className="tucky-bookshelf-room relative flex-1 flex flex-col min-h-screen overflow-x-clip"
+      onClick={() => {
+        if (openMenuId) setOpenMenuId(null);
+        if (showShelfThemeMenu) setShowShelfThemeMenu(false);
+      }}
     >
-      {/* Sticky Top Header (Clean localized slogan) */}
-      <header className="sticky top-0 z-30 border-b-2.5 border-black bg-[#FAF6EE] px-4 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={onBack}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
-              aria-label={isBR ? 'Voltar' : 'Back'}
-            >
-              <ArrowLeft size={20} strokeWidth={2.5} />
-            </button>
+      {/* Unified Botanical Vines, Sakuras & Slow-Blinking Lights connected from top to bottom */}
+      <ShelfBackdrop theme={activeShelfTheme} layer="all" />
 
-            <div className="flex items-center gap-2 min-w-0">
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-black shadow-[2px_2px_0px_#000000]"
-                style={{ backgroundColor: '#FFFFFF' }}
-              >
-                <img
-                  src="/assets/aistudio/d0f2d83ae711f18260d4f72c83332a215617c0d7347caefddc1e3ec320060a03_b589078a.png"
-                  alt="Tucky Notes"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div className="min-w-0">
-                <h1 className="truncate text-base font-black tracking-tight text-neutral-900">
-                  Tucky Notes
-                </h1>
-                <p className="truncate text-[11px] font-semibold text-neutral-500">
-                  {isBR ? 'Muito mais que notas. Seu cantinho.' : 'Not just notes. Your little space.'}
-                </p>
-              </div>
-            </div>
+      {/* Scrollable Top Header connected directly to the full-screen canvas (not sticky) */}
+      <header className="relative z-20 px-7 sm:px-10 pt-8 pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-black bg-white/95 text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer backdrop-blur-sm"
+            aria-label={isBR ? 'Voltar' : 'Back'}
+          >
+            <ArrowLeft size={18} strokeWidth={2.5} />
+          </button>
+
+          {/* Clean Centered 3-Line Typography (No mascot logo, no extra slogans) */}
+          <div className="min-w-0 flex-1 text-center px-1">
+            <h1 className="tucky-shelf-heading truncate text-[15px] sm:text-base font-black tracking-tight leading-tight text-neutral-900">
+              Tucky Notes
+            </h1>
+            <p className="tucky-shelf-subtext truncate text-[11px] font-bold leading-tight mt-0.5 text-neutral-600">
+              {isBR ? 'Sua Estante pessoal' : 'Your personal bookshelf'}
+            </p>
+            <div
+              className="mx-auto mt-1.5 h-[2px] w-8 rounded-full opacity-40"
+              style={{
+                backgroundColor: activeShelfTheme.headingColor || '#432531',
+              }}
+              aria-hidden="true"
+            />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setShowSearchBar((s) => !s)}
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-black bg-white/95 text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer backdrop-blur-sm"
               aria-label={isBR ? 'Buscar notas' : 'Search notes'}
             >
-              <Search size={18} strokeWidth={2.5} />
+              <Search size={17} strokeWidth={2.5} />
             </button>
 
             <button
               type="button"
               onClick={onCreateBlankNote}
-              className="flex h-11 items-center gap-1.5 rounded-2xl border-2.5 border-black bg-[#FFC629] px-3.5 text-xs font-black text-black shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#FFD54A] cursor-pointer whitespace-nowrap shrink-0"
+              className="flex h-10 items-center gap-1.5 rounded-2xl border-2 border-black bg-[#FFC629] px-3 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#FFD54A] cursor-pointer whitespace-nowrap shrink-0"
+              aria-label={isBR ? 'Nova Nota' : 'New Note'}
             >
               <Plus size={17} strokeWidth={2.8} />
               <span className="hidden sm:inline">{isBR ? 'Nova Nota' : 'New Note'}</span>
@@ -331,7 +411,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={isBR ? 'Buscar por título, conteúdo ou humor...' : 'Search by title, text or mood...'}
-                className="w-full rounded-xl border-2 border-black bg-white py-2 pl-9 pr-9 text-xs font-semibold text-neutral-900 focus:outline-none"
+                className="w-full rounded-xl border-2 border-black bg-white/95 py-2 pl-9 pr-9 text-xs font-semibold text-neutral-900 focus:outline-none backdrop-blur-sm"
                 autoFocus
               />
               {searchQuery && (
@@ -350,7 +430,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
               <select
                 value={sortBy}
                 onChange={(e) => onSortChange(e.target.value as 'updated' | 'created' | 'alpha')}
-                className="rounded-xl border-2 border-black bg-white px-2.5 py-2 text-xs font-bold text-neutral-800 cursor-pointer"
+                className="rounded-xl border-2 border-black bg-white/95 px-2.5 py-2 text-xs font-bold text-neutral-800 cursor-pointer backdrop-blur-sm"
               >
                 <option value="updated">{isBR ? 'Editadas recentemente' : 'Recently edited'}</option>
                 <option value="created">{isBR ? 'Criadas recentemente' : 'Recently created'}</option>
@@ -361,29 +441,129 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
         )}
       </header>
 
-      {/* Main Bookshelf Content */}
-      <div className="flex-1 px-4 py-4 space-y-5 pb-20">
-        {/* Compact Templates Action Row */}
-        <div className="tucky-notes-surface flex items-center justify-between gap-3 rounded-2xl border border-black/15 bg-white/85 px-3.5 py-2.5 shadow-sm backdrop-blur-sm">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-black text-neutral-900">
-              {isBR ? 'Sua estante pessoal' : 'Your personal bookshelf'}
-            </p>
-            <p className="truncate text-[11px] font-medium text-neutral-500">
-              {isBR
-                ? 'Toque em um livro para ler com foco ou crie um novo.'
-                : 'Tap any book to open and read, or start a new one.'}
-            </p>
+      {/* Main Bookshelf Content (Aligned cleanly inside safe ivy margins) */}
+      <div className="relative z-10 flex-1 flex flex-col">
+        <div className="flex-1 px-7 sm:px-10 pt-3 pb-20 space-y-5">
+          {/* Compact Shelf Control Row: Shelf Title + Book Count on Left, Hand-Drawn Pencil Buttons on Right */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-baseline gap-2">
+              <h2 className="tucky-shelf-heading truncate text-xs sm:text-[13px] font-black tracking-wide text-neutral-800">
+                {pinnedNotes.length > 0
+                  ? (isBR ? 'Destaques & Livros' : 'Highlights & Books')
+                  : (isBR ? 'Prateleira Principal' : 'Main Shelf')}
+              </h2>
+              {notes.length > 0 && (
+                <span className="tucky-shelf-subtext shrink-0 text-[11px] font-semibold text-neutral-500 tabular-nums">
+                  · {notes.length} {notes.length === 1 ? (isBR ? 'livro' : 'book') : (isBR ? 'livros' : 'books')}
+                </span>
+              )}
+            </div>
+
+            <div className="relative flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+              {/* Hand-Drawn Dark Pencil Sketch Icon: Templates */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowShelfThemeMenu(false);
+                  setShowTemplatesDrawer(true);
+                }}
+                aria-label={isBR ? 'Modelos de notas (12)' : 'Templates (12)'}
+                title={isBR ? 'Modelos (12)' : 'Templates (12)'}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.75px] border-[#24181D] bg-white/92 shadow-[1.5px_1.5px_0px_#24181D] hover:bg-white active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer backdrop-blur-sm"
+              >
+                <HandDrawnTemplatesPencilIcon color="#24181D" />
+              </button>
+
+              {/* Hand-Drawn Dark Pencil Sketch Icon: Bookshelf Theme */}
+              <button
+                type="button"
+                onClick={() => setShowShelfThemeMenu((prev) => !prev)}
+                aria-expanded={showShelfThemeMenu}
+                aria-label={isBR ? 'Tema da prateleira' : 'Bookshelf theme'}
+                title={isBR ? 'Trocar tema da prateleira' : 'Switch bookshelf theme'}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.75px] border-[#24181D] shadow-[1.5px_1.5px_0px_#24181D] hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer backdrop-blur-sm relative"
+                style={{
+                  backgroundColor:
+                    shelfThemeId === 'pink-ivy'
+                      ? '#FFDCE9'
+                      : shelfThemeId === 'matcha-garden'
+                      ? '#E0EEDB'
+                      : shelfThemeId === 'starry-night'
+                      ? '#E7E9F7'
+                      : '#FFF8EB',
+                }}
+              >
+                <HandDrawnThemePencilIcon color="#24181D" />
+              </button>
+
+              {/* Mini Bookshelf Theme Menu Popover */}
+              {showShelfThemeMenu && (
+                <div
+                  className="tucky-notes-popover absolute right-0 top-full mt-2 z-40 w-64 rounded-2xl border-2 border-black bg-white/95 p-2 shadow-[4px_4px_0px_#000000] backdrop-blur-md"
+                >
+                  <div className="px-2 pb-1.5 pt-0.5">
+                    <p className="text-[11px] font-black tracking-tight text-neutral-900">
+                      {isBR ? 'Tema da Prateleira' : 'Bookshelf Theme'}
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    {SHELF_THEMES.map((themeItem) => {
+                      const isActive = themeItem.id === shelfThemeId;
+                      return (
+                        <button
+                          key={themeItem.id}
+                          type="button"
+                          onClick={() => handleSelectShelfTheme(themeItem.id)}
+                          className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-[#FFE9F1] ring-1 ring-[#F4A5C5]'
+                              : 'hover:bg-neutral-100'
+                          }`}
+                        >
+                          <span
+                            className="relative flex h-8 w-8 shrink-0 flex-col justify-end overflow-hidden rounded-lg border border-black/15 shadow-inner"
+                            style={{ backgroundColor: themeItem.previewWall }}
+                            aria-hidden="true"
+                          >
+                            {(themeItem.hasFairyLights || themeItem.hasStarLights) && (
+                              <span
+                                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full"
+                                style={{
+                                  backgroundColor: themeItem.previewAccent,
+                                  boxShadow: '0 0 4px #FFE89A',
+                                }}
+                              />
+                            )}
+                            {themeItem.hasIvy && (
+                              <span
+                                className="absolute left-0 top-0 h-2.5 w-2.5 rounded-br-md opacity-85"
+                                style={{ backgroundColor: '#568544' }}
+                              />
+                            )}
+                            <span
+                              className="h-2 w-full"
+                              style={{ backgroundColor: themeItem.previewPlank }}
+                            />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-black text-neutral-900">
+                              {isBR ? themeItem.namePt : themeItem.nameEn}
+                            </span>
+                            <span className="block truncate text-[10px] font-medium text-neutral-500">
+                              {isBR ? themeItem.subtitlePt : themeItem.subtitleEn}
+                            </span>
+                          </span>
+                          {isActive && (
+                            <Check size={14} className="shrink-0 text-rose-600" strokeWidth={2.8} />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowTemplatesDrawer(true)}
-            className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] hover:bg-neutral-50 cursor-pointer whitespace-nowrap"
-          >
-            <Sparkles size={14} className="text-amber-500" />
-            <span>{isBR ? 'Modelos (12)' : 'Templates (12)'}</span>
-          </button>
-        </div>
 
         {/* Loading / Error / Empty / Shelf Rows */}
         {isLoading && notes.length === 0 ? (
@@ -414,12 +594,12 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
               <div className="flex h-20 w-16 items-center justify-center rounded-r-2xl rounded-l-md border-2.5 border-black bg-[#FFC629] shadow-[4px_4px_0px_#000000]">
                 <BookOpen size={30} strokeWidth={2.2} className="text-black" />
               </div>
-              <h2 className="mt-5 text-xl font-black text-neutral-900">
+              <h2 className="tucky-shelf-heading mt-5 text-xl font-black text-neutral-900">
                 {searchQuery
                   ? (isBR ? 'Nenhum livro encontrado' : 'No matching books')
                   : (isBR ? 'Sua prateleira está esperando' : 'Your bookshelf is waiting')}
               </h2>
-              <p className="mt-1.5 max-w-xs text-xs font-semibold leading-relaxed text-neutral-600">
+              <p className="tucky-shelf-subtext mt-1.5 max-w-xs text-xs font-semibold leading-relaxed text-neutral-600">
                 {searchQuery
                   ? (isBR ? 'Tente outro termo na busca ou limpe o filtro.' : 'Try a different keyword or clear the search filter.')
                   : (isBR
@@ -448,45 +628,46 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
             <div className="tucky-shelf-plank w-full" aria-hidden="true" />
           </div>
         ) : (
-          <div className="space-y-7 pt-1">
-            {pinnedNotes.length > 0 && (
-              <section className="space-y-4">
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-1.5">
-                    <Pin size={13} className="text-amber-600" />
-                    <h2 className="text-xs font-bold tracking-wide text-neutral-700">
-                      {isBR ? 'Favoritos na Estante' : 'Pinned on Shelf'}
-                    </h2>
+            <div className="space-y-7 pt-1">
+              {pinnedNotes.length > 0 && (
+                <section className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <Pin size={13} className="text-amber-600" />
+                      <h2 className="tucky-shelf-heading text-xs font-bold tracking-wide text-neutral-700">
+                        {isBR ? 'Favoritos na Estante' : 'Pinned on Shelf'}
+                      </h2>
+                    </div>
+                    <span className="tucky-shelf-subtext text-[11px] font-medium text-neutral-500 tabular-nums">
+                      {pinnedNotes.length}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-medium text-neutral-500 tabular-nums">
-                    {pinnedNotes.length}
-                  </span>
-                </div>
-                <div className="space-y-6">
-                  {pinnedShelves.map((row, idx) => renderShelfRow(row, `pinned-shelf-${idx}`))}
-                </div>
-              </section>
-            )}
+                  <div className="space-y-6">
+                    {pinnedShelves.map((row, idx) => renderShelfRow(row, `pinned-shelf-${idx}`))}
+                  </div>
+                </section>
+              )}
 
-            {regularNotes.length > 0 && (
-              <section className="space-y-4">
-                <div className="flex items-center justify-between px-1">
-                  <h2 className="text-xs font-bold tracking-wide text-neutral-700">
-                    {pinnedNotes.length > 0
-                      ? (isBR ? 'Todos os Livros' : 'All Books')
-                      : (isBR ? 'Prateleira Principal' : 'Main Shelf')}
-                  </h2>
-                  <span className="text-[11px] font-medium text-neutral-500 tabular-nums">
-                    {notes.length} {notes.length === 1 ? (isBR ? 'livro' : 'book') : (isBR ? 'livros' : 'books')}
-                  </span>
-                </div>
-                <div className="space-y-6">
-                  {regularShelves.map((row, idx) => renderShelfRow(row, `main-shelf-${idx}`))}
-                </div>
-              </section>
-            )}
-          </div>
-        )}
+              {regularNotes.length > 0 && (
+                <section className="space-y-4">
+                  {pinnedNotes.length > 0 && (
+                    <div className="flex items-center justify-between">
+                      <h2 className="tucky-shelf-heading text-xs font-bold tracking-wide text-neutral-700">
+                        {isBR ? 'Prateleira Principal' : 'Main Shelf'}
+                      </h2>
+                      <span className="tucky-shelf-subtext text-[11px] font-medium text-neutral-500 tabular-nums">
+                        {regularNotes.length} {regularNotes.length === 1 ? (isBR ? 'livro' : 'book') : (isBR ? 'livros' : 'books')}
+                      </span>
+                    </div>
+                  )}
+                  <div className="space-y-6">
+                    {regularShelves.map((row, idx) => renderShelfRow(row, `main-shelf-${idx}`))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Templates Gallery Sheet */}

@@ -3,6 +3,7 @@ import { NoteItem } from '../../types';
 import { useNotesCatalog } from './notesCatalogStore';
 import { PhysicalBookCoverContent } from './PhysicalBookCard';
 import { NotePagePreview } from './NotePagePreview';
+import { getSavedShelfThemeId, ShelfThemeId } from './shelfThemes';
 
 export interface BookOriginRect {
   top: number;
@@ -15,6 +16,7 @@ interface BookOpenOverlayProps {
   note: NoteItem | null;
   originRect: BookOriginRect | null;
   isBR: boolean;
+  shelfThemeId?: ShelfThemeId;
   onComplete: () => void;
 }
 
@@ -22,6 +24,7 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
   note,
   originRect,
   isBR,
+  shelfThemeId,
   onComplete,
 }) => {
   const [phase, setPhase] = useState<'origin' | 'lift' | 'open' | 'reveal'>('origin');
@@ -39,11 +42,11 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
 
     if (prefersReduced) {
       setPhase('open');
-      const doneTimer = setTimeout(() => onCompleteRef.current(), 200);
+      const doneTimer = setTimeout(() => onCompleteRef.current(), 240);
       return () => clearTimeout(doneTimer);
     }
 
-    // ~1.22s calm, immersive golden hardcover opening ritual
+    // ~2.22s calm, contemplative 3D hardcover opening ritual
     setPhase('origin');
     const raf1 = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -51,9 +54,9 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
       });
     });
 
-    const openTimer = setTimeout(() => setPhase('open'), 320);
-    const revealTimer = setTimeout(() => setPhase('reveal'), 960);
-    const completeTimer = setTimeout(() => onCompleteRef.current(), 1240);
+    const openTimer = setTimeout(() => setPhase('open'), 620);
+    const revealTimer = setTimeout(() => setPhase('reveal'), 1820);
+    const completeTimer = setTimeout(() => onCompleteRef.current(), 2220);
 
     return () => {
       cancelAnimationFrame(raf1);
@@ -66,6 +69,8 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
   if (!note) return null;
 
   const theme = getTheme(note.themeId);
+  const activeShelfThemeId = shelfThemeId || getSavedShelfThemeId();
+  const isPinkY2K = activeShelfThemeId === 'pink-ivy';
 
   // Responsive focal size of the lifted & opened book so real note content is comfortably legible
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
@@ -90,6 +95,22 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
   const isCoverOpen = phase === 'open' || phase === 'reveal';
   const isReveal = phase === 'reveal';
 
+  const haloBackground = isPinkY2K
+    ? 'radial-gradient(circle, rgba(255,214,236,0.46) 0%, rgba(255,176,218,0.22) 38%, rgba(255,152,208,0.06) 64%, transparent 76%)'
+    : 'radial-gradient(circle, rgba(255,232,140,0.72) 0%, rgba(255,198,41,0.34) 38%, rgba(255,175,20,0.08) 64%, transparent 76%)';
+
+  const openBookShadow = isPinkY2K
+    ? '0 26px 64px rgba(0,0,0,0.58), 0 0 36px rgba(255,180,220,0.32)'
+    : '0 26px 64px rgba(0,0,0,0.65), 0 0 48px rgba(255,212,92,0.48)';
+
+  const pageLightSweep = isPinkY2K
+    ? 'linear-gradient(95deg, rgba(255,194,228,0.26) 0%, rgba(255,232,245,0.12) 45%, transparent 85%)'
+    : 'linear-gradient(95deg, rgba(255,218,108,0.44) 0%, rgba(255,244,205,0.16) 45%, transparent 85%)';
+
+  const endpaperGlow = isPinkY2K
+    ? 'radial-gradient(circle at 70% 35%, rgba(255,188,224,0.26), transparent 65%)'
+    : 'radial-gradient(circle at 70% 35%, rgba(255,212,92,0.35), transparent 65%)';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden pointer-events-none select-none"
@@ -97,22 +118,25 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
     >
       {/* Dimmed shelf backdrop centering user attention on the book */}
       <div
-        className="absolute inset-0 transition-all duration-500 ease-out"
+        className="absolute inset-0 transition-all duration-700 ease-out"
         style={{
-          backgroundColor: isLifted ? 'rgba(9, 7, 5, 0.80)' : 'rgba(9, 7, 5, 0)',
+          backgroundColor: isLifted
+            ? isPinkY2K
+              ? 'rgba(26, 14, 21, 0.72)'
+              : 'rgba(9, 7, 5, 0.80)'
+            : 'rgba(9, 7, 5, 0)',
           backdropFilter: isLifted ? 'blur(7px)' : 'blur(0px)',
         }}
       />
 
-      {/* Ambient warm golden halo radiating behind the book */}
+      {/* Ambient halo radiating behind the book (weak Y2K pink glow on pink theme) */}
       <div
-        className="absolute transition-all duration-700 ease-out"
+        className="absolute transition-all duration-1000 ease-out"
         style={{
           width: targetW * 2.1,
           height: targetW * 2.1,
           borderRadius: '9999px',
-          background:
-            'radial-gradient(circle, rgba(255,232,140,0.72) 0%, rgba(255,198,41,0.34) 38%, rgba(255,175,20,0.08) 64%, transparent 76%)',
+          background: haloBackground,
           transform: isReveal
             ? 'scale(1.32)'
             : isCoverOpen
@@ -120,20 +144,44 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
             : isLifted
             ? 'scale(0.84)'
             : 'scale(0.25)',
-          opacity: isReveal ? 0.35 : isCoverOpen ? 1 : isLifted ? 0.65 : 0,
-          filter: 'blur(10px)',
+          opacity: isPinkY2K
+            ? isReveal
+              ? 0.24
+              : isCoverOpen
+              ? 0.72
+              : isLifted
+              ? 0.45
+              : 0
+            : isReveal
+            ? 0.35
+            : isCoverOpen
+            ? 1
+            : isLifted
+            ? 0.65
+            : 0,
+          filter: 'blur(11px)',
         }}
       />
 
-      {/* Golden light rays blooming softly as the cover opens */}
+      {/* Light rays blooming gently as the cover opens */}
       <div
-        className="tucky-book-rays absolute"
+        className={`${isPinkY2K ? 'tucky-book-rays-pink' : 'tucky-book-rays'} absolute`}
         style={{
           width: targetW * 1.95,
           height: targetW * 1.95,
-          opacity: isReveal ? 0.22 : isCoverOpen ? 0.72 : 0,
+          opacity: isPinkY2K
+            ? isReveal
+              ? 0.16
+              : isCoverOpen
+              ? 0.54
+              : 0
+            : isReveal
+            ? 0.22
+            : isCoverOpen
+            ? 0.72
+            : 0,
           transform: isCoverOpen ? 'scale(1.12) rotate(14deg)' : 'scale(0.45) rotate(0deg)',
-          transition: 'transform 760ms cubic-bezier(0.16, 1, 0.3, 1), opacity 520ms ease-out',
+          transition: 'transform 1250ms cubic-bezier(0.16, 1, 0.3, 1), opacity 900ms ease-out',
         }}
       />
 
@@ -148,7 +196,7 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
             : isLifted
             ? 'translate3d(0px, 0px, 0) scale(1)'
             : initialTransform,
-          transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'transform 860ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
         <div className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}>
@@ -158,9 +206,7 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
             style={{
               backgroundColor: theme.elevatedSurface,
               borderColor: theme.border,
-              boxShadow: isCoverOpen
-                ? '0 26px 64px rgba(0,0,0,0.65), 0 0 48px rgba(255,212,92,0.48)'
-                : '0 18px 40px rgba(0,0,0,0.52)',
+              boxShadow: isCoverOpen ? openBookShadow : '0 18px 40px rgba(0,0,0,0.52)',
             }}
           />
 
@@ -206,13 +252,12 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
               />
             </div>
 
-            {/* Warm golden opening light sweep that softly clears so text is 100% legible */}
+            {/* Soft opening light sweep clearing smoothly so text stays legible */}
             <div
-              className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-500 ease-out"
+              className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-900 ease-out"
               style={{
-                background:
-                  'linear-gradient(95deg, rgba(255,218,108,0.44) 0%, rgba(255,244,205,0.16) 45%, transparent 85%)',
-                opacity: isReveal ? 0 : isCoverOpen ? 0.55 : 0.9,
+                background: pageLightSweep,
+                opacity: isReveal ? 0 : isCoverOpen ? 0.5 : 0.88,
               }}
             />
           </div>
@@ -226,7 +271,7 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
               transform: isCoverOpen ? 'rotateY(-136deg)' : 'rotateY(0deg)',
               opacity: isReveal ? 0 : 1,
               transition:
-                'transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease-out',
+                'transform 1180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease-out',
             }}
           >
             {/* Front Face of Hardcover (matches shelf book design) */}
@@ -260,9 +305,7 @@ export const BookOpenOverlay: React.FC<BookOpenOverlayProps> = ({
             >
               <div
                 className="h-full w-full opacity-35"
-                style={{
-                  background: `radial-gradient(circle at 70% 35%, rgba(255,212,92,0.35), transparent 65%)`,
-                }}
+                style={{ background: endpaperGlow }}
               />
             </div>
           </div>

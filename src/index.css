@@ -1555,8 +1555,39 @@ img.pointer-events-none {
 }
 
 /* ==========================================================================
-   TUCKY NOTES — WOODEN BOOKSHELF & 3D GOLDEN BOOK ANIMATION
+   TUCKY NOTES — WOODEN BOOKSHELF, COQUETTE PINK IVY & 3D GOLDEN BOOK ANIMATION
    ========================================================================== */
+
+@keyframes piscar {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.tucky-fairy-light {
+  background: radial-gradient(circle, #FFFDF0 18%, #FFE89A 68%, rgba(255, 232, 154, 0.2) 100%);
+  box-shadow:
+    0 0 7px 2.5px rgba(255, 232, 154, 0.9),
+    0 0 16px 6px rgba(255, 212, 110, 0.52);
+  animation-name: piscar;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tucky-fairy-light {
+    animation: none !important;
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
 
 .tucky-bookshelf-room {
   background:
@@ -1574,6 +1605,109 @@ img.pointer-events-none {
   background:
     radial-gradient(circle at 50% 0%, rgba(255, 198, 41, 0.08) 0%, transparent 60%),
     linear-gradient(180deg, #111113 0%, #0A0A0C 100%);
+}
+
+/* Explicit Shelf Wallpaper Theme: Pink Ivy Coquette (#FFE9F1 wall + #FFC0D9 shelves) */
+.tucky-bookshelf-room[data-shelf-theme="pink-ivy"],
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="pink-ivy"] {
+  background:
+    radial-gradient(circle at 50% 14%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 233, 241, 0.72) 48%, rgba(246, 203, 222, 0.65) 100%),
+    #FFE9F1 !important;
+  color: #432531 !important;
+}
+
+
+.tucky-bookshelf-room[data-shelf-theme="pink-ivy"] .tucky-shelf-heading,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="pink-ivy"] .tucky-shelf-heading {
+  color: #432531 !important;
+}
+
+.tucky-bookshelf-room[data-shelf-theme="pink-ivy"] .tucky-shelf-subtext,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="pink-ivy"] .tucky-shelf-subtext {
+  color: #7D5163 !important;
+}
+
+.tucky-bookshelf-room[data-shelf-theme="pink-ivy"] .tucky-shelf-plank,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="pink-ivy"] .tucky-shelf-plank {
+  height: 20px;
+  border-radius: 8px;
+  background:
+    linear-gradient(
+      180deg,
+      #FFE0ED 0%,
+      #FFC0D9 36%,
+      #F7ACC9 72%,
+      #DF86AA 100%
+    ) !important;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.78),
+    inset 0 -2px 4px rgba(176, 86, 126, 0.34),
+    0 10px 20px -4px rgba(176, 86, 126, 0.35) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Explicit Shelf Wallpaper Theme: Matcha Garden */
+.tucky-bookshelf-room[data-shelf-theme="matcha-garden"],
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="matcha-garden"] {
+  background:
+    radial-gradient(circle at 50% 14%, rgba(255, 255, 255, 0.5) 0%, rgba(237, 246, 235, 0.85) 55%, rgba(215, 232, 211, 0.7) 100%),
+    #EDF6EB !important;
+  color: #253827 !important;
+}
+
+
+.tucky-bookshelf-room[data-shelf-theme="matcha-garden"] .tucky-shelf-heading,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="matcha-garden"] .tucky-shelf-heading {
+  color: #253827 !important;
+}
+
+.tucky-bookshelf-room[data-shelf-theme="matcha-garden"] .tucky-shelf-subtext,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="matcha-garden"] .tucky-shelf-subtext {
+  color: #526B55 !important;
+}
+
+.tucky-bookshelf-room[data-shelf-theme="matcha-garden"] .tucky-shelf-plank,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="matcha-garden"] .tucky-shelf-plank {
+  height: 20px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #E5F0DF 0%, #CDE0C4 42%, #B2CCA7 78%, #93B186 100%) !important;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 4px rgba(72, 104, 64, 0.3),
+    0 10px 20px -4px rgba(72, 104, 64, 0.28) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Explicit Shelf Wallpaper Theme: Starry Night */
+.tucky-bookshelf-room[data-shelf-theme="starry-night"],
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="starry-night"] {
+  background:
+    radial-gradient(circle at 50% 10%, rgba(255, 232, 154, 0.14) 0%, rgba(29, 34, 62, 0.85) 55%, #121526 100%),
+    #171A2E !important;
+  color: #F7F4FF !important;
+}
+
+
+.tucky-bookshelf-room[data-shelf-theme="starry-night"] .tucky-shelf-heading,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="starry-night"] .tucky-shelf-heading {
+  color: #F7F4FF !important;
+}
+
+.tucky-bookshelf-room[data-shelf-theme="starry-night"] .tucky-shelf-subtext,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="starry-night"] .tucky-shelf-subtext {
+  color: #B8BEDD !important;
+}
+
+.tucky-bookshelf-room[data-shelf-theme="starry-night"] .tucky-shelf-plank,
+[data-theme] .tucky-bookshelf-room[data-shelf-theme="starry-night"] .tucky-shelf-plank {
+  height: 20px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #434B78 0%, #2F3659 46%, #222845 80%, #171B30 100%) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 232, 154, 0.22),
+    inset 0 -2px 5px rgba(8, 10, 22, 0.75),
+    0 12px 22px -4px rgba(6, 8, 18, 0.7) !important;
+  border-top: 1px solid rgba(255, 232, 154, 0.22) !important;
 }
 
 /* Tactile Oak Shelf Plank (Light / Cozy / Pink) */
@@ -1697,6 +1831,18 @@ img.pointer-events-none {
   );
   -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 70%);
   mask-image: radial-gradient(circle, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 70%);
+}
+
+/* Soft Y2K pastel pink radial rays behind opening book in pink theme */
+.tucky-book-rays-pink {
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 178, 218, 0.24) 0deg 10deg,
+    transparent 10deg 26deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 12%, rgba(0,0,0,0) 68%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 12%, rgba(0,0,0,0) 68%);
 }
 
 @keyframes tuckyReadReveal {
