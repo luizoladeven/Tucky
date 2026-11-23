@@ -1,13 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Plus,
   Search,
   Pin,
-  Copy,
   Trash2,
   Sparkles,
-  MoreVertical,
   ArrowUpDown,
   X,
   BookOpen,
@@ -102,7 +100,7 @@ interface NotesLibraryViewProps {
   onCreateFromTemplate: (template: NoteTemplateDefinition) => void;
   onOpenNote: (note: NoteItem, originRect?: BookOriginRect | null) => void;
   onTogglePin: (note: NoteItem) => void;
-  onDuplicateNote: (note: NoteItem) => void;
+  onDuplicateNote?: (note: NoteItem) => void;
   onDeleteNote: (noteId: string) => Promise<void>;
   onRetry: () => void;
 }
@@ -151,13 +149,41 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
   const [showTemplatesDrawer, setShowTemplatesDrawer] = useState(false);
   const [shelfThemeId, setShelfThemeId] = useState<ShelfThemeId>(() => getSavedShelfThemeId());
   const [showShelfThemeMenu, setShowShelfThemeMenu] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [floatingActionsNoteId, setFloatingActionsNoteId] = useState<string | null>(null);
+  const [holdingNoteId, setHoldingNoteId] = useState<string | null>(null);
   const [confirmDeleteNote, setConfirmDeleteNote] = useState<NoteItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [booksPerShelf, setBooksPerShelf] = useState<number>(() => {
     if (typeof window !== 'undefined' && window.innerWidth >= 640) return 4;
     return 3;
   });
+
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    setHoldingNoteId(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!floatingActionsNoteId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFloatingActionsNoteId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [floatingActionsNoteId]);
 
   const activeShelfTheme = getShelfTheme(shelfThemeId);
 
@@ -192,7 +218,48 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
     }
   };
 
+  const handleBookPointerDown = (e: React.PointerEvent<HTMLButtonElement>, noteId: string) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    clearLongPressTimer();
+    longPressTriggeredRef.current = false;
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    setHoldingNoteId(noteId);
+
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      setHoldingNoteId(null);
+      setFloatingActionsNoteId(noteId);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(18);
+      }
+    }, 420);
+  };
+
+  const handleBookPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!pointerStartRef.current || !longPressTimerRef.current) return;
+    const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+    const dy = Math.abs(e.clientY - pointerStartRef.current.y);
+    if (dx > 10 || dy > 10) {
+      clearLongPressTimer();
+      pointerStartRef.current = null;
+    }
+  };
+
+  const handleBookPointerEnd = () => {
+    clearLongPressTimer();
+    pointerStartRef.current = null;
+  };
+
   const handleBookClick = (e: React.MouseEvent<HTMLButtonElement>, note: NoteItem) => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      e.preventDefault();
+      return;
+    }
+    if (floatingActionsNoteId) {
+      setFloatingActionsNoteId(null);
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     onOpenNote(note, {
       top: rect.top,
@@ -202,13 +269,58 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
     });
   };
 
-  const renderMiniBook = (note: NoteItem) => {
+  const renderMiniBook = (note: NoteItem, colIndex: number) => {
     const theme = getTheme(note.themeId);
-    const menuOpen = openMenuId === note.id;
+    const actionsOpen = floatingActionsNoteId === note.id;
+    const isHolding = holdingNoteId === note.id;
     const shortMeta = note.noteDate || formatShortDate(note.updatedAt, isBR);
 
+    const floatAlignClass =
+      colIndex === 0
+        ? 'left-0'
+        : colIndex >= booksPerShelf - 1
+        ? 'right-0'
+        : 'left-1/2 -translate-x-1/2';
+
     return (
-      <div key={note.id} className="relative flex flex-col items-stretch">
+      <div
+        key={note.id}
+        className={`relative flex flex-col items-stretch ${actionsOpen ? 'z-30' : ''}`}
+      >
+        {/* Soft Floating Action Buttons above the long-pressed book (Pin / Delete only) */}
+        {actionsOpen && (
+          <div
+            className={`absolute -top-14 ${floatAlignClass} z-40`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="tucky-book-float-pop flex items-center gap-1.5 rounded-2xl border-2 border-[#24181D] bg-[#FFFDF9] p-1 shadow-[3px_3px_0px_#24181D]">
+              <button
+                type="button"
+                onClick={() => {
+                  setFloatingActionsNoteId(null);
+                  onTogglePin(note);
+                }}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-[#24181D] hover:bg-amber-100 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <Pin size={13} strokeWidth={2.5} className={note.isPinned ? 'text-amber-600' : ''} />
+                <span>{note.isPinned ? (isBR ? 'Desafixar' : 'Unpin') : (isBR ? 'Fixar' : 'Pin')}</span>
+              </button>
+              <span className="h-5 w-[1px] bg-black/15" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => {
+                  setFloatingActionsNoteId(null);
+                  setConfirmDeleteNote(note);
+                }}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-[#E11D48] hover:bg-rose-50 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <Trash2 size={13} strokeWidth={2.5} />
+                <span>{isBR ? 'Excluir' : 'Delete'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Pinned Satin Bookmark Ribbon peeking above top page edge */}
         {note.isPinned && (
           <div
@@ -221,16 +333,28 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
           />
         )}
 
-        {/* Realistic Hardcover Mini-Book with Overhanging Boards & Layered Page Stack */}
+        {/* Realistic Thick Hardcover Mini-Book with Visibly Layered Paper Block (No 3-dots button) */}
         <button
           type="button"
+          onPointerDown={(e) => handleBookPointerDown(e, note.id)}
+          onPointerMove={handleBookPointerMove}
+          onPointerUp={handleBookPointerEnd}
+          onPointerCancel={handleBookPointerEnd}
+          onPointerLeave={handleBookPointerEnd}
+          onContextMenu={(e) => e.preventDefault()}
           onClick={(e) => handleBookClick(e, note)}
-          className="tucky-shelf-book group relative aspect-[3/4] w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC629] rounded-r-[11px] rounded-l-[4px]"
+          className={`tucky-shelf-book group relative aspect-[3/4] w-full text-left cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC629] rounded-r-[11px] rounded-l-[4px] transition-transform duration-200 ${
+            actionsOpen
+              ? '-translate-y-2 scale-[1.04] ring-2 ring-[#FFC629] shadow-[0_18px_32px_rgba(36,24,29,0.42)]'
+              : isHolding
+              ? 'scale-[0.97]'
+              : ''
+          }`}
           aria-label={note.title || (isBR ? 'Abrir nota' : 'Open note')}
         >
-          {/* Back Hardcover Board Edge */}
+          {/* Back Hardcover Board Overhang */}
           <div
-            className="pointer-events-none absolute top-[3px] right-0 bottom-0 left-[3px] rounded-r-[10px] rounded-l-[3px] border"
+            className="pointer-events-none absolute top-[6px] right-0 bottom-0 left-[6px] rounded-r-[10px] rounded-l-[3px] border"
             style={{
               backgroundColor: theme.elevatedSurface,
               borderColor: theme.border,
@@ -238,21 +362,21 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
             aria-hidden="true"
           />
 
-          {/* Stacked Paper Edge Margin (Right) */}
+          {/* Thick Stacked Paper Block Margin (Right) */}
           <div
-            className="tucky-book-paper-edge-right pointer-events-none absolute top-[4px] right-[2px] bottom-[4px] w-[6px] rounded-r-[3px]"
+            className="tucky-book-paper-edge-right pointer-events-none absolute top-[4px] right-[2px] bottom-[8px] w-[11px] rounded-r-[4px]"
             aria-hidden="true"
           />
 
-          {/* Stacked Paper Edge Margin (Bottom) */}
+          {/* Thick Stacked Paper Block Margin (Bottom) */}
           <div
-            className="tucky-book-paper-edge-bottom pointer-events-none absolute right-[4px] bottom-[2px] left-[8px] h-[5px] rounded-b-[3px]"
+            className="tucky-book-paper-edge-bottom pointer-events-none absolute right-[7px] bottom-[2px] left-[9px] h-[10px] rounded-b-[4px]"
             aria-hidden="true"
           />
 
-          {/* Front Hardcover Board (offset slightly from right/bottom paper stack) */}
+          {/* Front Hardcover Board offset to clearly reveal the thick cream pages */}
           <div
-            className="relative h-[calc(100%-5px)] w-[calc(100%-6px)] overflow-hidden rounded-r-[10px] rounded-l-[3px] border shadow-sm"
+            className="relative h-[calc(100%-9px)] w-[calc(100%-10px)] overflow-hidden rounded-r-[10px] rounded-l-[3px] border shadow-[3px_3px_6px_rgba(20,12,6,0.28)]"
             style={{
               borderColor: theme.border,
             }}
@@ -265,65 +389,6 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
             />
           </div>
         </button>
-
-        {/* Subtle Book Context Menu Trigger */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpenMenuId(menuOpen ? null : note.id);
-          }}
-          className="absolute right-2.5 top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition-opacity sm:opacity-85 hover:opacity-100 cursor-pointer"
-          style={{
-            backgroundColor: theme.isDarkSurface ? 'rgba(14,14,18,0.68)' : 'rgba(255,255,255,0.82)',
-            color: theme.textPrimary,
-            border: `1px solid ${theme.border}`,
-          }}
-          aria-label={isBR ? 'Opções do livro' : 'Book options'}
-        >
-          <MoreVertical size={13} />
-        </button>
-
-        {menuOpen && (
-          <div
-            className="tucky-notes-popover absolute right-0 top-9 z-30 w-36 overflow-hidden rounded-2xl border border-black/15 bg-white p-1.5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setOpenMenuId(null);
-                onTogglePin(note);
-              }}
-              className="flex min-h-[38px] w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold text-neutral-800 hover:bg-neutral-100 cursor-pointer"
-            >
-              <Pin size={13} />
-              <span>{note.isPinned ? (isBR ? 'Desafixar' : 'Unpin') : (isBR ? 'Fixar' : 'Pin')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOpenMenuId(null);
-                onDuplicateNote(note);
-              }}
-              className="flex min-h-[38px] w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold text-neutral-800 hover:bg-neutral-100 cursor-pointer"
-            >
-              <Copy size={13} />
-              <span>{isBR ? 'Duplicar' : 'Duplicate'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOpenMenuId(null);
-                setConfirmDeleteNote(note);
-              }}
-              className="flex min-h-[38px] w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
-            >
-              <Trash2 size={13} />
-              <span>{isBR ? 'Excluir' : 'Delete'}</span>
-            </button>
-          </div>
-        )}
       </div>
     );
   };
@@ -331,7 +396,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
   const renderShelfRow = (rowBooks: NoteItem[], key: string) => (
     <div key={key} className="relative">
       <div className="relative z-20 grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-4 px-0 pb-0 items-end">
-        {rowBooks.map(renderMiniBook)}
+        {rowBooks.map((book, idx) => renderMiniBook(book, idx))}
       </div>
       {/* Bookshelf Plank extending slightly past book outer edges */}
       <div className="tucky-shelf-plank relative z-10 -mt-[2px] -mx-1.5" aria-hidden="true" />
@@ -343,7 +408,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
       data-shelf-theme={shelfThemeId}
       className="tucky-bookshelf-room relative flex-1 flex flex-col min-h-screen overflow-x-clip"
       onClick={() => {
-        if (openMenuId) setOpenMenuId(null);
+        if (floatingActionsNoteId) setFloatingActionsNoteId(null);
         if (showShelfThemeMenu) setShowShelfThemeMenu(false);
       }}
     >

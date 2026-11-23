@@ -1768,27 +1768,87 @@ img.pointer-events-none {
   transform: translateY(-2px) scale(0.97);
 }
 
-/* Visible Stacked Paper Edge (Right & Bottom Margins under Overhanging Cover Board) */
+/* Visible Thick Stacked Paper Edge (Right & Bottom Book Block under Overhanging Cover Boards) */
 .tucky-book-paper-edge-right {
-  background: repeating-linear-gradient(
-    90deg,
-    #efe6d5 0px,
-    #efe6d5 1px,
-    #d9ceb8 1px,
-    #d9ceb8 2px
-  );
-  box-shadow: inset 2px 0 3px rgba(0, 0, 0, 0.22);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(56, 36, 16, 0.28) 0px,
+      rgba(56, 36, 16, 0.08) 2px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #FCF6EA 0px,
+      #FCF6EA 1.25px,
+      #E6D8BE 1.25px,
+      #E6D8BE 2.2px,
+      #F5EBD6 2.2px,
+      #F5EBD6 3.2px,
+      #DAC9AA 3.2px,
+      #DAC9AA 4px
+    );
+  box-shadow:
+    inset 3px 0 5px rgba(50, 32, 14, 0.3),
+    inset -1px 0 2px rgba(255, 252, 245, 0.72),
+    inset 0 2px 3px rgba(50, 32, 14, 0.16),
+    inset 0 -2px 3px rgba(50, 32, 14, 0.18);
 }
 
 .tucky-book-paper-edge-bottom {
-  background: repeating-linear-gradient(
-    180deg,
-    #efe6d5 0px,
-    #efe6d5 1px,
-    #d5c9b2 1px,
-    #d5c9b2 2px
-  );
-  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.22);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(56, 36, 16, 0.34) 0px,
+      rgba(56, 36, 16, 0.1) 3px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      #FAF2E2 0px,
+      #FAF2E2 1.25px,
+      #E3D4B7 1.25px,
+      #E3D4B7 2.2px,
+      #F2E6CE 2.2px,
+      #F2E6CE 3.2px,
+      #D2BF9C 3.2px,
+      #D2BF9C 4px
+    );
+  box-shadow:
+    inset 0 3px 5px rgba(50, 32, 14, 0.32),
+    inset 0 -1px 2px rgba(255, 251, 242, 0.55),
+    inset 2px 0 3px rgba(50, 32, 14, 0.14);
+}
+
+/* Long-press floating action bar popping smoothly above a shelf book */
+@keyframes tuckyFloatPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tucky-book-float-pop {
+  animation: tuckyFloatPop 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Tactile ruled cream diary paper for flipping fake pages */
+.tucky-journal-fake-page {
+  background-color: #FCF6E8;
+  background-image:
+    linear-gradient(90deg, rgba(64, 42, 20, 0.16) 0%, rgba(64, 42, 20, 0.04) 7%, transparent 18%),
+    linear-gradient(90deg, transparent 32px, rgba(216, 114, 130, 0.28) 32px, rgba(216, 114, 130, 0.28) 33px, transparent 33px),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 23px,
+      rgba(154, 128, 98, 0.18) 23px,
+      rgba(154, 128, 98, 0.18) 24px
+    );
 }
 
 /* Fine Cloth / Linen Cover Texture & Diagonal Lighting Sheen */
@@ -1861,7 +1921,8 @@ img.pointer-events-none {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tucky-read-reveal {
+  .tucky-read-reveal,
+  .tucky-book-float-pop {
     animation: none !important;
   }
 }
