@@ -2,34 +2,35 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { UserSettings, Collection, LinkItem } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import {
-  ArrowLeft,
   Crown,
-  Smartphone,
-  Bell,
-  Palette,
-  DownloadCloud,
-  UploadCloud,
-  Share2,
-  FileCode,
-  HelpCircle,
-  MessageSquare,
-  Shield,
-  FileText,
-  Trash2,
   ChevronRight,
-  Globe,
-  Folder,
-  Link2,
   ArrowRight,
-  Heart,
-  LogIn,
   Clock,
-  Download,
   CheckCircle2,
   ExternalLink,
   Loader2,
   Check,
 } from 'lucide-react';
+import {
+  DuotoneArrowLeftIcon,
+  DuotoneSmartphoneIcon,
+  DuotoneBellIcon,
+  DuotonePaletteIcon,
+  DuotoneUploadCloudIcon,
+  DuotoneShareIcon,
+  DuotoneFileCodeIcon,
+  DuotoneHelpCircleIcon,
+  DuotoneMessageIcon,
+  DuotoneShieldIcon,
+  DuotoneFileTextIcon,
+  DuotoneTrashIcon,
+  DuotoneGlobeIcon,
+  DuotoneFolderIcon,
+  DuotoneLinkIcon,
+  DuotoneHeartIcon,
+  DuotoneLogInIcon,
+  DuotoneDownloadIcon,
+} from './DuotoneIcons';
 import { TuckyMascot } from './TuckyMascot';
 import { GoProFeatureModal } from './GoProFeatureModal';
 import { PWAInstallModal } from './PWAInstallModal';
@@ -268,7 +269,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [profileAvatar, setProfileAvatar] = useState<string | null>(authUser?.avatarUrl || userProfile?.avatarUrl || null);
   const [serverProfileStats, setServerProfileStats] = useState<{
     completedFizCount?: number;
-    completedAmeiCount?: number;
     pendingPlansCount?: number;
   }>({});
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -277,11 +277,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const profileStats = useMemo(() => {
     const activeLinks = links.filter((l) => !l.deletedAt);
     const liveFiz = activeLinks.filter((l) => l.status === 'fiz').length;
-    const liveAmei = activeLinks.filter((l) => l.status === 'amei').length;
     const livePlans = activeLinks.filter((l) => getPlanGroupForLink(l) !== null).length;
     return {
       fiz: activeLinks.length > 0 ? liveFiz : (serverProfileStats.completedFizCount ?? liveFiz),
-      amei: activeLinks.length > 0 ? liveAmei : (serverProfileStats.completedAmeiCount ?? liveAmei),
       plans: activeLinks.length > 0 ? livePlans : (serverProfileStats.pendingPlansCount ?? livePlans),
     };
   }, [links, serverProfileStats]);
@@ -295,7 +293,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           if (p.avatarUrl !== undefined) setProfileAvatar(p.avatarUrl || null);
           setServerProfileStats({
             completedFizCount: p.completedFizCount,
-            completedAmeiCount: p.completedAmeiCount,
             pendingPlansCount: p.pendingPlansCount,
           });
         }
@@ -509,7 +506,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
           aria-label={t.back}
         >
-          <ArrowLeft size={20} strokeWidth={2.5} />
+          <DuotoneArrowLeftIcon size={20} />
         </button>
 
         <h2 className="text-base font-black tracking-tight text-neutral-900">{t.settingsTitle}</h2>
@@ -596,7 +593,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1.5">
                 <div className="flex items-center gap-2.5">
                   <div className="tucky-usage-icon flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
-                    <Link2 size={16} strokeWidth={2.5} />
+                    <DuotoneLinkIcon size={17} />
                   </div>
                   <span className="font-black text-xs text-neutral-900">
                     {isBR ? 'Links hoje' : 'Links today'}
@@ -623,7 +620,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center justify-between text-xs font-bold text-neutral-900 mb-1.5">
                 <div className="flex items-center gap-2.5">
                   <div className="tucky-usage-icon flex h-9 w-9 items-center justify-center rounded-xl border-1.5 border-black/15 bg-neutral-100 text-neutral-900 shadow-xs">
-                    <Folder size={16} strokeWidth={2.5} />
+                    <DuotoneFolderIcon size={17} />
                   </div>
                   <span className="font-black text-xs text-neutral-900">
                     {isBR ? 'Coleções' : 'Collections'}
@@ -743,7 +740,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
                 {isEditingProfile && (
                   <label className="absolute inset-0 z-20 bg-black/40 flex items-center justify-center text-white text-[10px] font-black cursor-pointer opacity-80 hover:opacity-100">
-                    <UploadCloud size={16} />
+                    <DuotoneUploadCloudIcon size={17} />
                     <input type="file" accept="image/*" className="hidden" onChange={handleAvatarFileChange} />
                   </label>
                 )}
@@ -777,20 +774,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {/* Profile Intention & Achievement Stats */}
-            <div className="mt-3.5 pt-3 border-t-2 border-black/10 grid grid-cols-3 gap-2">
+            <div className="mt-3.5 pt-3 border-t-2 border-black/10 grid grid-cols-2 gap-2">
               <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
                 <div className="inline-flex items-center justify-center gap-1 text-base font-black text-emerald-700 leading-tight">
                   <Check size={14} strokeWidth={3} />
                   <span>{profileStats.fiz}</span>
                 </div>
                 <div className="text-[10px] font-bold text-neutral-600">{isBR ? 'Fiz' : 'Done'}</div>
-              </div>
-              <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
-                <div className="inline-flex items-center justify-center gap-1 text-base font-black text-rose-600 leading-tight">
-                  <Heart size={13} strokeWidth={2.5} className="fill-rose-500" />
-                  <span>{profileStats.amei}</span>
-                </div>
-                <div className="text-[10px] font-bold text-neutral-600">{isBR ? 'Amei' : 'Loved'}</div>
               </div>
               <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
                 <div className="inline-flex items-center justify-center gap-1 text-base font-black text-neutral-900 leading-tight">
@@ -813,7 +803,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000] shrink-0">
-                    <Download size={22} className="text-black" strokeWidth={2.5} />
+                    <DuotoneDownloadIcon size={22} className="text-black" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -842,7 +832,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onClick={handleInstallPwaClick}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed35b] transition-all cursor-pointer"
                 >
-                  <Download size={18} strokeWidth={2.5} />
+                  <DuotoneDownloadIcon size={18} />
                   <span>
                     {isInstallable
                       ? isBR
@@ -867,7 +857,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#FFE600] shadow-[1px_1px_0px_#000000] shrink-0">
-                  <Heart size={14} className="text-black fill-black" />
+                  <DuotoneHeartIcon size={15} className="text-black" />
                 </div>
                 <h4 className="text-xs font-black text-neutral-900">
                   {isBR ? 'O que você achou do Tucky?' : 'What do you think of Tucky?'}
@@ -937,7 +927,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0 pr-2">
                   <div className="tucky-icon-chip tucky-icon-rose flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-rose-100 shrink-0">
-                    <LogIn size={18} className="text-rose-800" />
+                    <DuotoneLogInIcon size={18} className="text-rose-800" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-black text-neutral-900">
@@ -973,7 +963,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0 pr-2">
                     <div className="tucky-admin-icon flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-black text-[#FFE600] shrink-0">
-                      <Shield size={18} strokeWidth={2.5} />
+                      <DuotoneShieldIcon size={18} />
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-black text-black flex items-center gap-1.5">
@@ -1010,7 +1000,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3.5 mb-2.5">
                 <div className="tucky-icon-chip tucky-icon-emerald flex h-8 w-8 items-center justify-center rounded-lg border border-black bg-emerald-100 shrink-0">
-                  <Globe size={16} className="text-emerald-700" />
+                  <DuotoneGlobeIcon size={17} className="text-emerald-700" />
                 </div>
                 <div className="text-xs font-black text-neutral-900">{t.languageRegion}</div>
               </div>
@@ -1055,7 +1045,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100 text-neutral-900">
-                  <Smartphone size={18} />
+                  <DuotoneSmartphoneIcon size={18} />
                 </div>
                 <div>
                   <div className="text-xs font-black text-neutral-900">{t.hapticFeedback}</div>
@@ -1080,7 +1070,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip tucky-icon-sky flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-sky-100 text-neutral-900">
-                  <Bell size={18} />
+                  <DuotoneBellIcon size={18} />
                 </div>
                 <div>
                   <div className="text-xs font-black text-neutral-900">{t.reminders}</div>
@@ -1107,7 +1097,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip tucky-icon-purple flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-purple-100 text-neutral-900 shrink-0">
-                  <Palette size={18} />
+                  <DuotonePaletteIcon size={18} />
                 </div>
                 <div>
                   <div className="text-xs font-black text-neutral-900">{t.appearanceMode}</div>
@@ -1146,7 +1136,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all text-left"
             >
               <div className="flex items-center gap-4">
-                <Share2 size={24} className="text-neutral-900 stroke-[2.2] shrink-0" />
+                <DuotoneShareIcon size={24} className="text-neutral-900 shrink-0" />
                 <div>
                   <div className="text-sm font-black text-neutral-900">{t.exportBackup}</div>
                   <div className="text-xs text-neutral-500 font-semibold mt-0.5">{t.exportBackupDesc}</div>
@@ -1166,7 +1156,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all text-left"
             >
               <div className="flex items-center gap-4">
-                <UploadCloud size={24} className="text-neutral-900 stroke-[2.2] shrink-0" />
+                <DuotoneUploadCloudIcon size={24} className="text-neutral-900 shrink-0" />
                 <div>
                   <div className="text-sm font-black text-neutral-900">{t.restoreBackup}</div>
                   <div className="text-xs text-neutral-500 font-semibold mt-0.5">{t.restoreBackupDesc}</div>
@@ -1201,7 +1191,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip tucky-icon-orange flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-orange-100 text-neutral-900">
-                  <FileCode size={18} />
+                  <DuotoneFileCodeIcon size={18} />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-black text-neutral-900">{t.importBookmarks}</div>
@@ -1234,7 +1224,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100 text-neutral-900">
-                  <HelpCircle size={18} />
+                  <DuotoneHelpCircleIcon size={18} />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-black text-neutral-900">{t.howTo}</div>
@@ -1250,7 +1240,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip tucky-icon-teal flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-teal-100 text-neutral-900">
-                  <MessageSquare size={18} />
+                  <DuotoneMessageIcon size={18} />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-black text-neutral-900 flex items-center gap-2 flex-wrap">
@@ -1273,7 +1263,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100 text-neutral-900">
-                  <Shield size={18} />
+                  <DuotoneShieldIcon size={18} />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-black text-neutral-900">{t.privacyPolicy}</div>
@@ -1289,7 +1279,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div className="tucky-icon-chip flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-neutral-100 text-neutral-900">
-                  <FileText size={18} />
+                  <DuotoneFileTextIcon size={18} />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-black text-neutral-900">{t.termsOfService}</div>
@@ -1316,7 +1306,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           >
             <div className="flex items-center gap-3">
               <div className="tucky-danger-icon flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500 bg-white text-rose-600">
-                <Trash2 size={18} />
+                <DuotoneTrashIcon size={18} />
               </div>
               <div className="text-left">
                 <div className="text-xs font-black text-rose-700">{t.deleteAllData}</div>

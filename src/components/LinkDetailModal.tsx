@@ -15,7 +15,6 @@ import {
   X,
   Sparkles,
   Crop,
-  Heart,
   Clock,
   Calendar,
 } from 'lucide-react';
@@ -405,25 +404,6 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                   >
                     <Check size={14} strokeWidth={2.8} />
                     <span>{link.status === 'fiz' ? 'Fiz ✓' : 'Fiz'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateLink(link.id, {
-                        status: link.status === 'amei' ? 'pendente' : 'amei',
-                        completedAt: link.status === 'amei' ? undefined : new Date().toISOString(),
-                        isNew: false,
-                      })
-                    }
-                    className={`min-h-[38px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                      link.status === 'amei'
-                        ? 'bg-[#FFC7D9] text-black shadow-none'
-                        : 'bg-white text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]'
-                    }`}
-                  >
-                    <Heart size={13} className="fill-rose-500 text-rose-600" />
-                    <span>{link.status === 'amei' ? 'Amei ♥' : 'Amei'}</span>
                   </button>
 
                   {(link.when === 'hoje' || link.when === 'fim_de_semana' || link.when === 'data') && (

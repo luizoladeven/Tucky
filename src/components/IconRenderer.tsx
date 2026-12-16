@@ -1,65 +1,41 @@
 import React from 'react';
-import {
-  Folder,
-  Star,
-  Heart,
-  Bookmark,
-  Music,
-  Camera,
-  Flag,
-  Moon,
-  Sun,
-  Cloud,
-  MapPin,
-  Calendar,
-  Globe,
-  Gift,
-  Leaf,
-  Briefcase,
-  ShoppingCart,
-  Plane,
-  Car,
-  Coffee,
-  Film,
-  Headphones,
-  Palette,
-  MoreHorizontal,
-  Zap,
-  BookOpen,
-  Hash,
-  Link,
-  Code,
-  Tag,
-} from 'lucide-react';
+import { DuotoneIconProps, renderDuotoneCollectionIcon } from './DuotoneIcons';
+
+const makeDuotoneIcon = (id: string): React.FC<DuotoneIconProps> => {
+  const IconComponent: React.FC<DuotoneIconProps> = ({ size = 20, className = '' }) => (
+    <>{renderDuotoneCollectionIcon(id, size, className)}</>
+  );
+  return IconComponent;
+};
 
 export const AVAILABLE_ICONS = [
-  { id: 'folder', name: 'Folder', Icon: Folder },
-  { id: 'star', name: 'Star', Icon: Star },
-  { id: 'heart', name: 'Heart', Icon: Heart },
-  { id: 'bookmark', name: 'Bookmark', Icon: Bookmark },
-  { id: 'music', name: 'Music', Icon: Music },
-  { id: 'camera', name: 'Camera', Icon: Camera },
-  { id: 'flag', name: 'Flag', Icon: Flag },
-  { id: 'moon', name: 'Moon', Icon: Moon },
-  { id: 'sun', name: 'Sun', Icon: Sun },
-  { id: 'cloud', name: 'Cloud', Icon: Cloud },
-  { id: 'map-pin', name: 'Pin', Icon: MapPin },
-  { id: 'calendar', name: 'Calendar', Icon: Calendar },
-  { id: 'globe', name: 'Web', Icon: Globe },
-  { id: 'gift', name: 'Gift', Icon: Gift },
-  { id: 'leaf', name: 'Leaf', Icon: Leaf },
-  { id: 'briefcase', name: 'Work', Icon: Briefcase },
-  { id: 'shopping-cart', name: 'Cart', Icon: ShoppingCart },
-  { id: 'plane', name: 'Travel', Icon: Plane },
-  { id: 'car', name: 'Car', Icon: Car },
-  { id: 'coffee', name: 'Coffee', Icon: Coffee },
-  { id: 'film', name: 'Film', Icon: Film },
-  { id: 'headphones', name: 'Audio', Icon: Headphones },
-  { id: 'palette', name: 'Design', Icon: Palette },
-  { id: 'more', name: 'Other', Icon: MoreHorizontal },
-  { id: 'zap', name: 'Fast', Icon: Zap },
-  { id: 'book-open', name: 'Read', Icon: BookOpen },
-  { id: 'code', name: 'Code', Icon: Code },
+  { id: 'folder', name: 'Folder', Icon: makeDuotoneIcon('folder') },
+  { id: 'star', name: 'Star', Icon: makeDuotoneIcon('star') },
+  { id: 'heart', name: 'Heart', Icon: makeDuotoneIcon('heart') },
+  { id: 'bookmark', name: 'Bookmark', Icon: makeDuotoneIcon('bookmark') },
+  { id: 'music', name: 'Music', Icon: makeDuotoneIcon('music') },
+  { id: 'camera', name: 'Camera', Icon: makeDuotoneIcon('camera') },
+  { id: 'flag', name: 'Flag', Icon: makeDuotoneIcon('flag') },
+  { id: 'moon', name: 'Moon', Icon: makeDuotoneIcon('moon') },
+  { id: 'sun', name: 'Sun', Icon: makeDuotoneIcon('sun') },
+  { id: 'cloud', name: 'Cloud', Icon: makeDuotoneIcon('cloud') },
+  { id: 'map-pin', name: 'Pin', Icon: makeDuotoneIcon('map-pin') },
+  { id: 'calendar', name: 'Calendar', Icon: makeDuotoneIcon('calendar') },
+  { id: 'globe', name: 'Web', Icon: makeDuotoneIcon('globe') },
+  { id: 'gift', name: 'Gift', Icon: makeDuotoneIcon('gift') },
+  { id: 'leaf', name: 'Leaf', Icon: makeDuotoneIcon('leaf') },
+  { id: 'briefcase', name: 'Work', Icon: makeDuotoneIcon('briefcase') },
+  { id: 'shopping-cart', name: 'Cart', Icon: makeDuotoneIcon('shopping-cart') },
+  { id: 'plane', name: 'Travel', Icon: makeDuotoneIcon('plane') },
+  { id: 'car', name: 'Car', Icon: makeDuotoneIcon('car') },
+  { id: 'coffee', name: 'Coffee', Icon: makeDuotoneIcon('coffee') },
+  { id: 'film', name: 'Film', Icon: makeDuotoneIcon('film') },
+  { id: 'headphones', name: 'Audio', Icon: makeDuotoneIcon('headphones') },
+  { id: 'palette', name: 'Design', Icon: makeDuotoneIcon('palette') },
+  { id: 'more', name: 'Other', Icon: makeDuotoneIcon('more') },
+  { id: 'zap', name: 'Fast', Icon: makeDuotoneIcon('zap') },
+  { id: 'book-open', name: 'Read', Icon: makeDuotoneIcon('book-open') },
+  { id: 'code', name: 'Code', Icon: makeDuotoneIcon('code') },
 ];
 
 export const AVAILABLE_COLORS = [
@@ -88,7 +64,5 @@ interface IconRendererProps {
 }
 
 export const IconRenderer: React.FC<IconRendererProps> = ({ icon, className = '', size = 20 }) => {
-  const found = AVAILABLE_ICONS.find((i) => i.id === icon);
-  const Component = found ? found.Icon : Folder;
-  return <Component size={size} className={className} strokeWidth={2.2} />;
+  return <>{renderDuotoneCollectionIcon(icon, size, className)}</>;
 };

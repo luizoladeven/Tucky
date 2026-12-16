@@ -11,7 +11,7 @@ export interface Collection {
 
 export type LinkIntention = 'fazer' | 'comprar' | 'estudar' | 'rever' | 'guardar';
 export type LinkWhen = 'hoje' | 'fim_de_semana' | 'data' | 'sem_pressa';
-export type LinkStatus = 'pendente' | 'fiz' | 'amei';
+export type LinkStatus = 'pendente' | 'fiz';
 
 export interface LinkItem {
   id: string;

@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react';
-import { ArrowLeft, ArrowRight, ExternalLink, Folder, Play, Check, Heart, Clock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink, Folder, Play, Check, Clock } from 'lucide-react';
 import { LinkItem, Collection, LinkIntention } from '../types';
 import { useI18n } from '../context/I18nContext';
 import { INTENTION_OPTIONS, getIntentionOption, getWhenLabel, isImageOnlyUrl } from '../utils/shareUtils';
@@ -211,7 +211,6 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
               <span>·</span>
               <span>{getWhenLabel(link.when, link.scheduledDate)}</span>
               {link.status === 'fiz' && <span>· Fiz ✓</span>}
-              {link.status === 'amei' && <span>· Amei ♥</span>}
             </div>
 
             <h3 className="text-base sm:text-lg font-black text-neutral-900 leading-tight line-clamp-2">
@@ -286,21 +285,6 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 >
                   <Check size={12} strokeWidth={2.8} />
                   <span>Fiz</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onUpdateLink(link.id, {
-                      status: link.status === 'amei' ? 'pendente' : 'amei',
-                      completedAt: link.status === 'amei' ? undefined : new Date().toISOString(),
-                      isNew: false,
-                    });
-                  }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border-2 border-black bg-[#FFE0EB] py-1.5 text-[11px] font-black text-black cursor-pointer"
-                >
-                  <Heart size={11} className="fill-rose-500 text-rose-600" />
-                  <span>Amei</span>
                 </button>
                 <button
                   type="button"

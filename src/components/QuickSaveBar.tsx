@@ -1,13 +1,18 @@
 import React, { useRef, useState } from 'react';
-import { Plus, Clipboard, Hash, Loader2, Image as ImageIcon, Share2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { compressImageFile } from '../utils/shareUtils';
+import {
+  DuotoneClipboardIcon,
+  DuotoneHashIcon,
+  DuotonePlusIcon,
+  StopMotionPhotoIcon,
+} from './DuotoneIcons';
 
 interface QuickSaveBarProps {
   onSave: (rawInput: string) => void;
   onEmptySubmit: () => void;
   onSelectImage?: (imageDataUrl: string, fileName?: string) => void;
-  onOpenShareSimulator?: () => void;
   isLoading?: boolean;
 }
 
@@ -15,13 +20,13 @@ export const QuickSaveBar: React.FC<QuickSaveBarProps> = ({
   onSave,
   onEmptySubmit,
   onSelectImage,
-  onOpenShareSimulator,
   isLoading = false,
 }) => {
   const [urlInput, setUrlInput] = useState('');
   const [isCompressingImage, setIsCompressingImage] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const { t } = useI18n();
+  const { t, country } = useI18n();
+  const isBR = country === 'BR';
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -77,11 +82,11 @@ export const QuickSaveBar: React.FC<QuickSaveBarProps> = ({
         </h1>
       </div>
 
-      {/* Input + Action Button Form */}
-      <form onSubmit={handleSubmit} className="flex items-center gap-2.5">
-        <div className="relative flex-1 flex items-center rounded-2xl border-2.5 border-black bg-white shadow-[3px_3px_0px_#000000] transition-all focus-within:ring-2 focus-within:ring-black">
-          <div className="pl-3.5 pr-1.5 text-neutral-400">
-            <Hash size={18} strokeWidth={2.5} />
+      {/* Input + Stop-Motion Photo Icon Button + Yellow Plus Button */}
+      <form onSubmit={handleSubmit} className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1 flex items-center rounded-2xl border-2.5 border-black bg-white shadow-[3px_3px_0px_#000000] transition-all focus-within:ring-2 focus-within:ring-black">
+          <div className="pl-3 pr-1.5 text-neutral-500 shrink-0">
+            <DuotoneHashIcon size={18} />
           </div>
 
           <input
@@ -89,7 +94,7 @@ export const QuickSaveBar: React.FC<QuickSaveBarProps> = ({
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder={t.quickSavePlaceholder}
-            className="w-full bg-transparent py-3.5 pr-10 text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+            className="min-w-0 w-full bg-transparent py-3.5 pr-10 text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
             disabled={isLoading}
           />
 
@@ -97,70 +102,56 @@ export const QuickSaveBar: React.FC<QuickSaveBarProps> = ({
           <button
             type="button"
             onClick={handlePasteClipboard}
-            className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-xl text-neutral-500 hover:text-neutral-900 active:scale-95 transition-transform cursor-pointer"
+            className="absolute right-2 flex h-9 w-9 items-center justify-center rounded-xl text-neutral-500 hover:text-neutral-900 active:scale-95 transition-transform cursor-pointer"
             title={t.pasteFromClipboard}
             aria-label={t.pasteFromClipboard}
           >
-            <Clipboard size={18} strokeWidth={2.2} />
+            <DuotoneClipboardIcon size={18} />
           </button>
         </div>
+
+        {/* Icon-Only Stop-Motion Photo Button (Inline next to +) */}
+        {onSelectImage && (
+          <>
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImagePick}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={isCompressingImage || isLoading}
+              className="flex h-[50px] w-[50px] sm:h-[52px] sm:w-[52px] shrink-0 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-neutral-50 transition-all disabled:opacity-70 cursor-pointer"
+              aria-label={isBR ? 'Salvar foto ou print' : 'Save photo or screenshot'}
+              title={isBR ? 'Salvar foto ou print' : 'Save photo or screenshot'}
+            >
+              {isCompressingImage ? (
+                <Loader2 size={22} className="animate-spin" />
+              ) : (
+                <StopMotionPhotoIcon size={24} />
+              )}
+            </button>
+          </>
+        )}
 
         {/* Big Yellow Plus Button */}
         <button
           type="submit"
           disabled={isLoading}
-          className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] text-black shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3e] transition-all disabled:opacity-70 cursor-pointer"
+          className="flex h-[50px] w-[50px] sm:h-[52px] sm:w-[52px] shrink-0 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] text-black shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3e] transition-all disabled:opacity-70 cursor-pointer"
           aria-label={t.save}
           title={t.save}
         >
           {isLoading ? (
             <Loader2 size={24} className="animate-spin text-black" />
           ) : (
-            <Plus size={26} strokeWidth={2.8} />
+            <DuotonePlusIcon size={26} />
           )}
         </button>
       </form>
-
-      {/* Compact secondary quick triggers: Print/Foto & Share Simulator */}
-      {(onSelectImage || onOpenShareSimulator) && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {onSelectImage && (
-            <>
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImagePick}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => imageInputRef.current?.click()}
-                disabled={isCompressingImage}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 transition-all cursor-pointer whitespace-nowrap"
-              >
-                {isCompressingImage ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <ImageIcon size={14} strokeWidth={2.4} />
-                )}
-                <span>Print / Foto</span>
-              </button>
-            </>
-          )}
-
-          {onOpenShareSimulator && (
-            <button
-              type="button"
-              onClick={onOpenShareSimulator}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 transition-all cursor-pointer whitespace-nowrap"
-            >
-              <Share2 size={14} strokeWidth={2.4} />
-              <span>Simular app</span>
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 };

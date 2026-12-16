@@ -15,9 +15,10 @@ import { NoteItem } from '../../types';
 import { useI18n } from '../../context/I18nContext';
 import { resolveNoteBannerUrl } from './notesBanners';
 import { useNotesCatalog } from './notesCatalogStore';
+import { getNoteFont } from './notesThemes';
+import { findStickerById } from './notesStickers';
 import { NOTE_TEMPLATES, NoteTemplateDefinition } from './notesTemplates';
 import { BookOriginRect } from './BookOpenOverlay';
-import { PhysicalBookCoverContent } from './PhysicalBookCard';
 import {
   SHELF_THEMES,
   ShelfThemeId,
@@ -124,6 +125,37 @@ function chunkBooks<T>(items: T[], size: number): T[][] {
   return rows;
 }
 
+const SPINE_HEIGHTS = [158, 176, 196, 166, 186, 204];
+const SPINE_WIDTHS = [44, 50, 56, 46, 52, 58];
+
+const CLASSIC_SPINE_PALETTES: Record<string, { bg: string; text: string; foil: string; border: string }> = {
+  midnight: { bg: '#1D223D', text: '#F6EFE0', foil: '#F2C96B', border: '#111426' },
+  'dark-academia': { bg: '#4E2620', text: '#F7EDE2', foil: '#E5BD76', border: '#2D1411' },
+  botanical: { bg: '#2C4F3E', text: '#F4F2EA', foil: '#D7C78E', border: '#1B3227' },
+  'cozy-paper': { bg: '#B98E5C', text: '#26190E', foil: '#FFF3DA', border: '#7C5A34' },
+  'soft-pink': { bg: '#CF7A97', text: '#FFF9FB', foil: '#FFE4EE', border: '#934C65' },
+  y2k: { bg: '#6C52AD', text: '#FFFFFF', foil: '#FFD7EF', border: '#463278' },
+  'tucky-yellow': { bg: '#D1971D', text: '#1E1608', foil: '#FFF6D6', border: '#8E620C' },
+  minimal: { bg: '#384152', text: '#F9FAFB', foil: '#CBD5E1', border: '#1F2937' },
+};
+
+function hashNoteId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function getBookSpineSpecs(note: NoteItem) {
+  const h = hashNoteId(note.id || note.title || 'book');
+  const height = SPINE_HEIGHTS[h % SPINE_HEIGHTS.length];
+  const width = SPINE_WIDTHS[(h >> 3) % SPINE_WIDTHS.length];
+  const palette = CLASSIC_SPINE_PALETTES[note.themeId];
+  return { height, width, palette };
+}
+
 export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
   notes,
   isLoading,
@@ -154,8 +186,8 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
   const [confirmDeleteNote, setConfirmDeleteNote] = useState<NoteItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [booksPerShelf, setBooksPerShelf] = useState<number>(() => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 640) return 4;
-    return 3;
+    if (typeof window !== 'undefined' && window.innerWidth >= 640) return 8;
+    return 5;
   });
 
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -196,7 +228,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(min-width: 640px)');
-    const update = () => setBooksPerShelf(mq.matches ? 4 : 3);
+    const update = () => setBooksPerShelf(mq.matches ? 8 : 5);
     update();
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
@@ -269,25 +301,40 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
     });
   };
 
-  const renderMiniBook = (note: NoteItem, colIndex: number) => {
+  const renderMiniBook = (note: NoteItem, colIndex: number, rowLength: number) => {
     const theme = getTheme(note.themeId);
+    const titleFont = getNoteFont(note.fontConfig?.titleFont || theme.defaultTitleFont);
+    const coverSticker = findStickerById(note.coverIcon || note.stickers?.[0]?.stickerId);
+    const { height, width, palette } = getBookSpineSpecs(note);
+
+    const spineBg = palette?.bg || (theme.isDarkSurface ? theme.elevatedSurface : theme.accent);
+    const spineText = palette?.text || (theme.isDarkSurface ? theme.textPrimary : '#FFFFFF');
+    const spineFoil = palette?.foil || note.colorConfig?.accentColor || theme.accent;
+    const spineBorder = palette?.border || theme.border;
+
     const actionsOpen = floatingActionsNoteId === note.id;
     const isHolding = holdingNoteId === note.id;
-    const shortMeta = note.noteDate || formatShortDate(note.updatedAt, isBR);
+    const shortYear = (() => {
+      try {
+        return new Date(note.updatedAt).getFullYear().toString().slice(-2);
+      } catch {
+        return '';
+      }
+    })();
 
     const floatAlignClass =
       colIndex === 0
         ? 'left-0'
-        : colIndex >= booksPerShelf - 1
+        : colIndex >= rowLength - 1
         ? 'right-0'
         : 'left-1/2 -translate-x-1/2';
 
     return (
       <div
         key={note.id}
-        className={`relative flex flex-col items-stretch ${actionsOpen ? 'z-30' : ''}`}
+        className={`relative flex shrink-0 flex-col items-center ${actionsOpen ? 'z-30' : ''}`}
       >
-        {/* Soft Floating Action Buttons above the long-pressed book (Pin / Delete only) */}
+        {/* Soft Floating Action Buttons above the long-pressed book spine (Pin / Delete only) */}
         {actionsOpen && (
           <div
             className={`absolute -top-14 ${floatAlignClass} z-40`}
@@ -321,19 +368,19 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
           </div>
         )}
 
-        {/* Pinned Satin Bookmark Ribbon peeking above top page edge */}
+        {/* Pinned Satin Bookmark Ribbon peeking above spine top */}
         {note.isPinned && (
           <div
-            className="pointer-events-none absolute -top-2 left-5 z-20 h-5 w-3 rounded-t-sm shadow-sm"
+            className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 h-4 w-2.5 rounded-t-sm shadow-sm"
             style={{
               background: 'linear-gradient(180deg, #FFD859 0%, #FFC629 65%, #D99B06 100%)',
-              clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%)',
+              clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%)',
             }}
             aria-hidden="true"
           />
         )}
 
-        {/* Realistic Thick Hardcover Mini-Book with Visibly Layered Paper Block (No 3-dots button) */}
+        {/* Closed Upright Classic Library Book Spine (No front cover, no white page block) */}
         <button
           type="button"
           onPointerDown={(e) => handleBookPointerDown(e, note.id)}
@@ -343,50 +390,64 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
           onPointerLeave={handleBookPointerEnd}
           onContextMenu={(e) => e.preventDefault()}
           onClick={(e) => handleBookClick(e, note)}
-          className={`tucky-shelf-book group relative aspect-[3/4] w-full text-left cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC629] rounded-r-[11px] rounded-l-[4px] transition-transform duration-200 ${
+          style={{
+            width: `${width}px`,
+            height: `${height}px`,
+            backgroundColor: spineBg,
+            borderColor: spineBorder,
+          }}
+          className={`tucky-spine-book group relative flex flex-col items-center justify-between overflow-hidden border text-center cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC629] ${
             actionsOpen
-              ? '-translate-y-2 scale-[1.04] ring-2 ring-[#FFC629] shadow-[0_18px_32px_rgba(36,24,29,0.42)]'
+              ? '-translate-y-2 scale-[1.04] ring-2 ring-[#FFC629] shadow-[0_18px_32px_rgba(36,24,29,0.45)]'
               : isHolding
               ? 'scale-[0.97]'
               : ''
           }`}
           aria-label={note.title || (isBR ? 'Abrir nota' : 'Open note')}
         >
-          {/* Back Hardcover Board Overhang */}
-          <div
-            className="pointer-events-none absolute top-[6px] right-0 bottom-0 left-[6px] rounded-r-[10px] rounded-l-[3px] border"
-            style={{
-              backgroundColor: theme.elevatedSurface,
-              borderColor: theme.border,
-            }}
-            aria-hidden="true"
-          />
+          {/* Cloth / leather texture + curved cylindrical spine shading */}
+          <div className="tucky-book-cloth-texture pointer-events-none absolute inset-0 z-10" aria-hidden="true" />
+          <div className="tucky-spine-cylinder pointer-events-none absolute inset-0 z-10" aria-hidden="true" />
 
-          {/* Thick Stacked Paper Block Margin (Right) */}
-          <div
-            className="tucky-book-paper-edge-right pointer-events-none absolute top-[4px] right-[2px] bottom-[8px] w-[11px] rounded-r-[4px]"
-            aria-hidden="true"
-          />
+          {/* Top Headband & Raised Binding Ribs (Nervuras) */}
+          <div className="relative z-20 w-full shrink-0 pt-2.5 px-0">
+            <div className="tucky-spine-rib" />
+            <div className="mx-2 my-1.5 h-[1.5px] rounded-full opacity-80" style={{ backgroundColor: spineFoil }} />
+            <div className="tucky-spine-rib" />
+          </div>
 
-          {/* Thick Stacked Paper Block Margin (Bottom) */}
-          <div
-            className="tucky-book-paper-edge-bottom pointer-events-none absolute right-[7px] bottom-[2px] left-[9px] h-[10px] rounded-b-[4px]"
-            aria-hidden="true"
-          />
+          {/* Vertical Spine Title + Optional Mini Emblem */}
+          <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col items-center justify-center px-1 py-2 overflow-hidden">
+            {coverSticker && (
+              <div className="mb-1.5 shrink-0 opacity-90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                {coverSticker.renderSvg(14)}
+              </div>
+            )}
+            <span
+              className="tucky-spine-title-vertical max-h-full overflow-hidden text-ellipsis whitespace-nowrap text-[11px] sm:text-xs font-bold tracking-wide leading-none"
+              style={{
+                fontFamily: titleFont.cssFamily,
+                color: spineText,
+                textShadow: '0 1px 2px rgba(0, 0, 0, 0.35)',
+              }}
+            >
+              {note.title || (isBR ? 'Sem título' : 'Untitled')}
+            </span>
+          </div>
 
-          {/* Front Hardcover Board offset to clearly reveal the thick cream pages */}
-          <div
-            className="relative h-[calc(100%-9px)] w-[calc(100%-10px)] overflow-hidden rounded-r-[10px] rounded-l-[3px] border shadow-[3px_3px_6px_rgba(20,12,6,0.28)]"
-            style={{
-              borderColor: theme.border,
-            }}
-          >
-            <PhysicalBookCoverContent
-              note={note}
-              isBR={isBR}
-              shortMeta={shortMeta}
-              sizeVariant="shelf"
-            />
+          {/* Bottom Raised Binding Ribs (Nervuras) + Library Year Mark */}
+          <div className="relative z-20 w-full shrink-0 pb-2">
+            <div className="tucky-spine-rib" />
+            <div className="mx-2 my-1.5 h-[1.5px] rounded-full opacity-80" style={{ backgroundColor: spineFoil }} />
+            <div className="tucky-spine-rib" />
+            {shortYear && (
+              <div
+                className="mt-1 text-[8px] font-black tracking-widest opacity-75"
+                style={{ color: spineFoil }}
+              >
+                ’{shortYear}
+              </div>
+            )}
           </div>
         </button>
       </div>
@@ -395,8 +456,8 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
 
   const renderShelfRow = (rowBooks: NoteItem[], key: string) => (
     <div key={key} className="relative">
-      <div className="relative z-20 grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-4 px-0 pb-0 items-end">
-        {rowBooks.map((book, idx) => renderMiniBook(book, idx))}
+      <div className="relative z-20 flex items-end justify-center sm:justify-start gap-2 sm:gap-2.5 px-1 pb-0">
+        {rowBooks.map((book, idx) => renderMiniBook(book, idx, rowBooks.length))}
       </div>
       {/* Bookshelf Plank extending slightly past book outer edges */}
       <div className="tucky-shelf-plank relative z-10 -mt-[2px] -mx-1.5" aria-hidden="true" />
@@ -634,9 +695,13 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
         {isLoading && notes.length === 0 ? (
           <div className="space-y-6">
             <div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 px-2.5 pb-1">
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className="aspect-[3/4] animate-pulse rounded-r-xl rounded-l-[4px] bg-black/10" />
+              <div className="flex items-end gap-2 px-1 pb-0">
+                {[172, 192, 162, 184, 170].map((h, n) => (
+                  <div
+                    key={n}
+                    style={{ height: `${h}px` }}
+                    className="w-12 animate-pulse rounded-t-[5px] bg-black/10"
+                  />
                 ))}
               </div>
               <div className="tucky-shelf-plank w-full" />

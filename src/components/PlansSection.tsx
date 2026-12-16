@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Check, Clock, Heart, Sparkles, ChevronDown, ChevronUp, Bell } from 'lucide-react';
+import { Calendar, Check, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { Collection, LinkItem, LinkStatus, LinkWhen } from '../types';
 import {
   getIntentionOption,
@@ -11,11 +11,9 @@ import {
 interface PlansSectionProps {
   links: LinkItem[];
   collections: Collection[];
-  remindersEnabled: boolean;
   onMarkStatus: (link: LinkItem, status: LinkStatus) => Promise<void> | void;
   onPostpone: (link: LinkItem, nextWhen: LinkWhen, scheduledDate?: string) => Promise<void> | void;
   onOpenDetail: (link: LinkItem) => void;
-  onEnableReminders?: () => void;
 }
 
 type PlanGroupKey = 'hoje' | 'fim_de_semana' | 'sem_pressa';
@@ -29,11 +27,9 @@ const GROUP_META: { key: PlanGroupKey; title: string; subtitle: string }[] = [
 export const PlansSection: React.FC<PlansSectionProps> = ({
   links,
   collections,
-  remindersEnabled,
   onMarkStatus,
   onPostpone,
   onOpenDetail,
-  onEnableReminders,
 }) => {
   const [postponingId, setPostponingId] = useState<string | null>(null);
   const [customDate, setCustomDate] = useState<string>(() => getLocalIsoDate());
@@ -64,21 +60,12 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
   const totalPendingPlans =
     grouped.hoje.length + grouped.fim_de_semana.length + grouped.sem_pressa.length;
 
-  const urgentInvitationCount = grouped.hoje.length + grouped.fim_de_semana.length;
-
   if (totalPendingPlans === 0) {
     return null;
   }
 
   const getCollectionName = (colId: string) =>
     collections.find((c) => c.id === colId)?.name || 'Coleção';
-
-  const invitationText =
-    grouped.hoje.length > 0 && grouped.fim_de_semana.length > 0
-      ? `Você separou ${grouped.hoje.length} ${grouped.hoje.length === 1 ? 'ideia' : 'ideias'} para hoje e ${grouped.fim_de_semana.length} para o fim de semana. Que tal escolher uma quando bater a vontade?`
-      : grouped.hoje.length > 0
-      ? `Você separou ${grouped.hoje.length} ${grouped.hoje.length === 1 ? 'coisa legal' : 'coisas legais'} para hoje. Sem cobrança — só um convite.`
-      : `Você tem ${grouped.fim_de_semana.length} ${grouped.fim_de_semana.length === 1 ? 'plano gostoso' : 'planos gostosos'} esperando pelo fim de semana.`;
 
   return (
     <section className="px-5 pt-4 pb-2" aria-label="Seus planos">
@@ -92,31 +79,6 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
           </span>
         </div>
       </div>
-
-      {/* Gentle invitation reminder for Hoje / Fim de semana */}
-      {urgentInvitationCount > 0 && (
-        <div className="mb-3.5 rounded-2xl border-2 border-black bg-[#FFF8DC] p-3 shadow-[2px_2px_0px_#000000] flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-black bg-[#FDC835] text-black">
-              <Sparkles size={15} strokeWidth={2.5} />
-            </div>
-            <p className="text-xs font-bold text-neutral-800 leading-relaxed">
-              {invitationText}
-            </p>
-          </div>
-          {!remindersEnabled && onEnableReminders && (
-            <button
-              type="button"
-              onClick={onEnableReminders}
-              className="shrink-0 min-h-[34px] inline-flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-[11px] font-black text-black hover:bg-neutral-50 cursor-pointer whitespace-nowrap"
-              title="Ativar lembretes gentis"
-            >
-              <Bell size={12} />
-              <span>Lembrar</span>
-            </button>
-          )}
-        </div>
-      )}
 
       <div className="space-y-4">
         {GROUP_META.map((group) => {
@@ -194,7 +156,7 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                         </div>
                       </div>
 
-                      {/* Quick Plan Actions: Fiz / Amei / Adiar */}
+                      {/* Quick Plan Actions: Fiz / Adiar */}
                       <div className="mt-2.5 pt-2.5 border-t border-black/10 flex flex-wrap items-center gap-2">
                         <button
                           type="button"
@@ -203,15 +165,6 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                         >
                           <Check size={14} strokeWidth={2.8} />
                           <span>Fiz</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => onMarkStatus(link, 'amei')}
-                          className="min-h-[38px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-[#FFE0EB] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:brightness-95 cursor-pointer"
-                        >
-                          <Heart size={13} strokeWidth={2.6} className="fill-rose-500 text-rose-600" />
-                          <span>Amei</span>
                         </button>
 
                         <button

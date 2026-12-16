@@ -13,7 +13,6 @@ import {
   Globe,
   ArrowRight,
   Check,
-  Heart,
   Image as ImageIcon,
 } from 'lucide-react';
 import { CollectionCard } from './CollectionCard';
@@ -547,11 +546,6 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                             <Check size={10} strokeWidth={3} /> Fiz
                           </span>
                         )}
-                        {link.status === 'amei' && (
-                          <span className="inline-flex items-center gap-0.5 font-black text-rose-600">
-                            <Heart size={10} strokeWidth={2.5} className="fill-rose-500" /> Amei
-                          </span>
-                        )}
                       </div>
 
                       {/* Domain and Favicon Row (Matching Screenshot: Instagram icon + Instagram) */}
@@ -756,11 +750,6 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                               {link.status === 'fiz' && (
                                 <span className="inline-flex items-center gap-0.5 font-black text-emerald-700">
                                   <Check size={10} strokeWidth={3} /> Fiz
-                                </span>
-                              )}
-                              {link.status === 'amei' && (
-                                <span className="inline-flex items-center gap-0.5 font-black text-rose-600">
-                                  <Heart size={10} strokeWidth={2.5} className="fill-rose-500" /> Amei
                                 </span>
                               )}
                             </div>

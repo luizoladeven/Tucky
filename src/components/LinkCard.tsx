@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { LinkItem } from '../types';
-import { Pin, MoreVertical, Check, Play, Loader2, Globe, Image as ImageIcon, Heart } from 'lucide-react';
+import { Pin, MoreVertical, Check, Play, Loader2, Globe, Image as ImageIcon } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { triggerHaptic } from '../utils/haptics';
 import { getIntentionOption, getWhenLabel, isImageOnlyUrl } from '../utils/shareUtils';
@@ -349,12 +349,9 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           {showIntentionLine && (
             <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-neutral-700 truncate">
               {link.status === 'fiz' && <Check size={10} strokeWidth={3} className="text-emerald-700 shrink-0" />}
-              {link.status === 'amei' && <Heart size={10} strokeWidth={2.5} className="fill-rose-500 text-rose-600 shrink-0" />}
               <span className="truncate">
                 {link.status === 'fiz'
                   ? `Fiz · ${intentionOpt.shortLabel}`
-                  : link.status === 'amei'
-                  ? `Amei · ${intentionOpt.shortLabel}`
                   : `${intentionOpt.label} · ${whenText}`}
               </span>
             </div>
@@ -469,11 +466,6 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           {link.status === 'fiz' && (
             <span className="inline-flex items-center gap-0.5 text-[10px] font-black text-emerald-700">
               <Check size={10} strokeWidth={3} /> Fiz
-            </span>
-          )}
-          {link.status === 'amei' && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-black text-rose-600">
-              <Heart size={10} className="fill-rose-500 text-rose-600" /> Amei
             </span>
           )}
           {link.tags.slice(0, 3).map((t) => (

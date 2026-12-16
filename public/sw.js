@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tucky-pwa-v5';
+const CACHE_NAME = 'tucky-pwa-v6';
 const SHARE_TEMP_CACHE = 'tucky-share-temp-v1';
 const SHARED_MEDIA_KEY = '/_shared_media_pending';
 
@@ -164,6 +164,42 @@ self.addEventListener('fetch', (event) => {
         .catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
+    })
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const action = data.action || 'home';
+  const id = data.id || '';
+  const targetParams = new URLSearchParams();
+  if (action) targetParams.set('notifAction', String(action));
+  if (id) targetParams.set('notifId', String(id));
+  const targetUrl = `/?${targetParams.toString()}`;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          await client.focus();
+          client.postMessage({
+            type: 'TUCKY_NOTIFICATION_ACTION',
+            action,
+            id,
+          });
+          return;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
     })
   );
 });

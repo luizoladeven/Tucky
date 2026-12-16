@@ -1,5 +1,11 @@
 import React from 'react';
-import { Settings, FolderPlus, Search, Globe, Pencil } from 'lucide-react';
+import {
+  DuotoneSettingsIcon,
+  DuotoneFolderPlusIcon,
+  DuotoneSearchIcon,
+  DuotoneGlobeIcon,
+  DuotoneNotesPenIcon,
+} from './DuotoneIcons';
 
 interface MainHeaderProps {
   onOpenSettings: () => void;
@@ -26,7 +32,7 @@ export const MainHeader: React.FC<MainHeaderProps> = ({
           aria-label="Settings"
           title="Settings"
         >
-          <Settings size={22} strokeWidth={2.2} className="text-neutral-900" />
+          <DuotoneSettingsIcon size={22} className="text-neutral-900" />
         </button>
 
         {onOpenLanding && (
@@ -35,7 +41,7 @@ export const MainHeader: React.FC<MainHeaderProps> = ({
             className="flex h-12 items-center gap-1.5 rounded-2xl border-2.5 border-black bg-[#FDC835] px-3.5 text-xs font-black uppercase tracking-wider text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-[#ffcf40] cursor-pointer"
             title="Landing Page / Site Oficial"
           >
-            <Globe size={16} strokeWidth={2.5} />
+            <DuotoneGlobeIcon size={17} />
             <span className="hidden sm:inline">Landing Page</span>
           </button>
         )}
@@ -49,7 +55,7 @@ export const MainHeader: React.FC<MainHeaderProps> = ({
           aria-label="New Collection"
           title="New Collection"
         >
-          <FolderPlus size={22} strokeWidth={2.2} className="text-neutral-900" />
+          <DuotoneFolderPlusIcon size={22} className="text-neutral-900" />
         </button>
 
         {onOpenNotes && (
@@ -59,7 +65,7 @@ export const MainHeader: React.FC<MainHeaderProps> = ({
             aria-label="Tucky Notes"
             title="Tucky Notes"
           >
-            <Pencil size={21} strokeWidth={2.2} className="text-neutral-900" />
+            <DuotoneNotesPenIcon size={21} className="text-neutral-900" />
           </button>
         )}
 
@@ -69,7 +75,7 @@ export const MainHeader: React.FC<MainHeaderProps> = ({
           aria-label="Search Library"
           title="Search Library"
         >
-          <Search size={22} strokeWidth={2.2} className="text-neutral-900" />
+          <DuotoneSearchIcon size={22} className="text-neutral-900" />
         </button>
       </div>
     </header>

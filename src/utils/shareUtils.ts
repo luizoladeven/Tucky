@@ -31,7 +31,6 @@ export const WHEN_OPTIONS: WhenOption[] = [
 export const STATUS_OPTIONS: { value: LinkStatus; label: string }[] = [
   { value: 'pendente', label: 'Pendentes' },
   { value: 'fiz', label: 'Fiz' },
-  { value: 'amei', label: 'Amei' },
 ];
 
 export function getIntentionOption(intention?: LinkIntention): IntentionOption {
@@ -370,7 +369,7 @@ export function matchesLinkQuery(link: LinkItem, query: string): boolean {
 
   const intentionOpt = getIntentionOption(link.intention);
   const whenLabel = getWhenLabel(link.when, link.scheduledDate).toLowerCase();
-  const statusLabel = link.status === 'fiz' ? 'fiz concluido' : link.status === 'amei' ? 'amei favorito' : 'pendente';
+  const statusLabel = link.status === 'fiz' ? 'fiz concluido' : 'pendente';
 
   return Boolean(
     link.title.toLowerCase().includes(q) ||

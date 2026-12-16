@@ -132,7 +132,7 @@ function mapLinkRow(r: any) {
     when: (r.when_bucket || 'sem_pressa') as 'hoje' | 'fim_de_semana' | 'data' | 'sem_pressa',
     scheduledDate: r.scheduled_date || undefined,
     intentionNote: r.intention_note || '',
-    status: (r.status || 'pendente') as 'pendente' | 'fiz' | 'amei',
+    status: (r.status === 'fiz' || r.status === 'amei' ? 'fiz' : 'pendente') as 'pendente' | 'fiz',
     completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : undefined,
     isImageItem: Boolean(r.is_image_item),
     isFlagged: Boolean(r.is_flagged),
@@ -1264,7 +1264,7 @@ export class StorageService {
 
     const allowedIntentions = new Set(['fazer', 'comprar', 'estudar', 'rever', 'guardar']);
     const allowedWhens = new Set(['hoje', 'fim_de_semana', 'data', 'sem_pressa']);
-    const allowedStatuses = new Set(['pendente', 'fiz', 'amei']);
+    const allowedStatuses = new Set(['pendente', 'fiz']);
 
     const intention = allowedIntentions.has(data.intention) ? data.intention : 'guardar';
     const whenBucket = allowedWhens.has(data.when) ? data.when : 'sem_pressa';
@@ -1272,8 +1272,9 @@ export class StorageService {
       ? data.scheduledDate.trim().slice(0, 32)
       : null;
     const intentionNote = typeof data.intentionNote === 'string' ? data.intentionNote.trim().slice(0, 280) : '';
-    const status = allowedStatuses.has(data.status) ? data.status : 'pendente';
-    const completedAt = (status === 'fiz' || status === 'amei')
+    const normalizedStatusInput = data.status === 'amei' ? 'fiz' : data.status;
+    const status = allowedStatuses.has(normalizedStatusInput) ? normalizedStatusInput : 'pendente';
+    const completedAt = status === 'fiz'
       ? (data.completedAt ? new Date(data.completedAt) : new Date())
       : null;
     const isImageItem = Boolean(data.isImageItem) || (typeof data.url === 'string' && data.url.startsWith('tucky://imagem/'));
@@ -1322,7 +1323,7 @@ export class StorageService {
 
     const allowedIntentions = new Set(['fazer', 'comprar', 'estudar', 'rever', 'guardar']);
     const allowedWhens = new Set(['hoje', 'fim_de_semana', 'data', 'sem_pressa']);
-    const allowedStatuses = new Set(['pendente', 'fiz', 'amei']);
+    const allowedStatuses = new Set(['pendente', 'fiz']);
 
     if (sanitizedUpdates.intention !== undefined && !allowedIntentions.has(sanitizedUpdates.intention)) {
       sanitizedUpdates.intention = 'guardar';
@@ -1345,9 +1346,10 @@ export class StorageService {
       delete sanitizedUpdates.intentionNote;
     }
     if (sanitizedUpdates.status !== undefined) {
-      const nextStatus = allowedStatuses.has(sanitizedUpdates.status) ? sanitizedUpdates.status : 'pendente';
+      const normalizedStatus = sanitizedUpdates.status === 'amei' ? 'fiz' : sanitizedUpdates.status;
+      const nextStatus = allowedStatuses.has(normalizedStatus) ? normalizedStatus : 'pendente';
       sanitizedUpdates.status = nextStatus;
-      if (nextStatus === 'fiz' || nextStatus === 'amei') {
+      if (nextStatus === 'fiz') {
         if (sanitizedUpdates.completedAt === undefined && sanitizedUpdates.completed_at === undefined) {
           sanitizedUpdates.completed_at = new Date();
         }
@@ -1581,8 +1583,7 @@ export class StorageService {
       ),
       this.query(
         `SELECT
-           COUNT(*) FILTER (WHERE status = 'fiz')::int AS completed_fiz_count,
-           COUNT(*) FILTER (WHERE status = 'amei')::int AS completed_amei_count,
+           COUNT(*) FILTER (WHERE status IN ('fiz', 'amei'))::int AS completed_fiz_count,
            COUNT(*) FILTER (WHERE COALESCE(status, 'pendente') = 'pendente' AND (when_bucket IN ('hoje', 'fim_de_semana', 'data') OR intention != 'guardar'))::int AS pending_plans_count
          FROM links
          WHERE user_id = $1 AND deleted_at IS NULL`,
@@ -1604,7 +1605,6 @@ export class StorageService {
       isPro: Boolean(r.is_pro),
       isManualPro: Boolean(r.is_manual_pro),
       completedFizCount: Number(st.completed_fiz_count || 0),
-      completedAmeiCount: Number(st.completed_amei_count || 0),
       pendingPlansCount: Number(st.pending_plans_count || 0),
       settings: {
         hapticFeedback: r.haptic_feedback !== null && r.haptic_feedback !== undefined ? Boolean(r.haptic_feedback) : true,

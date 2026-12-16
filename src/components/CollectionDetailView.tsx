@@ -91,7 +91,6 @@ interface CollectionDetailViewProps {
   onDeleteLink?: (link: LinkItem) => void;
   onShareLink?: (link: LinkItem) => void;
   onMoveLink?: (link: LinkItem) => void;
-  onOpenShareSimulator?: () => void;
 }
 
 const SubcollectionItem: React.FC<{
@@ -220,7 +219,6 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   onDeleteLink,
   onShareLink,
   onMoveLink,
-  onOpenShareSimulator,
 }) => {
   const { t, country } = useI18n();
   const isBR = country === 'BR';
@@ -1004,18 +1002,6 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
 
             {/* Action buttons in How Modal */}
             <div className="space-y-2">
-              {onOpenShareSimulator && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowHowModal(false);
-                    onOpenShareSimulator();
-                  }}
-                  className="w-full min-h-[44px] rounded-2xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed34c] transition-all cursor-pointer"
-                >
-                  Simular recebimento de outro app
-                </button>
-              )}
               <button
                 onClick={() => setShowHowModal(false)}
                 className="w-full min-h-[44px] rounded-2xl border-2.5 border-black bg-white py-3 text-xs font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all cursor-pointer"

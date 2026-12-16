@@ -22,7 +22,6 @@ import { TuckyMascot } from './components/TuckyMascot';
 import { TuckyCrown } from './components/TuckyCrown';
 import { AnnouncementModal } from './components/AnnouncementModal';
 import { PlansSection } from './components/PlansSection';
-import { ShareSimulatorModal } from './components/ShareSimulatorModal';
 import { LinkDetailModal } from './components/LinkDetailModal';
 import { DeckReaderView } from './components/DeckReaderView';
 import {
@@ -32,7 +31,7 @@ import {
   isImageOnlyUrl,
 } from './utils/shareUtils';
 import { triggerHaptic } from './utils/haptics';
-import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield, MessageSquare, Megaphone } from 'lucide-react';
+import { FolderPlus, Plus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { I18nProvider, useI18n } from './context/I18nContext';
 
@@ -150,7 +149,6 @@ function TuckyApp() {
   const [editingLink, setEditingLink] = useState<LinkItem | null>(null);
   const [addLinkDefaultUrl, setAddLinkDefaultUrl] = useState('');
   const [pendingSharedPayload, setPendingSharedPayload] = useState<SharedSavePayload | null>(null);
-  const [isShareSimulatorOpen, setIsShareSimulatorOpen] = useState(false);
   const [homeDetailLink, setHomeDetailLink] = useState<LinkItem | null>(null);
   const [isWaitingDeckOpen, setIsWaitingDeckOpen] = useState(false);
 
@@ -647,6 +645,9 @@ function TuckyApp() {
 
         const created = await api.createLink(data);
         setLinks((prev) => [created, ...prev]);
+        if ((created.when === 'hoje' || created.when === 'fim_de_semana') && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
         const targetCol = collections.find((c) => c.id === created.collectionId);
         showToast(
           targetCol
@@ -680,8 +681,6 @@ function TuckyApp() {
     showToast(
       status === 'fiz'
         ? (country === 'BR' ? 'Boa! Marcado como Fiz ✓' : 'Nice! Marked as Done ✓')
-        : status === 'amei'
-        ? (country === 'BR' ? 'Amei! Guardado nas suas conquistas ♥' : 'Loved! Saved to your achievements ♥')
         : (country === 'BR' ? 'Voltou para os planos.' : 'Moved back to plans.')
     );
     try {
@@ -962,30 +961,246 @@ function TuckyApp() {
     [links]
   );
 
-  // Gentle invitation browser notification once per day for Today / Weekend plans when reminders are enabled
+  const handleNotificationNavigation = useCallback((action?: string | null, id?: string | null) => {
+    if (!action) return;
+    if (action === 'waiting') {
+      setActiveScreen('main');
+      setIsWaitingDeckOpen(true);
+    } else if (action === 'announcement' && id) {
+      setActiveScreen('main');
+      setActiveAnnouncementId(id);
+    } else if (action === 'feedback') {
+      setActiveScreen('feedback-history');
+    } else if (action === 'plans') {
+      setActiveScreen('main');
+    }
+  }, []);
+
+  // Listen for notification clicks (URL query on cold launch & SW postMessage when open)
   useEffect(() => {
-    if (viewMode !== 'app' || isLoading || !settings.reminders) return;
+    if (viewMode !== 'app') return;
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const notifAction = urlParams.get('notifAction');
+      const notifId = urlParams.get('notifId');
+      if (notifAction) {
+        handleNotificationNavigation(notifAction, notifId);
+        urlParams.delete('notifAction');
+        urlParams.delete('notifId');
+        const nextQuery = urlParams.toString();
+        const nextUrl = window.location.pathname + (nextQuery ? `?${nextQuery}` : '') + window.location.hash;
+        window.history.replaceState({}, document.title, nextUrl);
+      }
+    } catch {}
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      const onSwMessage = (event: MessageEvent) => {
+        if (event.data && event.data.type === 'TUCKY_NOTIFICATION_ACTION') {
+          handleNotificationNavigation(event.data.action, event.data.id);
+        }
+      };
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+      return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
+    }
+  }, [viewMode, handleNotificationNavigation]);
+
+  const dispatchOsNotification = useCallback(
+    async ({
+      title,
+      body,
+      tag,
+      action,
+      id,
+    }: {
+      title: string;
+      body: string;
+      tag: string;
+      action: 'waiting' | 'plans' | 'announcement' | 'feedback';
+      id?: string;
+    }) => {
+      if (typeof window === 'undefined' || !('Notification' in window)) return false;
+      if (Notification.permission !== 'granted') return false;
+
+      try {
+        if ('serviceWorker' in navigator) {
+          const registration = await navigator.serviceWorker.getRegistration();
+          if (registration && 'showNotification' in registration) {
+            await registration.showNotification(title, {
+              body,
+              icon: '/pwa-192x192.png',
+              badge: '/pwa-192x192.png',
+              tag,
+              data: { action, id },
+            });
+            return true;
+          }
+        }
+      } catch {}
+
+      try {
+        const notif = new Notification(title, {
+          body,
+          icon: '/pwa-192x192.png',
+          tag,
+        });
+        notif.onclick = () => {
+          try {
+            window.focus();
+          } catch {}
+          handleNotificationNavigation(action, id);
+          notif.close();
+        };
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [handleNotificationNavigation]
+  );
+
+  // Request OS notification permission cleanly once when user has pending alerts/reminders
+  useEffect(() => {
+    if (viewMode !== 'app' || isLoading) return;
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'default') return;
+
+    const hasPendingAlerts =
+      settings.reminders ||
+      waitingLinks.length > 0 ||
+      unreadAnnouncements.length > 0 ||
+      unreadFeedbackReplies.length > 0;
+    if (!hasPendingAlerts) return;
+
+    try {
+      if (sessionStorage.getItem('tucky_notif_perm_asked') === '1') return;
+      sessionStorage.setItem('tucky_notif_perm_asked', '1');
+    } catch {}
+
+    Notification.requestPermission().catch(() => {});
+  }, [viewMode, isLoading, settings.reminders, waitingLinks.length, unreadAnnouncements.length, unreadFeedbackReplies.length]);
+
+  // Send real mobile/OS notifications instead of cluttering the Home screen with banners
+  useEffect(() => {
+    if (viewMode !== 'app' || isLoading) return;
     if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
 
     const todayKey = new Date().toISOString().slice(0, 10);
-    try {
-      if (localStorage.getItem('tucky_plan_notif_date') === todayKey) return;
-    } catch {}
 
-    const hojeCount = links.filter((l) => !l.deletedAt && getPlanGroupForLink(l) === 'hoje').length;
-    const weekendCount = links.filter((l) => !l.deletedAt && getPlanGroupForLink(l) === 'fim_de_semana').length;
-    if (hojeCount === 0 && weekendCount === 0) return;
+    // 1. Waiting links review
+    if (waitingLinks.length > 0) {
+      const waitKey = `${todayKey}:${waitingLinks.length}`;
+      let prevWaitKey = '';
+      try {
+        prevWaitKey = localStorage.getItem('tucky_os_notif_waiting') || '';
+      } catch {}
+      if (prevWaitKey !== waitKey) {
+        dispatchOsNotification({
+          title: isBR ? 'Tucky · Links aguardando' : 'Tucky · Waiting links',
+          body: isBR
+            ? `Você tem ${waitingLinks.length} ${waitingLinks.length === 1 ? 'novo link aguardando' : 'novos links aguardando'} revisão.`
+            : `You have ${waitingLinks.length} new ${waitingLinks.length === 1 ? 'link' : 'links'} waiting for review.`,
+          tag: `tucky-waiting-${todayKey}`,
+          action: 'waiting',
+        }).then((sent) => {
+          if (sent) {
+            try {
+              localStorage.setItem('tucky_os_notif_waiting', waitKey);
+            } catch {}
+          }
+        });
+      }
+    }
 
-    const body =
-      hojeCount > 0
-        ? `Você separou ${hojeCount} ${hojeCount === 1 ? 'ideia leve para hoje' : 'ideias leves para hoje'}. Quer dar uma olhada?`
-        : `Tem ${weekendCount} ${weekendCount === 1 ? 'plano esperando' : 'planos esperando'} pelo seu fim de semana quando quiser.`;
+    // 2. Today / Weekend plans gentle invitation (when reminders enabled)
+    if (settings.reminders) {
+      let prevPlanDate = '';
+      try {
+        prevPlanDate = localStorage.getItem('tucky_plan_notif_date') || '';
+      } catch {}
+      if (prevPlanDate !== todayKey) {
+        const hojeCount = links.filter((l) => !l.deletedAt && getPlanGroupForLink(l) === 'hoje').length;
+        const weekendCount = links.filter((l) => !l.deletedAt && getPlanGroupForLink(l) === 'fim_de_semana').length;
+        if (hojeCount > 0 || weekendCount > 0) {
+          const body =
+            hojeCount > 0
+              ? `Você separou ${hojeCount} ${hojeCount === 1 ? 'ideia leve para hoje' : 'ideias leves para hoje'}. Quer dar uma olhada?`
+              : `Tem ${weekendCount} ${weekendCount === 1 ? 'plano esperando' : 'planos esperando'} pelo seu fim de semana quando quiser.`;
+          dispatchOsNotification({
+            title: 'Tucky · Seus planos',
+            body,
+            tag: `tucky-plans-${todayKey}`,
+            action: 'plans',
+          }).then((sent) => {
+            if (sent) {
+              try {
+                localStorage.setItem('tucky_plan_notif_date', todayKey);
+              } catch {}
+            }
+          });
+        }
+      }
+    }
 
-    try {
-      new Notification('Tucky — Seus planos', { body, icon: '/pwa-192x192.png' });
-      localStorage.setItem('tucky_plan_notif_date', todayKey);
-    } catch {}
-  }, [viewMode, isLoading, settings.reminders, links]);
+    // 3. Official Announcements
+    if (unreadAnnouncements.length > 0) {
+      const notif = unreadAnnouncements[0];
+      const annId = notif.announcementId || notif.referenceId || notif.id;
+      let sentIds: string[] = [];
+      try {
+        sentIds = JSON.parse(localStorage.getItem('tucky_os_notif_anns') || '[]');
+      } catch {}
+      if (annId && !sentIds.includes(annId)) {
+        dispatchOsNotification({
+          title: isBR ? 'Tucky · Comunicado Oficial' : 'Tucky · Official Announcement',
+          body: notif.title || (isBR ? 'Toque para ler as novidades do Tucky.' : 'Tap to read the latest update.'),
+          tag: `tucky-ann-${annId}`,
+          action: 'announcement',
+          id: annId,
+        }).then((sent) => {
+          if (sent) {
+            try {
+              localStorage.setItem('tucky_os_notif_anns', JSON.stringify([...sentIds.slice(-15), annId]));
+            } catch {}
+          }
+        });
+      }
+    }
+
+    // 4. Feedback Replies
+    if (unreadFeedbackReplies.length > 0) {
+      const fbNotif = unreadFeedbackReplies[0];
+      const fbId = fbNotif.id || fbNotif.referenceId || 'latest';
+      let sentFbIds: string[] = [];
+      try {
+        sentFbIds = JSON.parse(localStorage.getItem('tucky_os_notif_fbs') || '[]');
+      } catch {}
+      if (!sentFbIds.includes(fbId)) {
+        dispatchOsNotification({
+          title: isBR ? 'Tucky respondeu seu feedback' : 'Tucky replied to your feedback',
+          body: fbNotif.message || (isBR ? 'Toque para ver a resposta da equipe.' : 'Tap to view the reply.'),
+          tag: `tucky-fb-${fbId}`,
+          action: 'feedback',
+          id: fbId,
+        }).then((sent) => {
+          if (sent) {
+            try {
+              localStorage.setItem('tucky_os_notif_fbs', JSON.stringify([...sentFbIds.slice(-15), fbId]));
+            } catch {}
+          }
+        });
+      }
+    }
+  }, [
+    viewMode,
+    isLoading,
+    isBR,
+    settings.reminders,
+    links,
+    waitingLinks.length,
+    unreadAnnouncements,
+    unreadFeedbackReplies,
+    dispatchOsNotification,
+  ]);
 
   // Dedicated Admin Panel View Mode (Lazy Loaded)
   if (viewMode === 'admin') {
@@ -1111,7 +1326,7 @@ function TuckyApp() {
               onOpenSearch={() => setActiveScreen('search')}
             />
 
-            {/* Quick Save Bar with URL input, image pick, share simulator & validation */}
+            {/* Quick Save Bar with URL input, stop-motion photo pick & validation */}
             <QuickSaveBar
               onSave={handleQuickSave}
               onSelectImage={(imageDataUrl, fileName) => {
@@ -1125,7 +1340,6 @@ function TuckyApp() {
                 });
                 setIsAddLinkOpen(true);
               }}
-              onOpenShareSimulator={() => setIsShareSimulatorOpen(true)}
               onEmptySubmit={() =>
                 setAlertConfig({
                   isOpen: true,
@@ -1136,117 +1350,13 @@ function TuckyApp() {
               isLoading={isQuickSaving}
             />
 
-            {/* Notification Banner: Links Waiting */}
-            {waitingLinks.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                onClick={() => {
-                  setIsWaitingDeckOpen(true);
-                }}
-                className="tucky-banner-green mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="tucky-banner-green-icon flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
-                    <Bell size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-black">
-                      {isBR
-                        ? `${waitingLinks.length} ${waitingLinks.length === 1 ? 'novo link aguardando' : 'novos links aguardando'}`
-                        : `${waitingLinks.length} new link${waitingLinks.length > 1 ? 's' : ''} waiting`}
-                    </h4>
-                    <p className="text-xs font-bold text-black/70">
-                      {isBR ? 'Revisar e definir intenção agora' : 'Review & set intention now'}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
-              </motion.div>
-            )}
-
-            {/* Notification Banner: Announcements */}
-            {unreadAnnouncements.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                onClick={() => {
-                  const notif = unreadAnnouncements[0];
-                  const annId = notif.announcementId || notif.referenceId || notif.id;
-                  setActiveAnnouncementId(annId);
-                }}
-                className="tucky-banner-yellow mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#FFE600] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="tucky-banner-yellow-icon flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] text-black">
-                    <Megaphone size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-black">
-                      {isBR ? 'Novo Comunicado Oficial' : 'New Official Announcement'}
-                    </h4>
-                    <p className="text-xs font-bold text-black/80">
-                      {isBR ? 'Toque para ler e ver as novidades' : 'Tap to read and view updates'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {unreadAnnouncements.length > 1 && (
-                    <span className="tucky-banner-yellow-badge rounded-full bg-black px-2 py-0.5 text-[10px] font-black text-[#FFE600]">
-                      {unreadAnnouncements.length}
-                    </span>
-                  )}
-                  <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
-                </div>
-              </motion.div>
-            )}
-
-            {/* Notification Banner: Feedback Reply */}
-            {unreadFeedbackReplies.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                onClick={() => {
-                  setActiveScreen('feedback-history');
-                }}
-                className="tucky-banner-green mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="tucky-banner-green-icon flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#85E3A0] shadow-[1.5px_1.5px_0px_#000000] text-black">
-                    <MessageSquare size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-black">
-                      {isBR ? 'O Tucky respondeu seu feedback' : 'O Tucky responded to your feedback'}
-                    </h4>
-                    <p className="text-xs font-bold text-black/70">
-                      {isBR ? 'Toque para ver a resposta' : 'Tap to view the response'}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
-              </motion.div>
-            )}
-
             {/* Seus planos (Hoje / Fim de semana / Sem pressa) */}
             <PlansSection
               links={links}
               collections={collections}
-              remindersEnabled={settings.reminders}
               onMarkStatus={handleMarkLinkStatus}
               onPostpone={handlePostponeLink}
               onOpenDetail={(link) => setHomeDetailLink(link)}
-              onEnableReminders={async () => {
-                if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-                  await Notification.requestPermission().catch(() => {});
-                }
-                setSettings((prev) => ({ ...prev, reminders: true }));
-                try {
-                  const updated = await api.updateSettings({ reminders: true });
-                  setSettings((prev) => ({ ...prev, ...updated }));
-                } catch {}
-                showToast(isBR ? 'Convites gentis de planos ativados!' : 'Gentle plan reminders enabled!');
-              }}
             />
 
             {/* Collections Section */}
@@ -1448,7 +1558,6 @@ function TuckyApp() {
               onDeleteLink={handleDeleteLink}
               onShareLink={handleShareLink}
               onMoveLink={handleOpenMoveLink}
-              onOpenShareSimulator={() => setIsShareSimulatorOpen(true)}
             />
           </motion.div>
         )}
@@ -1603,24 +1712,6 @@ function TuckyApp() {
             setIsAddLinkOpen(false);
             setPendingSharedPayload(null);
             setHomeDetailLink(existing);
-          }}
-        />
-
-        {/* MODAL: Share Simulator (Browser / Desktop / iOS Fallback) */}
-        <ShareSimulatorModal
-          isOpen={isShareSimulatorOpen}
-          onClose={() => setIsShareSimulatorOpen(false)}
-          onSimulateReceive={(payload) => {
-            setEditingLink(null);
-            setAddLinkDefaultUrl('');
-            setPendingSharedPayload({
-              title: payload.title,
-              text: payload.text,
-              url: payload.url,
-              sourceLabel: 'Simulação · App externo',
-            });
-            setIsShareSimulatorOpen(false);
-            setIsAddLinkOpen(true);
           }}
         />
 
