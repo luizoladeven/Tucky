@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Collection, LinkItem, UserSettings, ActiveScreen } from './types';
+import { Collection, LinkItem, LinkStatus, LinkWhen, UserSettings, ActiveScreen } from './types';
 import { api } from './services/api';
 import { MainHeader } from './components/MainHeader';
 import { QuickSaveBar } from './components/QuickSaveBar';
 import { CollectionCard } from './components/CollectionCard';
 import { CollectionHoldMenu } from './components/CollectionHoldMenu';
 import { AddCollectionModal } from './components/AddCollectionModal';
-import { AddLinkModal } from './components/AddLinkModal';
+import { AddLinkModal, SharedSavePayload } from './components/AddLinkModal';
 import { CollectionDetailView } from './components/CollectionDetailView';
 import { HoldActionsSheet } from './components/HoldActionsSheet';
 import { MoveCollectionSheet } from './components/MoveCollectionSheet';
@@ -21,6 +21,16 @@ import { ToastContainer, ToastMessage } from './components/Toast';
 import { TuckyMascot } from './components/TuckyMascot';
 import { TuckyCrown } from './components/TuckyCrown';
 import { AnnouncementModal } from './components/AnnouncementModal';
+import { PlansSection } from './components/PlansSection';
+import { ShareSimulatorModal } from './components/ShareSimulatorModal';
+import { LinkDetailModal } from './components/LinkDetailModal';
+import { DeckReaderView } from './components/DeckReaderView';
+import {
+  compressImageFile,
+  extractUrlFromSharedText,
+  getPlanGroupForLink,
+  isImageOnlyUrl,
+} from './utils/shareUtils';
 import { triggerHaptic } from './utils/haptics';
 import { FolderPlus, Plus, Crown, Bell, ChevronRight, Globe, LogIn, Shield, MessageSquare, Megaphone } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -30,6 +40,8 @@ import { LoginView } from './components/LoginView';
 import { LandingView } from './components/landing/LandingView';
 import AdminApp from './admin/AdminApp';
 import { NotesModule } from './features/notes/NotesModule';
+
+const PENDING_SHARE_STORAGE_KEY = 'tucky_pending_share';
 
 function TuckyApp() {
   const { t, locale, country, setLocale, config, userProfile, updateUserId } = useI18n();
@@ -137,6 +149,10 @@ function TuckyApp() {
   const [isAddLinkOpen, setIsAddLinkOpen] = useState(false);
   const [editingLink, setEditingLink] = useState<LinkItem | null>(null);
   const [addLinkDefaultUrl, setAddLinkDefaultUrl] = useState('');
+  const [pendingSharedPayload, setPendingSharedPayload] = useState<SharedSavePayload | null>(null);
+  const [isShareSimulatorOpen, setIsShareSimulatorOpen] = useState(false);
+  const [homeDetailLink, setHomeDetailLink] = useState<LinkItem | null>(null);
+  const [isWaitingDeckOpen, setIsWaitingDeckOpen] = useState(false);
 
   const [isHoldActionsOpen, setIsHoldActionsOpen] = useState(false);
   const [holdLink, setHoldLink] = useState<LinkItem | null>(null);
@@ -234,10 +250,81 @@ function TuckyApp() {
     }
   }, [selectedCollection?.id]);
 
+  const consumePendingShare = useCallback(async (): Promise<SharedSavePayload | null> => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const isShared = urlParams.get('shared') === '1';
+      if (isShared) {
+        const sharedUrl = urlParams.get('url') || '';
+        const sharedText = urlParams.get('text') || '';
+        const sharedTitle = urlParams.get('title') || '';
+        const hasMedia = urlParams.get('hasMedia') === '1';
+
+        let imageDataUrl: string | undefined;
+        if (hasMedia) {
+          try {
+            const mediaRes = await fetch('/_shared_media_pending');
+            if (mediaRes.ok) {
+              const blob = await mediaRes.blob();
+              if (blob.size > 0) {
+                const file = new File([blob], 'shared-image.jpg', { type: blob.type || 'image/jpeg' });
+                const compressed = await compressImageFile(file);
+                imageDataUrl = compressed.dataUrl;
+              }
+            }
+          } catch (mediaErr) {
+            console.warn('Could not read shared media cache:', mediaErr);
+          }
+        }
+
+        ['shared', 'url', 'text', 'title', 'hasMedia'].forEach((k) => urlParams.delete(k));
+        const newQuery = urlParams.toString();
+        const newUrl = window.location.pathname + (newQuery ? `?${newQuery}` : '') + window.location.hash;
+        window.history.replaceState({}, document.title, newUrl);
+
+        if (sharedUrl || sharedText || sharedTitle || imageDataUrl) {
+          const payload: SharedSavePayload = {
+            url: sharedUrl,
+            text: sharedText,
+            title: sharedTitle,
+            imageDataUrl,
+            isImageItem: Boolean(imageDataUrl && !sharedUrl && !sharedText),
+            sourceLabel: 'Compartilhado para o Tucky',
+          };
+          sessionStorage.setItem(PENDING_SHARE_STORAGE_KEY, JSON.stringify(payload));
+          return payload;
+        }
+      }
+
+      const cachedRaw = sessionStorage.getItem(PENDING_SHARE_STORAGE_KEY);
+      if (cachedRaw) {
+        return JSON.parse(cachedRaw) as SharedSavePayload;
+      }
+    } catch (err) {
+      console.warn('Pending share parse error:', err);
+    }
+    return null;
+  }, []);
+
+  const openPendingShareIfPresent = useCallback(async () => {
+    const payload = await consumePendingShare();
+    if (!payload) return;
+    try {
+      sessionStorage.removeItem(PENDING_SHARE_STORAGE_KEY);
+    } catch {}
+    setEditingLink(null);
+    setAddLinkDefaultUrl('');
+    setPendingSharedPayload(payload);
+    setActiveScreen('main');
+    setIsAddLinkOpen(true);
+  }, [consumePendingShare]);
+
   // Initial Load
   useEffect(() => {
     async function loadInitialData() {
       try {
+        await consumePendingShare();
+
         const authData = localStorage.getItem('tucky_auth_user');
         if (!authData) {
           setViewMode('landing');
@@ -268,6 +355,7 @@ function TuckyApp() {
           }
         }
         setViewMode('app');
+        await openPendingShareIfPresent();
 
         // Check if returning from checkout
         const urlParams = new URLSearchParams(window.location.search);
@@ -343,85 +431,18 @@ function TuckyApp() {
     showToast(country === 'BR' ? 'Bem-vindo ao Tucky! Salve seu primeiro link.' : 'Welcome to Tucky! Save your first link.');
   };
 
-  // Quick Save link handler with immediate saving animation and metadata preview
-  const handleQuickSave = async (rawUrl: string) => {
-    const linksTodayCount = links.filter((l) => {
-      const d = new Date(l.createdAt);
-      const now = new Date();
-      return (
-        d.getDate() === now.getDate() &&
-        d.getMonth() === now.getMonth() &&
-        d.getFullYear() === now.getFullYear()
-      );
-    }).length;
-
-    if (!settings.isPro && linksTodayCount >= 4) {
-      setGoProSubtitle(
-        country === 'BR'
-          ? 'Salvar mais de 4 links por dia é um recurso Pro.\nVeja o que você ganha com o Pro:'
-          : "Saving more than 4 links a day is a Pro feature.\nHere's what you get with Pro:"
-      );
-      setIsGoProModalOpen(true);
-      return;
-    }
-
-    setIsQuickSaving(true);
-    let domain = '';
-    try {
-      domain = new URL(rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`).hostname.replace('www.', '');
-    } catch {}
-
-    const defaultCol = selectedCollection?.id || collections[0]?.id || '';
-    const tempId = 'temp_' + Date.now();
-
-    // Optimistic temporary link showing isSaving: true immediately (matching Screenshot 1)
-    const tempLink: LinkItem = {
-      id: tempId,
-      url: rawUrl,
-      title: domain || rawUrl,
-      description: '',
-      imageUrl: '',
-      domain: domain || 'web',
-      collectionId: defaultCol,
-      tags: [],
-      isPinned: false,
-      isSaving: true,
-      isNew: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    setLinks((prev) => [tempLink, ...prev]);
-
-    try {
-      const meta = await api.fetchMetadata(rawUrl);
-      const created = await api.createLink({
-        url: meta.url || rawUrl,
-        title: meta.title || domain || rawUrl,
-        description: meta.description || '',
-        imageUrl: meta.imageUrl || '',
-        favicon: meta.favicon || '',
-        domain: meta.domain || domain || 'web',
-        collectionId: defaultCol,
-        tags: [],
-        isPinned: false,
-        isVideo: meta.isVideo,
-        isNew: true,
-        isSaving: false,
-      });
-
-      // Replace tempLink with the resolved created link
-      setLinks((prev) => prev.map((l) => (l.id === tempId ? created : l)));
-      const targetCol = collections.find((c) => c.id === defaultCol);
-      showToast(t.savedToCollection(targetCol?.name || (country === 'BR' ? 'Coleção' : 'Collection')));
-    } catch (err: any) {
-      console.error('Quick save error:', err);
-      // Remove temp link on error
-      setLinks((prev) => prev.filter((l) => l.id !== tempId));
-      showToast(country === 'BR' ? 'Erro ao salvar link, tente novamente.' : 'Could not save link, please try again.', 'error');
-    } finally {
-      setIsQuickSaving(false);
-    }
+  // Open prefilled Quick Save Sheet from home bar (pasted URL or mixed text)
+  const handleQuickSave = async (rawInput: string) => {
+    const { extractedUrl, cleanText } = extractUrlFromSharedText(rawInput);
+    setEditingLink(null);
+    setAddLinkDefaultUrl('');
+    setPendingSharedPayload({
+      url: extractedUrl || rawInput,
+      text: extractedUrl ? cleanText : '',
+      title: '',
+      sourceLabel: undefined,
+    });
+    setIsAddLinkOpen(true);
   };
 
   const handleRefreshMetadata = async (link: LinkItem): Promise<LinkItem | null> => {
@@ -601,8 +622,8 @@ function TuckyApp() {
     try {
       if (data.id) {
         const updated = await api.updateLink(data.id, data);
-        setLinks((prev) => prev.map((l) => (l.id === data.id ? updated : l)));
-        showToast(country === 'BR' ? 'Link atualizado' : 'Link updated');
+        setLinks((prev) => prev.map((l) => (l.id === data.id ? { ...l, ...updated } : l)));
+        showToast(country === 'BR' ? 'Item atualizado' : 'Item updated');
       } else {
         const linksTodayCount = links.filter((l) => {
           const d = new Date(l.createdAt);
@@ -626,10 +647,78 @@ function TuckyApp() {
 
         const created = await api.createLink(data);
         setLinks((prev) => [created, ...prev]);
-        showToast(country === 'BR' ? 'Link salvo no Tucky!' : 'Link saved to Tucky!');
+        const targetCol = collections.find((c) => c.id === created.collectionId);
+        showToast(
+          targetCol
+            ? t.savedToCollection(targetCol.name)
+            : (country === 'BR' ? 'Salvo no Tucky!' : 'Saved to Tucky!')
+        );
       }
     } catch (err) {
-      handleApiError(err, 'Falha ao salvar link', 'Failed to save link');
+      handleApiError(err, 'Falha ao salvar item', 'Failed to save item');
+    }
+  };
+
+  const handleUpdateLinkById = async (id: string, updates: Partial<LinkItem>) => {
+    try {
+      const updated = await api.updateLink(id, updates);
+      setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updated } : l)));
+    } catch (err) {
+      handleApiError(err, 'Erro ao atualizar item', 'Failed to update item');
+    }
+  };
+
+  const handleMarkLinkStatus = async (link: LinkItem, status: LinkStatus) => {
+    const nextCompletedAt = status === 'pendente' ? null : new Date().toISOString();
+    setLinks((prev) =>
+      prev.map((l) =>
+        l.id === link.id
+          ? { ...l, status, isNew: false, completedAt: nextCompletedAt }
+          : l
+      )
+    );
+    showToast(
+      status === 'fiz'
+        ? (country === 'BR' ? 'Boa! Marcado como Fiz ✓' : 'Nice! Marked as Done ✓')
+        : status === 'amei'
+        ? (country === 'BR' ? 'Amei! Guardado nas suas conquistas ♥' : 'Loved! Saved to your achievements ♥')
+        : (country === 'BR' ? 'Voltou para os planos.' : 'Moved back to plans.')
+    );
+    try {
+      const updated = await api.updateLink(link.id, { status, isNew: false });
+      setLinks((prev) => prev.map((l) => (l.id === link.id ? { ...l, ...updated } : l)));
+    } catch (err) {
+      setLinks((prev) => prev.map((l) => (l.id === link.id ? link : l)));
+      handleApiError(err, 'Erro ao atualizar status', 'Failed to update status');
+    }
+  };
+
+  const handlePostponeLink = async (link: LinkItem, nextWhen: LinkWhen, scheduledDate?: string) => {
+    const nextScheduledDate = nextWhen === 'data' ? (scheduledDate || null) : null;
+    setLinks((prev) =>
+      prev.map((l) =>
+        l.id === link.id
+          ? { ...l, when: nextWhen, scheduledDate: nextScheduledDate, isNew: false }
+          : l
+      )
+    );
+    showToast(
+      nextWhen === 'fim_de_semana'
+        ? (country === 'BR' ? 'Combinado! Ficou para o fim de semana.' : 'Rescheduled for the weekend.')
+        : nextWhen === 'sem_pressa'
+        ? (country === 'BR' ? 'Guardado sem pressa.' : 'Saved for whenever.')
+        : (country === 'BR' ? 'Reagendado sem pressa!' : 'Rescheduled smoothly!')
+    );
+    try {
+      const updated = await api.updateLink(link.id, {
+        when: nextWhen,
+        scheduledDate: nextScheduledDate,
+        isNew: false,
+      });
+      setLinks((prev) => prev.map((l) => (l.id === link.id ? { ...l, ...updated } : l)));
+    } catch (err) {
+      setLinks((prev) => prev.map((l) => (l.id === link.id ? link : l)));
+      handleApiError(err, 'Erro ao reagendar item', 'Failed to reschedule item');
     }
   };
 
@@ -723,6 +812,7 @@ function TuckyApp() {
   };
 
   const handleOpenUrl = (url: string) => {
+    if (!url || isImageOnlyUrl(url)) return;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -862,6 +952,41 @@ function TuckyApp() {
     return list.filter((n) => n && (n.type === 'announcement' || n.announcementId) && !n.readAt);
   }, [notifications]);
 
+  const activeHomeDetailLink = useMemo(() => {
+    if (!homeDetailLink) return null;
+    return links.find((l) => l.id === homeDetailLink.id) || homeDetailLink;
+  }, [homeDetailLink, links]);
+
+  const waitingLinks = useMemo(
+    () => links.filter((l) => !l.deletedAt && l.isNew),
+    [links]
+  );
+
+  // Gentle invitation browser notification once per day for Today / Weekend plans when reminders are enabled
+  useEffect(() => {
+    if (viewMode !== 'app' || isLoading || !settings.reminders) return;
+    if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    try {
+      if (localStorage.getItem('tucky_plan_notif_date') === todayKey) return;
+    } catch {}
+
+    const hojeCount = links.filter((l) => !l.deletedAt && getPlanGroupForLink(l) === 'hoje').length;
+    const weekendCount = links.filter((l) => !l.deletedAt && getPlanGroupForLink(l) === 'fim_de_semana').length;
+    if (hojeCount === 0 && weekendCount === 0) return;
+
+    const body =
+      hojeCount > 0
+        ? `Você separou ${hojeCount} ${hojeCount === 1 ? 'ideia leve para hoje' : 'ideias leves para hoje'}. Quer dar uma olhada?`
+        : `Tem ${weekendCount} ${weekendCount === 1 ? 'plano esperando' : 'planos esperando'} pelo seu fim de semana quando quiser.`;
+
+    try {
+      new Notification('Tucky — Seus planos', { body, icon: '/pwa-192x192.png' });
+      localStorage.setItem('tucky_plan_notif_date', todayKey);
+    } catch {}
+  }, [viewMode, isLoading, settings.reminders, links]);
+
   // Dedicated Admin Panel View Mode (Lazy Loaded)
   if (viewMode === 'admin') {
     return (
@@ -950,6 +1075,7 @@ function TuckyApp() {
             if (state.pagination?.hasMore && state.pagination?.nextCursor) {
               loadRemainingLinks(state.pagination.nextCursor);
             }
+            await openPendingShareIfPresent();
           } catch(e) {
             console.warn('[Tucky] Background state sync error:', e);
           }
@@ -985,9 +1111,21 @@ function TuckyApp() {
               onOpenSearch={() => setActiveScreen('search')}
             />
 
-            {/* Quick Save Bar with URL input and validation */}
+            {/* Quick Save Bar with URL input, image pick, share simulator & validation */}
             <QuickSaveBar
               onSave={handleQuickSave}
+              onSelectImage={(imageDataUrl, fileName) => {
+                setEditingLink(null);
+                setAddLinkDefaultUrl('');
+                setPendingSharedPayload({
+                  imageDataUrl,
+                  isImageItem: true,
+                  title: fileName ? fileName.replace(/\.[^.]+$/, '') : '',
+                  sourceLabel: isBR ? 'Print / Foto selecionada' : 'Screenshot / Photo',
+                });
+                setIsAddLinkOpen(true);
+              }}
+              onOpenShareSimulator={() => setIsShareSimulatorOpen(true)}
               onEmptySubmit={() =>
                 setAlertConfig({
                   isOpen: true,
@@ -999,17 +1137,12 @@ function TuckyApp() {
             />
 
             {/* Notification Banner: Links Waiting */}
-            {links.some((l) => l.isNew) && (
+            {waitingLinks.length > 0 && (
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 onClick={() => {
-                  const newest = links.find((l) => l.isNew);
-                  const targetCol = collections.find((c) => c.id === newest?.collectionId) || rootCollections[0];
-                  if (targetCol) {
-                    setSelectedCollection(targetCol);
-                    setActiveScreen('collection');
-                  }
+                  setIsWaitingDeckOpen(true);
                 }}
                 className="tucky-banner-green mx-5 mt-3 mb-1 cursor-pointer flex items-center justify-between rounded-2xl border-2.5 border-black bg-[#CCFFD8] p-3 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] transition-all hover:brightness-95"
               >
@@ -1020,11 +1153,11 @@ function TuckyApp() {
                   <div>
                     <h4 className="text-sm font-black text-black">
                       {isBR
-                        ? `${links.filter((l) => l.isNew).length} ${links.filter((l) => l.isNew).length === 1 ? 'novo link aguardando' : 'novos links aguardando'}`
-                        : `${links.filter((l) => l.isNew).length} new link${links.filter((l) => l.isNew).length > 1 ? 's' : ''} waiting`}
+                        ? `${waitingLinks.length} ${waitingLinks.length === 1 ? 'novo link aguardando' : 'novos links aguardando'}`
+                        : `${waitingLinks.length} new link${waitingLinks.length > 1 ? 's' : ''} waiting`}
                     </h4>
                     <p className="text-xs font-bold text-black/70">
-                      {isBR ? 'Revisar agora' : 'Review now'}
+                      {isBR ? 'Revisar e definir intenção agora' : 'Review & set intention now'}
                     </p>
                   </div>
                 </div>
@@ -1094,6 +1227,27 @@ function TuckyApp() {
                 <ChevronRight size={20} strokeWidth={2.5} className="text-black" />
               </motion.div>
             )}
+
+            {/* Seus planos (Hoje / Fim de semana / Sem pressa) */}
+            <PlansSection
+              links={links}
+              collections={collections}
+              remindersEnabled={settings.reminders}
+              onMarkStatus={handleMarkLinkStatus}
+              onPostpone={handlePostponeLink}
+              onOpenDetail={(link) => setHomeDetailLink(link)}
+              onEnableReminders={async () => {
+                if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+                  await Notification.requestPermission().catch(() => {});
+                }
+                setSettings((prev) => ({ ...prev, reminders: true }));
+                try {
+                  const updated = await api.updateSettings({ reminders: true });
+                  setSettings((prev) => ({ ...prev, ...updated }));
+                } catch {}
+                showToast(isBR ? 'Convites gentis de planos ativados!' : 'Gentle plan reminders enabled!');
+              }}
+            />
 
             {/* Collections Section */}
             <div className="flex-1 px-5 pt-2 pb-12">
@@ -1287,16 +1441,14 @@ function TuckyApp() {
                 setSelectedCollection(col);
               }}
               onOpenPremium={() => setIsPremiumOpen(true)}
-              onUpdateLink={async (id, updates) => {
-                await api.updateLink(id, updates);
-                setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
-              }}
+              onUpdateLink={handleUpdateLinkById}
               onRefreshMetadata={async (link) => {
                 await handleRefreshMetadata(link);
               }}
               onDeleteLink={handleDeleteLink}
               onShareLink={handleShareLink}
               onMoveLink={handleOpenMoveLink}
+              onOpenShareSimulator={() => setIsShareSimulatorOpen(true)}
             />
           </motion.div>
         )}
@@ -1325,10 +1477,7 @@ function TuckyApp() {
               }}
               onOpenUrl={handleOpenUrl}
               onHoldCollection={handleCollectionHold}
-              onUpdateLink={async (id, updates) => {
-                await api.updateLink(id, updates);
-                setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updates } : l)));
-              }}
+              onUpdateLink={handleUpdateLinkById}
               onRefreshMetadata={async (link) => {
                 await handleRefreshMetadata(link);
               }}
@@ -1434,19 +1583,93 @@ function TuckyApp() {
           parentCollection={subcollectionParent}
         />
 
-        {/* MODAL: Add / Edit Link */}
+        {/* MODAL: Add / Edit Link (Quick Save Sheet) */}
         <AddLinkModal
           isOpen={isAddLinkOpen}
           onClose={() => {
             setIsAddLinkOpen(false);
             setEditingLink(null);
             setAddLinkDefaultUrl('');
+            setPendingSharedPayload(null);
           }}
           onSave={handleSaveLink}
           collections={collections}
+          existingLinks={links}
           initialUrl={addLinkDefaultUrl}
           initialLink={editingLink}
+          initialSharedPayload={pendingSharedPayload}
           defaultCollectionId={selectedCollection?.id}
+          onOpenExistingLink={(existing) => {
+            setIsAddLinkOpen(false);
+            setPendingSharedPayload(null);
+            setHomeDetailLink(existing);
+          }}
+        />
+
+        {/* MODAL: Share Simulator (Browser / Desktop / iOS Fallback) */}
+        <ShareSimulatorModal
+          isOpen={isShareSimulatorOpen}
+          onClose={() => setIsShareSimulatorOpen(false)}
+          onSimulateReceive={(payload) => {
+            setEditingLink(null);
+            setAddLinkDefaultUrl('');
+            setPendingSharedPayload({
+              title: payload.title,
+              text: payload.text,
+              url: payload.url,
+              sourceLabel: 'Simulação · App externo',
+            });
+            setIsShareSimulatorOpen(false);
+            setIsAddLinkOpen(true);
+          }}
+        />
+
+        {/* MODAL: Home Link Detail (from Plans, Duplicates, or Waiting Review) */}
+        <LinkDetailModal
+          link={activeHomeDetailLink}
+          isOpen={activeHomeDetailLink !== null}
+          collectionName={
+            activeHomeDetailLink
+              ? collections.find((c) => c.id === activeHomeDetailLink.collectionId)?.name || 'Sem pasta'
+              : ''
+          }
+          onClose={() => setHomeDetailLink(null)}
+          onDelete={async (l) => {
+            await handleDeleteLink(l);
+            setHomeDetailLink(null);
+          }}
+          onShare={handleShareLink}
+          onMove={(l) => {
+            setHomeDetailLink(null);
+            handleOpenMoveLink(l);
+          }}
+          onRefreshMetadata={async (l) => {
+            await handleRefreshMetadata(l);
+          }}
+          onUpdateLink={handleUpdateLinkById}
+          onOpenExternal={handleOpenUrl}
+          onOpenPro={() => setIsPremiumOpen(true)}
+        />
+
+        {/* MODAL: Waiting Links Deck Reader (Review with intention) */}
+        <DeckReaderView
+          isOpen={isWaitingDeckOpen && waitingLinks.length > 0}
+          links={waitingLinks}
+          collection={
+            collections.find((c) => c.id === waitingLinks[0]?.collectionId) ||
+            rootCollections[0] || {
+              id: 'waiting',
+              name: isBR ? 'Links aguardando' : 'Waiting links',
+              color: '#85E3A0',
+              icon: 'Bell',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            }
+          }
+          onClose={() => setIsWaitingDeckOpen(false)}
+          onOpenUrl={handleOpenUrl}
+          onOpenDetail={(l) => setHomeDetailLink(l)}
+          onUpdateLink={handleUpdateLinkById}
         />
 
         {/* MODAL: Hold for Actions Sheet */}
@@ -1470,6 +1693,7 @@ function TuckyApp() {
           }}
           onShare={handleShareLink}
           onDelete={handleDeleteLink}
+          onMarkStatus={handleMarkLinkStatus}
         />
 
         {/* MODAL: Move Link To Another Collection (Prompts user which collection to move to) */}

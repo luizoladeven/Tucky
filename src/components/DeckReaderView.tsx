@@ -1,8 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react';
-import { ArrowLeft, ArrowRight, ExternalLink, Folder, Play } from 'lucide-react';
-import { LinkItem, Collection } from '../types';
+import { ArrowLeft, ArrowRight, ExternalLink, Folder, Play, Check, Heart, Clock } from 'lucide-react';
+import { LinkItem, Collection, LinkIntention } from '../types';
 import { useI18n } from '../context/I18nContext';
+import { INTENTION_OPTIONS, getIntentionOption, getWhenLabel, isImageOnlyUrl } from '../utils/shareUtils';
 
 interface DeckReaderViewProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface DeckReaderViewProps {
   onClose: () => void;
   onOpenUrl: (url: string) => void;
   onOpenDetail?: (link: LinkItem) => void;
+  onUpdateLink?: (id: string, updates: Partial<LinkItem>) => Promise<void>;
 }
 
 export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
@@ -22,6 +24,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
   onClose,
   onOpenUrl,
   onOpenDetail,
+  onUpdateLink,
 }) => {
   const { country } = useI18n();
   const isBR = country === 'BR';
@@ -201,20 +204,34 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
         </div>
 
         {/* Middle Information Area */}
-        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-start overflow-y-auto bg-white">
+        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between overflow-y-auto bg-white">
           <div>
+            <div className="flex items-center gap-1.5 text-[11px] font-black text-neutral-700 mb-1">
+              <span>{getIntentionOption(link.intention).label}</span>
+              <span>·</span>
+              <span>{getWhenLabel(link.when, link.scheduledDate)}</span>
+              {link.status === 'fiz' && <span>· Fiz ✓</span>}
+              {link.status === 'amei' && <span>· Amei ♥</span>}
+            </div>
+
             <h3 className="text-base sm:text-lg font-black text-neutral-900 leading-tight line-clamp-2">
               {link.title || link.url}
             </h3>
 
+            {link.intentionNote && (
+              <p className="mt-1.5 text-xs font-bold text-neutral-700 italic">
+                “{link.intentionNote}”
+              </p>
+            )}
+
             {link.description && (
-              <p className="mt-2 text-xs sm:text-sm font-medium text-neutral-700 line-clamp-5 leading-relaxed">
+              <p className="mt-2 text-xs sm:text-sm font-medium text-neutral-700 line-clamp-3 leading-relaxed">
                 {link.description}
               </p>
             )}
 
             {link.tags && link.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-2.5">
+              <div className="flex flex-wrap gap-1.5 mt-2">
                 {link.tags.map((tag) => (
                   <span
                     key={tag}
@@ -226,6 +243,79 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
               </div>
             )}
           </div>
+
+          {/* Review Intention + Status Controls inside active card */}
+          {isTopCard && onUpdateLink && (
+            <div
+              className="mt-3 pt-2.5 border-t border-black/10 space-y-2 pointer-events-auto"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                {INTENTION_OPTIONS.map((opt) => {
+                  const active = (link.intention || 'guardar') === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUpdateLink(link.id, { intention: opt.value as LinkIntention, isNew: false });
+                      }}
+                      className={`shrink-0 rounded-lg border border-black px-2 py-1 text-[10px] font-black whitespace-nowrap cursor-pointer ${
+                        active ? 'bg-black text-white' : 'bg-white text-neutral-800'
+                      }`}
+                    >
+                      {opt.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdateLink(link.id, {
+                      status: link.status === 'fiz' ? 'pendente' : 'fiz',
+                      completedAt: link.status === 'fiz' ? undefined : new Date().toISOString(),
+                      isNew: false,
+                    });
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border-2 border-black bg-[#D7F9E1] py-1.5 text-[11px] font-black text-black cursor-pointer"
+                >
+                  <Check size={12} strokeWidth={2.8} />
+                  <span>Fiz</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdateLink(link.id, {
+                      status: link.status === 'amei' ? 'pendente' : 'amei',
+                      completedAt: link.status === 'amei' ? undefined : new Date().toISOString(),
+                      isNew: false,
+                    });
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border-2 border-black bg-[#FFE0EB] py-1.5 text-[11px] font-black text-black cursor-pointer"
+                >
+                  <Heart size={11} className="fill-rose-500 text-rose-600" />
+                  <span>Amei</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdateLink(link.id, { when: 'sem_pressa', scheduledDate: undefined, isNew: false });
+                  }}
+                  className="inline-flex items-center justify-center gap-1 rounded-xl border-2 border-black bg-white px-2.5 py-1.5 text-[11px] font-black text-black cursor-pointer"
+                >
+                  <Clock size={11} />
+                  <span>Sem pressa</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -370,13 +460,19 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
             <ArrowLeft size={20} strokeWidth={2.6} className="text-neutral-900" />
           </button>
 
-          {/* Open URL Button (Center prominent yellow button with external link arrow) */}
+          {/* Open URL or Detail Button (Center prominent yellow button) */}
           <motion.button
             whileTap={{ scale: 0.9 }}
-            onClick={() => onOpenUrl(currentLink.url)}
+            onClick={() => {
+              if (isImageOnlyUrl(currentLink.url) && onOpenDetail) {
+                onOpenDetail(currentLink);
+              } else {
+                onOpenUrl(currentLink.url);
+              }
+            }}
             className="flex h-16 w-16 items-center justify-center rounded-full border-2.5 border-black bg-[#FDC835] shadow-[3px_3px_0px_#000000] active:shadow-none cursor-pointer transition-all hover:bg-[#fed34c]"
             aria-label="Open link in browser"
-            title={isBR ? 'Abrir link no navegador' : 'Open link in browser'}
+            title={isImageOnlyUrl(currentLink.url) ? 'Ver detalhes do print' : (isBR ? 'Abrir link no navegador' : 'Open link in browser')}
           >
             <ExternalLink size={26} strokeWidth={2.6} className="text-neutral-900" />
           </motion.button>

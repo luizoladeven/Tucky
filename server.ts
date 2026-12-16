@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import fs from "fs";
 import { db } from "./server/db.js";
+import { fetchUrlMetadata } from "./server/metadata.js";
 import { requireUser, requireAdmin } from "./server/middleware/auth.js";
 import { adminRouter } from "./server/routes/admin.js";
 import { announcementsRouter } from "./server/routes/announcements.js";
@@ -68,6 +69,25 @@ app.get("/sitemap.xml", (req, res) => {
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain");
   res.sendFile(path.join(publicDir, "robots.txt"));
+});
+
+// Fallback Web Share Target handler when Service Worker is not yet active
+app.get('/share-target', (req, res) => {
+  const params = new URLSearchParams();
+  params.set('shared', '1');
+  if (typeof req.query.title === 'string' && req.query.title) params.set('title', req.query.title);
+  if (typeof req.query.text === 'string' && req.query.text) params.set('text', req.query.text);
+  if (typeof req.query.url === 'string' && req.query.url) params.set('url', req.query.url);
+  res.redirect(303, `/?${params.toString()}`);
+});
+
+app.post('/share-target', (req, res) => {
+  const params = new URLSearchParams();
+  params.set('shared', '1');
+  if (typeof req.body?.title === 'string' && req.body.title) params.set('title', req.body.title);
+  if (typeof req.body?.text === 'string' && req.body.text) params.set('text', req.body.text);
+  if (typeof req.body?.url === 'string' && req.body.url) params.set('url', req.body.url);
+  res.redirect(303, `/?${params.toString()}`);
 });
 
 // Auth endpoints
@@ -199,6 +219,17 @@ app.post('/api/links', requireUser, async (req: any, res) => {
 app.put('/api/links/:id', requireUser, async (req: any, res) => {
   try {
     const link = await db.updateLink(req.userId, req.params.id, req.body);
+    if (!link) return res.status(404).json({ error: 'Link not found' });
+    res.json(link);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.patch('/api/links/:id', requireUser, async (req: any, res) => {
+  try {
+    const link = await db.updateLink(req.userId, req.params.id, req.body);
+    if (!link) return res.status(404).json({ error: 'Link not found' });
     res.json(link);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -262,6 +293,15 @@ app.post('/api/collections', requireUser, async (req: any, res) => {
 });
 
 app.put('/api/collections/:id', requireUser, async (req: any, res) => {
+  try {
+    const collection = await db.updateCollection(req.userId, req.params.id, req.body);
+    res.json(collection);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.patch('/api/collections/:id', requireUser, async (req: any, res) => {
   try {
     const collection = await db.updateCollection(req.userId, req.params.id, req.body);
     res.json(collection);
@@ -381,8 +421,11 @@ app.get('/api/metadata', async (req, res) => {
   const url = req.query.url as string;
   if (!url) return res.status(400).json({ error: 'URL required' });
   try {
-    const parsedUrl = new URL(url);
-    res.json({ title: parsedUrl.hostname, description: '', domain: parsedUrl.hostname, image: '' });
+    const meta = await fetchUrlMetadata(url);
+    res.json({
+      ...meta,
+      image: meta.imageUrl || '',
+    });
   } catch (e: any) {
     res.status(400).json({ error: e.message });
   }

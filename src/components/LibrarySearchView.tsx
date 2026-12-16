@@ -13,6 +13,8 @@ import {
   Globe,
   ArrowRight,
   Check,
+  Heart,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { CollectionCard } from './CollectionCard';
 import { LinkDetailModal } from './LinkDetailModal';
@@ -20,6 +22,12 @@ import { TuckyMascot } from './TuckyMascot';
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
 import { triggerHaptic } from '../utils/haptics';
+import {
+  getIntentionOption,
+  getWhenLabel,
+  isImageOnlyUrl,
+  matchesLinkQuery,
+} from '../utils/shareUtils';
 
 interface LibrarySearchViewProps {
   collections: Collection[];
@@ -133,6 +141,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
   // Helper for domain and social icons matching Screenshot
   const renderDomainIcon = (link: LinkItem) => {
+    if (link.isImageItem || isImageOnlyUrl(link.url)) {
+      return <ImageIcon size={13} className="text-neutral-700 shrink-0" strokeWidth={2.3} />;
+    }
     const lower = (link.url + ' ' + link.domain).toLowerCase();
     if (lower.includes('instagram.com') || lower.includes('instagr.am')) {
       return (
@@ -176,6 +187,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
   // Helper to format clean domain name
   const formatDomain = (link: LinkItem) => {
+    if (link.isImageItem || isImageOnlyUrl(link.url)) return 'Print / Foto';
     const lower = (link.url + ' ' + link.domain).toLowerCase();
     if (lower.includes('instagram.com')) return 'Instagram';
     if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'YouTube';
@@ -195,14 +207,31 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
   // Filter collections by query
   const filteredCollections = useMemo(() => {
-    if (searchResults) return searchResults.collections;
-    if (!searchQuery.trim()) return collections;
-    return collections; // fallback, but handled by effect
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return collections;
+    const localMatches = collections.filter(
+      (c) => c.name.toLowerCase().includes(q)
+    );
+    if (!searchResults) return localMatches;
+    const seen = new Set(searchResults.collections.map((c) => c.id));
+    return [...searchResults.collections, ...localMatches.filter((c) => !seen.has(c.id))];
   }, [collections, searchQuery, searchResults]);
 
   // Filter links by query, tag, and filter
   const filteredLinks = useMemo(() => {
-    let source = (searchQuery.trim() && searchResults) ? searchResults.links : links;
+    const q = searchQuery.trim();
+    let source: LinkItem[];
+    if (q) {
+      const localMatches = links.filter((l) => matchesLinkQuery(l, q));
+      if (searchResults && searchResults.links.length > 0) {
+        const seen = new Set(searchResults.links.map((l) => l.id));
+        source = [...searchResults.links, ...localMatches.filter((l) => !seen.has(l.id))];
+      } else {
+        source = localMatches;
+      }
+    } else {
+      source = links;
+    }
 
     return source.filter((l) => {
       if (selectedTag) {
@@ -443,6 +472,8 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                   link.url.includes('tiktok.com') ||
                   link.url.includes('youtube.com') ||
                   link.url.includes('youtu.be');
+                const intentionOpt = getIntentionOption(link.intention);
+                const whenText = getWhenLabel(link.when, link.scheduledDate);
 
                 return (
                   <div
@@ -502,14 +533,29 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                     </div>
 
                     {/* Bottom Card Content */}
-                    <div className="p-2.5 flex flex-col justify-between min-h-[58px]">
+                    <div className="p-2.5 flex flex-col justify-between min-h-[64px]">
                       {/* Title */}
                       <h4 className="text-xs font-black text-neutral-900 group-hover:text-black line-clamp-2 leading-tight">
                         {link.title}
                       </h4>
 
+                      {/* Intention & When */}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold text-neutral-600">
+                        <span className="truncate">{intentionOpt.shortLabel} · {whenText}</span>
+                        {link.status === 'fiz' && (
+                          <span className="inline-flex items-center gap-0.5 font-black text-emerald-700">
+                            <Check size={10} strokeWidth={3} /> Fiz
+                          </span>
+                        )}
+                        {link.status === 'amei' && (
+                          <span className="inline-flex items-center gap-0.5 font-black text-rose-600">
+                            <Heart size={10} strokeWidth={2.5} className="fill-rose-500" /> Amei
+                          </span>
+                        )}
+                      </div>
+
                       {/* Domain and Favicon Row (Matching Screenshot: Instagram icon + Instagram) */}
-                      <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600">
+                      <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600">
                         {renderDomainIcon(link)}
                         <span className="truncate">{formatDomain(link)}</span>
                       </div>
@@ -643,6 +689,8 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                         link.url.includes('tiktok.com') ||
                         link.url.includes('youtube.com') ||
                         link.url.includes('youtu.be');
+                      const intentionOpt = getIntentionOption(link.intention);
+                      const whenText = getWhenLabel(link.when, link.scheduledDate);
 
                       return (
                         <div
@@ -698,10 +746,30 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                           </div>
 
                           {/* Body */}
-                          <div className="p-2.5 flex flex-col justify-between min-h-[58px]">
+                          <div className="p-2.5 flex flex-col justify-between min-h-[64px]">
                             <h4 className="text-xs font-black text-neutral-900 group-hover:text-black line-clamp-2 leading-tight">
                               {link.title}
                             </h4>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold text-neutral-600">
+                              <span className="truncate">{intentionOpt.shortLabel} · {whenText}</span>
+                              {link.status === 'fiz' && (
+                                <span className="inline-flex items-center gap-0.5 font-black text-emerald-700">
+                                  <Check size={10} strokeWidth={3} /> Fiz
+                                </span>
+                              )}
+                              {link.status === 'amei' && (
+                                <span className="inline-flex items-center gap-0.5 font-black text-rose-600">
+                                  <Heart size={10} strokeWidth={2.5} className="fill-rose-500" /> Amei
+                                </span>
+                              )}
+                            </div>
+
+                            {link.intentionNote && (
+                              <p className="mt-0.5 text-[10px] font-medium text-neutral-500 line-clamp-1">
+                                “{link.intentionNote}”
+                              </p>
+                            )}
 
                             {link.tags && link.tags.length > 0 && (
                               <div className="mt-1 flex flex-wrap gap-1">
@@ -725,7 +793,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                               </div>
                             )}
 
-                            <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600">
+                            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600">
                               {renderDomainIcon(link)}
                               <span className="truncate">{formatDomain(link)}</span>
                             </div>

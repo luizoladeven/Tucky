@@ -1,18 +1,52 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Globe, Pin, Loader2, Clipboard, Sparkles } from 'lucide-react';
-import { Collection, LinkItem } from '../types';
+import {
+  X,
+  Pin,
+  Loader2,
+  Clipboard,
+  Sparkles,
+  Image as ImageIcon,
+  Camera,
+  AlertCircle,
+  ExternalLink,
+  Calendar,
+} from 'lucide-react';
+import { Collection, LinkIntention, LinkItem, LinkWhen } from '../types';
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
+import {
+  INTENTION_OPTIONS,
+  WHEN_OPTIONS,
+  compressImageFile,
+  createImagePlaceholderUrl,
+  extractUrlFromSharedText,
+  findDuplicateLink,
+  getLocalIsoDate,
+  isImageOnlyUrl,
+  suggestCollectionForSave,
+} from '../utils/shareUtils';
+
+export interface SharedSavePayload {
+  url?: string;
+  title?: string;
+  text?: string;
+  imageDataUrl?: string;
+  isImageItem?: boolean;
+  sourceLabel?: string;
+}
 
 interface AddLinkModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: Partial<LinkItem>) => void;
+  onSave: (data: Partial<LinkItem>) => void | Promise<void>;
   collections: Collection[];
+  existingLinks?: LinkItem[];
   initialUrl?: string;
   initialLink?: LinkItem | null;
+  initialSharedPayload?: SharedSavePayload | null;
   defaultCollectionId?: string;
+  onOpenExistingLink?: (link: LinkItem) => void;
 }
 
 export const AddLinkModal: React.FC<AddLinkModalProps> = ({
@@ -20,12 +54,16 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
   onClose,
   onSave,
   collections,
+  existingLinks = [],
   initialUrl = '',
   initialLink = null,
+  initialSharedPayload = null,
   defaultCollectionId,
+  onOpenExistingLink,
 }) => {
   const { t, country } = useI18n();
   const isBR = country === 'BR';
+
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -33,32 +71,136 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
   const [favicon, setFavicon] = useState<string | undefined>(undefined);
   const [domain, setDomain] = useState('');
   const [collectionId, setCollectionId] = useState('');
+  const [collectionManuallyChosen, setCollectionManuallyChosen] = useState(false);
+  const [suggestionReason, setSuggestionReason] = useState<string | null>(null);
+
+  const [intention, setIntention] = useState<LinkIntention>('guardar');
+  const [when, setWhen] = useState<LinkWhen>('sem_pressa');
+  const [scheduledDate, setScheduledDate] = useState<string>('');
+  const [intentionNote, setIntentionNote] = useState('');
+
+  const [isImageItem, setIsImageItem] = useState(false);
+  const [isCompressingImage, setIsCompressingImage] = useState(false);
+  const [ignoreDuplicateWarning, setIgnoreDuplicateWarning] = useState(false);
+
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [isPinned, setIsPinned] = useState(false);
   const [notes, setNotes] = useState('');
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [isLoadingMeta, setIsLoadingMeta] = useState(false);
+
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  const runCollectionSuggestion = (ctx: {
+    url?: string;
+    title?: string;
+    description?: string;
+    domain?: string;
+    isImageItem?: boolean;
+  }, force = false) => {
+    if ((collectionManuallyChosen && !force) || initialLink) return;
+    const { collectionId: suggestedId, reason } = suggestCollectionForSave(collections, {
+      ...ctx,
+      preferredCollectionId: defaultCollectionId,
+    });
+    if (suggestedId) {
+      setCollectionId(suggestedId);
+      setSuggestionReason(reason);
+    }
+  };
 
   useEffect(() => {
+    if (!isOpen) return;
+
+    setCollectionManuallyChosen(false);
+    setIgnoreDuplicateWarning(false);
+    setShowMoreOptions(false);
+
     if (initialLink) {
-      setUrl(initialLink.url);
+      const imgOnly = Boolean(initialLink.isImageItem) || isImageOnlyUrl(initialLink.url);
+      setUrl(imgOnly ? '' : initialLink.url);
       setTitle(initialLink.title);
       setDescription(initialLink.description);
       setImageUrl(initialLink.imageUrl);
       setFavicon(initialLink.favicon);
       setDomain(initialLink.domain);
       setCollectionId(initialLink.collectionId || collections[0]?.id || '');
+      setSuggestionReason(null);
+      setIntention(initialLink.intention || 'guardar');
+      setWhen(initialLink.when || 'sem_pressa');
+      setScheduledDate(initialLink.scheduledDate || '');
+      setIntentionNote(initialLink.intentionNote || '');
+      setIsImageItem(imgOnly);
       setTags(initialLink.tags || []);
       setIsPinned(initialLink.isPinned);
       setNotes(initialLink.notes || '');
-    } else if (initialUrl) {
-      setUrl(initialUrl);
-      setCollectionId(defaultCollectionId || collections[0]?.id || '');
+    } else if (initialSharedPayload) {
+      const { extractedUrl, cleanText, cleanTitle } = extractUrlFromSharedText(
+        initialSharedPayload.text,
+        initialSharedPayload.url,
+        initialSharedPayload.title
+      );
+      const hasSharedImage = Boolean(initialSharedPayload.imageDataUrl) || Boolean(initialSharedPayload.isImageItem);
+      const effectiveTitle = cleanTitle || cleanText || (hasSharedImage ? 'Print salvo' : '');
+
+      setUrl(extractedUrl);
+      setTitle(effectiveTitle);
+      setDescription(cleanText && cleanText !== effectiveTitle ? cleanText : '');
+      setImageUrl(initialSharedPayload.imageDataUrl);
+      setFavicon(undefined);
+      setDomain(hasSharedImage && !extractedUrl ? 'print' : '');
+      setIntention('guardar');
+      setWhen('sem_pressa');
+      setScheduledDate('');
+      setIntentionNote('');
+      setIsImageItem(hasSharedImage);
       setTags([]);
       setIsPinned(false);
       setNotes('');
-      fetchMeta(initialUrl);
+
+      const { collectionId: suggestedId, reason } = suggestCollectionForSave(collections, {
+        url: extractedUrl,
+        title: effectiveTitle,
+        description: cleanText,
+        isImageItem: hasSharedImage,
+        preferredCollectionId: defaultCollectionId,
+      });
+      setCollectionId(suggestedId || collections[0]?.id || '');
+      setSuggestionReason(reason);
+
+      if (extractedUrl) {
+        fetchMeta(extractedUrl, hasSharedImage, effectiveTitle);
+      }
+    } else if (initialUrl) {
+      const { extractedUrl, cleanText, cleanTitle } = extractUrlFromSharedText(initialUrl, initialUrl);
+      const targetUrl = extractedUrl || initialUrl.trim();
+      setUrl(targetUrl);
+      setTitle(cleanTitle || cleanText || '');
+      setDescription(cleanText || '');
+      setImageUrl(undefined);
+      setFavicon(undefined);
+      setDomain('');
+      setIntention('guardar');
+      setWhen('sem_pressa');
+      setScheduledDate('');
+      setIntentionNote('');
+      setIsImageItem(false);
+      setTags([]);
+      setIsPinned(false);
+      setNotes('');
+
+      const { collectionId: suggestedId, reason } = suggestCollectionForSave(collections, {
+        url: targetUrl,
+        title: cleanTitle || cleanText,
+        preferredCollectionId: defaultCollectionId,
+      });
+      setCollectionId(suggestedId || collections[0]?.id || '');
+      setSuggestionReason(reason);
+
+      fetchMeta(targetUrl, false, cleanTitle || cleanText);
     } else {
       setUrl('');
       setTitle('');
@@ -67,6 +209,12 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       setFavicon(undefined);
       setDomain('');
       setCollectionId(defaultCollectionId || collections[0]?.id || '');
+      setSuggestionReason(null);
+      setIntention('guardar');
+      setWhen('sem_pressa');
+      setScheduledDate('');
+      setIntentionNote('');
+      setIsImageItem(false);
       setTags([]);
       setIsPinned(false);
       setNotes('');
@@ -75,22 +223,32 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
-  }, [initialLink, initialUrl, defaultCollectionId, isOpen]);
+  }, [initialLink, initialUrl, initialSharedPayload, defaultCollectionId, isOpen]);
 
-  const fetchMeta = async (linkUrl: string) => {
-    let clean = linkUrl.trim();
-    if (!clean) return;
-    if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
+  const fetchMeta = async (linkUrl: string, preserveImage = false, fallbackTitle = '') => {
+    const { extractedUrl } = extractUrlFromSharedText(linkUrl, linkUrl);
+    let clean = (extractedUrl || linkUrl).trim();
+    if (!clean || isImageOnlyUrl(clean)) return;
+    if (!/^https?:\/\//i.test(clean)) {
       clean = 'https://' + clean;
     }
     setIsLoadingMeta(true);
     try {
       const meta = await api.fetchMetadata(clean);
-      if (meta.title) setTitle(meta.title);
-      if (meta.description) setDescription(meta.description);
-      if (meta.imageUrl) setImageUrl(meta.imageUrl);
+      const nextTitle = meta.title || fallbackTitle;
+      if (nextTitle) setTitle(prev => (prev && fallbackTitle && prev === fallbackTitle ? nextTitle : (prev || nextTitle)));
+      if (meta.description) setDescription(prev => prev || meta.description || '');
+      if (meta.imageUrl && !preserveImage) setImageUrl(meta.imageUrl);
       if (meta.favicon) setFavicon(meta.favicon);
       if (meta.domain) setDomain(meta.domain);
+
+      runCollectionSuggestion({
+        url: clean,
+        title: nextTitle,
+        description: meta.description,
+        domain: meta.domain,
+        isImageItem: preserveImage,
+      });
     } catch (err) {
       console.warn('Error scraping URL metadata:', err);
     } finally {
@@ -98,22 +256,33 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
     }
   };
 
-  const handleUrlChange = (newUrl: string) => {
-    setUrl(newUrl);
+  const applyRawInput = (rawInput: string, immediateFetch = false) => {
+    const { extractedUrl, cleanText } = extractUrlFromSharedText(rawInput);
+    const nextUrl = extractedUrl || rawInput;
+    setUrl(nextUrl);
+    setIgnoreDuplicateWarning(false);
+
+    if (extractedUrl && cleanText && !title) {
+      setTitle(cleanText.slice(0, 140));
+    }
+
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    const clean = newUrl.trim();
-    if (clean.length > 5 && clean.includes('.') && !clean.includes(' ')) {
-      debounceTimerRef.current = setTimeout(() => {
-        fetchMeta(clean);
-      }, 500);
+    if (extractedUrl) {
+      if (immediateFetch) {
+        fetchMeta(extractedUrl, isImageItem, cleanText);
+      } else {
+        debounceTimerRef.current = setTimeout(() => {
+          fetchMeta(extractedUrl, isImageItem, cleanText);
+        }, 450);
+      }
     }
   };
 
   const handleUrlPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const pasted = e.clipboardData.getData('text');
     if (pasted && pasted.trim()) {
-      setUrl(pasted.trim());
-      fetchMeta(pasted.trim());
+      e.preventDefault();
+      applyRawInput(pasted.trim(), true);
     }
   };
 
@@ -121,65 +290,107 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
     try {
       const text = await navigator.clipboard.readText();
       if (text && text.trim()) {
-        setUrl(text.trim());
-        fetchMeta(text.trim());
+        applyRawInput(text.trim(), true);
       }
     } catch (err) {
       console.warn('Clipboard read error:', err);
     }
   };
 
-  const handleUrlBlur = () => {
-    if (!initialLink && url.trim() && !title) {
-      fetchMeta(url);
+  const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsCompressingImage(true);
+    try {
+      const { dataUrl } = await compressImageFile(file);
+      setImageUrl(dataUrl);
+      setIsImageItem(true);
+      if (!domain) setDomain('print');
+      if (!title.trim()) {
+        const cleanFileName = file.name ? file.name.replace(/\.[^/.]+$/, '') : '';
+        setTitle(cleanFileName && cleanFileName !== 'image' ? cleanFileName : 'Print salvo');
+      }
+      runCollectionSuggestion({
+        url,
+        title,
+        isImageItem: true,
+      });
+    } catch (err) {
+      console.warn('Failed to process image:', err);
+    } finally {
+      setIsCompressingImage(false);
     }
   };
+
+  const duplicateMatch = useMemo(() => {
+    if (initialLink || ignoreDuplicateWarning || !url.trim()) return undefined;
+    const { extractedUrl } = extractUrlFromSharedText(url, url);
+    return findDuplicateLink(existingLinks, extractedUrl || url);
+  }, [existingLinks, url, initialLink, ignoreDuplicateWarning]);
 
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
       const clean = tagInput.trim().toLowerCase().replace(/^#/, '');
       if (clean) {
-        // Automatic replacement: if a link already has a tag and user enters a new one, replace the previous tag
-        setTags([clean]);
+        setTags(prev => Array.from(new Set([...prev, clean])));
         setTagInput('');
       }
     }
   };
 
   const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter((t) => t !== tagToRemove));
+    setTags(tags.filter((tg) => tg !== tagToRemove));
   };
 
-  const editTag = (tagToEdit: string) => {
-    setTagInput(tagToEdit);
-    setTags(tags.filter((t) => t !== tagToEdit));
-  };
+  const canSubmit = Boolean(url.trim() || imageUrl || title.trim());
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!url.trim()) return;
+    if (!canSubmit) return;
 
     let finalTags = [...tags];
     if (tagInput.trim()) {
       const clean = tagInput.trim().toLowerCase().replace(/^#/, '');
       if (clean) {
-        finalTags = [clean];
+        finalTags = Array.from(new Set([...finalTags, clean]));
       }
     }
 
-    onSave({
+    const { extractedUrl } = url.trim() ? extractUrlFromSharedText(url, url) : { extractedUrl: '' };
+    const finalUrl = extractedUrl || url.trim() || (initialLink && isImageOnlyUrl(initialLink.url) ? initialLink.url : createImagePlaceholderUrl());
+    const finalIsImage = isImageItem || Boolean(imageUrl && isImageOnlyUrl(finalUrl));
+
+    let computedDomain = domain;
+    if (finalIsImage && isImageOnlyUrl(finalUrl)) {
+      computedDomain = 'print';
+    } else if (!computedDomain && finalUrl && !isImageOnlyUrl(finalUrl)) {
+      try {
+        computedDomain = new URL(finalUrl.startsWith('http') ? finalUrl : `https://${finalUrl}`).hostname.replace(/^www\./, '');
+      } catch {
+        computedDomain = 'link';
+      }
+    }
+
+    await onSave({
       id: initialLink?.id,
-      url: url.trim(),
-      title: title.trim() || url.trim(),
+      url: finalUrl,
+      title: title.trim() || (finalIsImage ? 'Print salvo' : finalUrl),
       description: description.trim(),
       imageUrl,
-      favicon,
-      domain: domain || 'link',
+      favicon: finalIsImage && isImageOnlyUrl(finalUrl) ? undefined : favicon,
+      domain: computedDomain || 'link',
       collectionId: collectionId || (collections[0]?.id ?? ''),
       tags: finalTags,
       isPinned,
       notes: notes.trim(),
+      intention,
+      when,
+      scheduledDate: when === 'data' ? (scheduledDate || getLocalIsoDate()) : undefined,
+      intentionNote: intentionNote.trim(),
+      status: initialLink?.status || 'pendente',
+      isImageItem: finalIsImage,
     });
     onClose();
   };
@@ -201,19 +412,30 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-            className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border-3 border-black bg-white p-6 shadow-[6px_6px_0px_#000000] select-none"
+            className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border-3 border-black bg-white p-5 sm:p-6 shadow-[6px_6px_0px_#000000] select-none"
           >
             {/* Top Sheet Handle */}
-            <div className="tucky-sheet-handle mx-auto mb-4 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
+            <div className="tucky-sheet-handle mx-auto mb-3.5 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
 
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-black tracking-tight text-neutral-900">
-                {initialLink ? t.editLinkTitle : t.addLinkTitle}
-              </h2>
+            <div className="flex items-center justify-between gap-3 mb-3.5">
+              <div className="min-w-0">
+                {initialSharedPayload?.sourceLabel && (
+                  <span className="inline-block rounded-lg border border-black bg-[#FFF3C4] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black mb-1">
+                    {initialSharedPayload.sourceLabel}
+                  </span>
+                )}
+                <h2 className="text-lg sm:text-xl font-black tracking-tight text-neutral-900 leading-tight">
+                  {initialLink
+                    ? t.editLinkTitle
+                    : isImageItem
+                    ? (isBR ? 'Guardar print ou foto' : 'Save image or screenshot')
+                    : (isBR ? 'Guardar no Tucky' : 'Save to Tucky')}
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-neutral-800 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-white text-neutral-800 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
                 aria-label={t.close}
               >
                 <X size={18} strokeWidth={2.5} />
@@ -221,82 +443,50 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* URL Input */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-black uppercase tracking-wider text-neutral-700">
-                    {t.urlLabel}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handlePasteFromClipboard}
-                    className="flex items-center gap-1 text-[11px] font-black text-neutral-600 hover:text-black hover:underline cursor-pointer"
-                  >
-                    <Clipboard size={12} strokeWidth={2.5} />
-                    <span>{isBR ? 'Colar do clipboard' : 'Paste clipboard'}</span>
-                  </button>
-                </div>
-                <div className="relative flex items-center">
-                  <input
-                    type="text"
-                    value={url}
-                    onChange={(e) => handleUrlChange(e.target.value)}
-                    onPaste={handleUrlPaste}
-                    onBlur={handleUrlBlur}
-                    placeholder="https://example.com/article"
-                    className="w-full rounded-2xl border-2.5 border-black bg-neutral-50 pl-4 pr-11 py-2.5 text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black shadow-[2px_2px_0px_#000000]"
-                    required
-                  />
-                  <div className="absolute right-3 flex items-center gap-1">
-                    {isLoadingMeta ? (
-                      <Loader2 size={18} className="animate-spin text-neutral-800" />
-                    ) : url.trim() ? (
-                      <button
-                        type="button"
-                        onClick={() => fetchMeta(url)}
-                        title={isBR ? 'Atualizar dados do link' : 'Fetch metadata'}
-                        className="text-neutral-500 hover:text-black cursor-pointer"
-                      >
-                        <Sparkles size={16} strokeWidth={2.5} />
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-
-              {/* Loading Preview State matching quick save */}
+              {/* Loading Preview State */}
               {isLoadingMeta && (
-                <div className="rounded-2xl border-2 border-black bg-[#FDC835]/25 p-3.5 shadow-[2px_2px_0px_#000000] flex items-center gap-3 animate-pulse">
-                  <div className="h-16 w-16 shrink-0 rounded-xl border-2 border-black bg-[#FDC835] flex items-center justify-center shadow-xs">
-                    <Loader2 size={24} className="animate-spin text-neutral-900" />
+                <div className="rounded-2xl border-2 border-black bg-[#FDC835]/20 p-3 shadow-[2px_2px_0px_#000000] flex items-center gap-3 animate-pulse">
+                  <div className="h-14 w-14 shrink-0 rounded-xl border-2 border-black bg-[#FDC835] flex items-center justify-center">
+                    <Loader2 size={22} className="animate-spin text-neutral-900" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <span className="inline-block px-2 py-0.5 rounded-full border border-black bg-[#FDC835] text-[10px] font-black text-black uppercase tracking-wider mb-1">
-                      {isBR ? 'BUSCANDO DADOS...' : 'FETCHING DATA...'}
-                    </span>
-                    <p className="text-xs font-bold text-neutral-800">
-                      {isBR ? 'Buscando título, descrição e imagem de pré-visualização...' : 'Extracting title, description and preview image...'}
+                    <p className="text-xs font-black text-neutral-900">
+                      {isBR ? 'Buscando prévia do link...' : 'Loading link preview...'}
                     </p>
+                    <p className="text-[11px] font-medium text-neutral-600 truncate">{url}</p>
                   </div>
                 </div>
               )}
 
-              {/* Scraped Visual Preview Card */}
-              {!isLoadingMeta && (title || imageUrl) && (
+              {/* Preview Card (link metadata or compressed image) */}
+              {!isLoadingMeta && (title || imageUrl || domain) && (
                 <div className="rounded-2xl border-2 border-black bg-[#FAF6EE] p-3 shadow-[2px_2px_0px_#000000] flex gap-3 items-center">
                   {imageUrl && (
-                    <img
-                      src={imageUrl}
-                      alt="Link preview"
-                      referrerPolicy="no-referrer"
-                      draggable={false}
-                      onContextMenu={(e) => e.preventDefault()}
-                      style={{ WebkitTouchCallout: 'none' }}
-                      className="h-16 w-16 shrink-0 rounded-xl border border-black object-cover select-none [-webkit-touch-callout:none]"
-                    />
+                    <div className="relative h-16 w-16 shrink-0 rounded-xl border border-black overflow-hidden bg-white">
+                      <img
+                        src={imageUrl}
+                        alt="Prévia"
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="h-full w-full object-cover select-none"
+                      />
+                      {isImageItem && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImageUrl(undefined);
+                            setIsImageItem(false);
+                          }}
+                          className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-white text-[10px] cursor-pointer"
+                          title="Remover imagem"
+                        >
+                          <X size={11} />
+                        </button>
+                      )}
+                    </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 mb-1">
+                    <div className="flex items-center gap-1.5 mb-0.5">
                       {favicon && (
                         <img
                           src={favicon}
@@ -305,39 +495,158 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                           onError={(e) => (e.currentTarget.style.display = 'none')}
                         />
                       )}
-                      <span className="text-[10px] font-bold text-neutral-500 truncate">
-                        {domain || 'link'}
+                      <span className="text-[10px] font-black uppercase tracking-wider text-neutral-500 truncate">
+                        {domain || (isImageItem ? 'Print / Foto' : 'link')}
                       </span>
                     </div>
-                    <p className="text-xs font-black text-neutral-900 line-clamp-1">
-                      {title || t.loadingTitle}
+                    <p className="text-xs font-black text-neutral-900 line-clamp-2 leading-snug">
+                      {title || url || 'Item salvo'}
                     </p>
-                    <p className="text-[11px] text-neutral-600 line-clamp-1">
-                      {description}
-                    </p>
+                    {description && (
+                      <p className="text-[11px] text-neutral-600 line-clamp-1 mt-0.5">
+                        {description}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* Title Input */}
+              {/* Duplicate Warning Banner */}
+              {duplicateMatch && (
+                <div className="rounded-2xl border-2 border-black bg-[#FFF3C4] p-3.5 shadow-[2px_2px_0px_#000000]">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle size={18} className="shrink-0 text-neutral-900 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-black text-neutral-900">
+                        Você já salvou este link antes
+                      </p>
+                      <p className="text-[11px] font-medium text-neutral-700 truncate mt-0.5">
+                        {duplicateMatch.title}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {onOpenExistingLink && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose();
+                              onOpenExistingLink(duplicateMatch);
+                            }}
+                            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FDC835] px-3 py-1.5 text-xs font-black text-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                          >
+                            <ExternalLink size={13} />
+                            <span>Abrir existente</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setIgnoreDuplicateWarning(true)}
+                          className="min-h-[36px] inline-flex items-center rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-neutral-900 hover:bg-neutral-50 cursor-pointer"
+                        >
+                          Salvar mesmo assim
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 1-Tap Intention Chips */}
               <div>
                 <label className="block mb-1.5 text-xs font-black uppercase tracking-wider text-neutral-700">
-                  {t.titleLabel}
+                  {isBR ? 'Com qual intenção?' : 'Intention'}
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {INTENTION_OPTIONS.map((opt) => {
+                    const active = intention === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setIntention(opt.value)}
+                        className={`tucky-filter-chip min-h-[40px] rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? 'is-active bg-black text-white shadow-none'
+                            : 'bg-white text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 1-Tap When Chips */}
+              <div>
+                <label className="block mb-1.5 text-xs font-black uppercase tracking-wider text-neutral-700">
+                  {isBR ? 'Quando?' : 'When?'}
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {WHEN_OPTIONS.map((opt) => {
+                    const active = when === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setWhen(opt.value);
+                          if (opt.value === 'data' && !scheduledDate) {
+                            setScheduledDate(getLocalIsoDate());
+                          }
+                        }}
+                        className={`tucky-filter-chip min-h-[40px] inline-flex items-center gap-1 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? 'is-active bg-black text-white shadow-none'
+                            : 'bg-white text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-50'
+                        }`}
+                      >
+                        {opt.value === 'data' && <Calendar size={12} />}
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {when === 'data' && (
+                  <div className="mt-2">
+                    <input
+                      type="date"
+                      value={scheduledDate}
+                      min={getLocalIsoDate()}
+                      onChange={(e) => setScheduledDate(e.target.value)}
+                      className="w-full min-h-[42px] rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Short Intention Note ("Por que salvei") */}
+              <div>
+                <label className="block mb-1.5 text-xs font-black uppercase tracking-wider text-neutral-700">
+                  {isBR ? 'Por que salvei? (opcional)' : 'Why I saved this (optional)'}
                 </label>
                 <input
                   type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={t.titlePlaceholder}
-                  className="w-full rounded-2xl border-2 border-black bg-white px-3.5 py-2 text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
+                  maxLength={160}
+                  value={intentionNote}
+                  onChange={(e) => setIntentionNote(e.target.value)}
+                  placeholder={isBR ? 'Ex: Testar essa receita no domingo com café' : 'Short note...'}
+                  className="w-full min-h-[42px] rounded-2xl border-2 border-black bg-neutral-50 px-3.5 py-2 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black"
                 />
               </div>
 
-              {/* Collection Picker */}
+              {/* Collection Picker (with auto-suggested indicator) */}
               <div>
-                <label className="block mb-1.5 text-xs font-black uppercase tracking-wider text-neutral-700">
-                  {t.collectionLabel}
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-black uppercase tracking-wider text-neutral-700">
+                    {t.collectionLabel}
+                  </label>
+                  {suggestionReason && !collectionManuallyChosen && !initialLink && (
+                    <span className="text-[11px] font-bold text-neutral-500 truncate max-w-[60%]">
+                      Sugerida · {suggestionReason}
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {collections.map((col) => {
                     const isSelected = collectionId === col.id;
@@ -345,13 +654,16 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                       <button
                         key={col.id}
                         type="button"
-                        onClick={() => setCollectionId(col.id)}
-                        className={`flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-bold transition-all ${
+                        onClick={() => {
+                          setCollectionId(col.id);
+                          setCollectionManuallyChosen(true);
+                        }}
+                        className={`min-h-[38px] flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                           isSelected
-                            ? `tucky-selected-swatch shadow-[2px_2px_0px_#000000] scale-105 ${
+                            ? `tucky-selected-swatch shadow-[2px_2px_0px_#000000] scale-[1.02] ${
                                 ['#2D3748', '#374151', '#6C5CE7'].includes(col.color) ? 'text-white' : 'text-black'
                               }`
-                            : 'bg-white hover:bg-neutral-50 opacity-80 text-neutral-900'
+                            : 'bg-white hover:bg-neutral-50 opacity-85 text-neutral-900'
                         }`}
                         style={isSelected ? { backgroundColor: col.color } : undefined}
                       >
@@ -362,61 +674,174 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                 </div>
               </div>
 
-              {/* Tags Input */}
+              {/* URL + Print/Camera Pickers */}
               <div>
-                <label className="block mb-1.5 text-xs font-black uppercase tracking-wider text-neutral-700">
-                  {t.tagsLabel}
-                </label>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 rounded-lg border border-black bg-amber-100 px-2 py-0.5 text-xs font-bold text-neutral-800"
+                <div className="flex items-center justify-between mb-1.5 gap-2">
+                  <label className="text-xs font-black uppercase tracking-wider text-neutral-700">
+                    {isImageItem ? 'Link associado (opcional)' : t.urlLabel}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePasteFromClipboard}
+                      className="flex items-center gap-1 text-[11px] font-black text-neutral-600 hover:text-black cursor-pointer"
                     >
-                      #{tag}
+                      <Clipboard size={12} strokeWidth={2.5} />
+                      <span>{isBR ? 'Colar' : 'Paste'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="relative flex items-center">
+                  <input
+                    type="text"
+                    value={url}
+                    onChange={(e) => applyRawInput(e.target.value, false)}
+                    onPaste={handleUrlPaste}
+                    onBlur={() => {
+                      if (!initialLink && url.trim() && !title) {
+                        fetchMeta(url, isImageItem);
+                      }
+                    }}
+                    placeholder={isImageItem ? 'https://... (opcional)' : 'Cole um link ou texto com link...'}
+                    className="w-full min-h-[42px] rounded-2xl border-2 border-black bg-neutral-50 pl-3.5 pr-10 py-2 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black"
+                  />
+                  <div className="absolute right-3 flex items-center gap-1">
+                    {isLoadingMeta ? (
+                      <Loader2 size={16} className="animate-spin text-neutral-800" />
+                    ) : url.trim() ? (
                       <button
                         type="button"
-                        onClick={() => removeTag(tag)}
-                        className="hover:text-rose-600 ml-0.5"
+                        onClick={() => fetchMeta(url, isImageItem)}
+                        title={isBR ? 'Atualizar prévia' : 'Fetch metadata'}
+                        className="text-neutral-500 hover:text-black cursor-pointer"
                       >
-                        ×
+                        <Sparkles size={15} strokeWidth={2.5} />
                       </button>
-                    </span>
-                  ))}
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Gallery / Camera image pickers */}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <input
+                    ref={galleryInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImagePick}
+                    className="hidden"
+                  />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleImagePick}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    disabled={isCompressingImage}
+                    className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1 text-[11px] font-black text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+                  >
+                    {isCompressingImage ? <Loader2 size={13} className="animate-spin" /> : <ImageIcon size={13} />}
+                    <span>{imageUrl && isImageItem ? 'Trocar imagem' : 'Print da galeria'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    disabled={isCompressingImage}
+                    className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1 text-[11px] font-black text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+                  >
+                    <Camera size={13} />
+                    <span>Tirar foto</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Editable Title & Extra Options Toggle */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-black uppercase tracking-wider text-neutral-700">
+                    {t.titleLabel}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreOptions(!showMoreOptions)}
+                    className="text-[11px] font-black text-neutral-600 hover:text-black underline cursor-pointer"
+                  >
+                    {showMoreOptions ? 'Menos opções' : 'Tags e fixar'}
+                  </button>
                 </div>
                 <input
                   type="text"
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={handleAddTag}
-                  placeholder={t.tagsPlaceholder}
-                  className="w-full rounded-2xl border-2 border-black bg-white px-3.5 py-2 text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={isImageItem ? 'Nome do print ou foto...' : t.titlePlaceholder}
+                  className="w-full min-h-[42px] rounded-2xl border-2 border-black bg-white px-3.5 py-2 text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
                 />
               </div>
 
-              {/* Pin & Notes */}
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsPinned(!isPinned)}
-                  className={`flex items-center gap-2 rounded-xl border-2 border-black px-3.5 py-2 text-xs font-bold transition-all ${
-                    isPinned
-                      ? 'bg-[#FDC835] shadow-[2px_2px_0px_#000000]'
-                      : 'bg-white hover:bg-neutral-50'
-                  }`}
-                >
-                  <Pin size={14} className={isPinned ? 'fill-black' : ''} />
-                  <span>{isPinned ? t.pinnedToTop : t.pinToTop}</span>
-                </button>
-              </div>
+              {showMoreOptions && (
+                <div className="space-y-3 rounded-2xl border-2 border-black/15 bg-[#FAF6EE] p-3">
+                  {/* Tags Input */}
+                  <div>
+                    <label className="block mb-1.5 text-[11px] font-black uppercase tracking-wider text-neutral-700">
+                      {t.tagsLabel}
+                    </label>
+                    {tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        {tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center gap-1 rounded-lg border border-black bg-amber-100 px-2 py-0.5 text-xs font-bold text-neutral-800"
+                          >
+                            #{tag}
+                            <button
+                              type="button"
+                              onClick={() => removeTag(tag)}
+                              className="hover:text-rose-600 ml-0.5 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      value={tagInput}
+                      onChange={(e) => setTagInput(e.target.value)}
+                      onKeyDown={handleAddTag}
+                      placeholder={t.tagsPlaceholder}
+                      className="w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
+                    />
+                  </div>
+
+                  {/* Pin Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setIsPinned(!isPinned)}
+                    className={`min-h-[40px] flex items-center gap-2 rounded-xl border-2 border-black px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+                      isPinned
+                        ? 'bg-[#FDC835] shadow-[2px_2px_0px_#000000]'
+                        : 'bg-white hover:bg-neutral-50'
+                    }`}
+                  >
+                    <Pin size={14} className={isPinned ? 'fill-black' : ''} />
+                    <span>{isPinned ? t.pinnedToTop : t.pinToTop}</span>
+                  </button>
+                </div>
+              )}
 
               {/* Submit CTA */}
               <button
                 type="submit"
-                disabled={!url.trim()}
-                className="w-full rounded-2xl border-2.5 border-black bg-[#FDC835] py-3.5 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] transition-transform disabled:opacity-50"
+                disabled={!canSubmit || isCompressingImage}
+                className="w-full min-h-[48px] rounded-2xl border-2.5 border-black bg-[#FDC835] py-3.5 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] transition-transform disabled:opacity-50 cursor-pointer"
               >
-                {initialLink ? t.saveChanges : t.saveLinkToTucky}
+                {initialLink ? t.saveChanges : (isBR ? 'Guardar' : t.saveLinkToTucky)}
               </button>
             </form>
           </motion.div>

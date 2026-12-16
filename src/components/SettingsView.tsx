@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Loader2,
+  Check,
 } from 'lucide-react';
 import { TuckyMascot } from './TuckyMascot';
 import { GoProFeatureModal } from './GoProFeatureModal';
@@ -35,6 +36,7 @@ import { PWAInstallModal } from './PWAInstallModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useI18n } from '../context/I18nContext';
 import { api, UserEntitlement } from '../services/api';
+import { getPlanGroupForLink } from '../utils/shareUtils';
 
 interface SettingsViewProps {
   settings: UserSettings;
@@ -247,15 +249,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleToggleReminders = () => {
-    onUpdateSettings({ reminders: !settings.reminders });
-    onShowToast(!settings.reminders ? t.remindersEnabled : t.remindersDisabled);
+    const next = !settings.reminders;
+    if (next && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    onUpdateSettings({ reminders: next });
+    onShowToast(
+      next
+        ? isBR
+          ? 'Convites gentis para planos de Hoje e Fim de semana ativados!'
+          : 'Gentle reminders enabled for Today & Weekend plans!'
+        : t.remindersDisabled
+    );
   };
 
   const [profileName, setProfileName] = useState(authUser?.name || userProfile?.name || '');
   const [profileBio, setProfileBio] = useState(authUser?.bio || userProfile?.bio || '');
   const [profileAvatar, setProfileAvatar] = useState<string | null>(authUser?.avatarUrl || userProfile?.avatarUrl || null);
+  const [serverProfileStats, setServerProfileStats] = useState<{
+    completedFizCount?: number;
+    completedAmeiCount?: number;
+    pendingPlansCount?: number;
+  }>({});
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  const profileStats = useMemo(() => {
+    const activeLinks = links.filter((l) => !l.deletedAt);
+    const liveFiz = activeLinks.filter((l) => l.status === 'fiz').length;
+    const liveAmei = activeLinks.filter((l) => l.status === 'amei').length;
+    const livePlans = activeLinks.filter((l) => getPlanGroupForLink(l) !== null).length;
+    return {
+      fiz: activeLinks.length > 0 ? liveFiz : (serverProfileStats.completedFizCount ?? liveFiz),
+      amei: activeLinks.length > 0 ? liveAmei : (serverProfileStats.completedAmeiCount ?? liveAmei),
+      plans: activeLinks.length > 0 ? livePlans : (serverProfileStats.pendingPlansCount ?? livePlans),
+    };
+  }, [links, serverProfileStats]);
 
   useEffect(() => {
     api.getUserProfile()
@@ -264,6 +293,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           if (p.name) setProfileName(p.name);
           if (p.bio !== undefined) setProfileBio(p.bio || '');
           if (p.avatarUrl !== undefined) setProfileAvatar(p.avatarUrl || null);
+          setServerProfileStats({
+            completedFizCount: p.completedFizCount,
+            completedAmeiCount: p.completedAmeiCount,
+            pendingPlansCount: p.pendingPlansCount,
+          });
         }
       })
       .catch(() => {});
@@ -741,6 +775,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Profile Intention & Achievement Stats */}
+            <div className="mt-3.5 pt-3 border-t-2 border-black/10 grid grid-cols-3 gap-2">
+              <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
+                <div className="inline-flex items-center justify-center gap-1 text-base font-black text-emerald-700 leading-tight">
+                  <Check size={14} strokeWidth={3} />
+                  <span>{profileStats.fiz}</span>
+                </div>
+                <div className="text-[10px] font-bold text-neutral-600">{isBR ? 'Fiz' : 'Done'}</div>
+              </div>
+              <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
+                <div className="inline-flex items-center justify-center gap-1 text-base font-black text-rose-600 leading-tight">
+                  <Heart size={13} strokeWidth={2.5} className="fill-rose-500" />
+                  <span>{profileStats.amei}</span>
+                </div>
+                <div className="text-[10px] font-bold text-neutral-600">{isBR ? 'Amei' : 'Loved'}</div>
+              </div>
+              <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
+                <div className="inline-flex items-center justify-center gap-1 text-base font-black text-neutral-900 leading-tight">
+                  <Clock size={13} strokeWidth={2.5} />
+                  <span>{profileStats.plans}</span>
+                </div>
+                <div className="text-[10px] font-bold text-neutral-600">{isBR ? 'Nos planos' : 'Planned'}</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1025,7 +1084,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <div>
                   <div className="text-xs font-black text-neutral-900">{t.reminders}</div>
-                  <div className="text-[10px] text-neutral-500 font-semibold">{t.remindersDesc}</div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">
+                    {isBR ? 'Convites gentis para planos de Hoje e Fim de semana' : 'Gentle invitations for Today & Weekend plans'}
+                  </div>
                 </div>
               </div>
               <button

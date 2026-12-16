@@ -1,4 +1,7 @@
-const CACHE_NAME = 'tucky-pwa-v4';
+const CACHE_NAME = 'tucky-pwa-v5';
+const SHARE_TEMP_CACHE = 'tucky-share-temp-v1';
+const SHARED_MEDIA_KEY = '/_shared_media_pending';
+
 const PRECACHE_URLS = [
   '/manifest.json',
   '/icon.svg',
@@ -24,7 +27,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== SHARE_TEMP_CACHE) {
             return caches.delete(key);
           }
         })
@@ -33,8 +36,71 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function handleShareTargetPost(request) {
+  try {
+    const formData = await request.formData();
+    const title = String(formData.get('title') || '');
+    const text = String(formData.get('text') || '');
+    const url = String(formData.get('url') || '');
+    const mediaFiles = formData.getAll('media');
+    const firstImage = mediaFiles.find((f) => f && typeof f === 'object' && 'size' in f && f.size > 0);
+
+    let hasMedia = false;
+    if (firstImage) {
+      const tempCache = await caches.open(SHARE_TEMP_CACHE);
+      const headers = new Headers({
+        'Content-Type': firstImage.type || 'image/jpeg',
+        'X-Shared-Filename': encodeURIComponent(firstImage.name || 'print.jpg'),
+      });
+      await tempCache.put(SHARED_MEDIA_KEY, new Response(firstImage, { headers }));
+      hasMedia = true;
+    }
+
+    const params = new URLSearchParams();
+    params.set('shared', '1');
+    if (title) params.set('title', title);
+    if (text) params.set('text', text);
+    if (url) params.set('url', url);
+    if (hasMedia) params.set('hasMedia', '1');
+
+    return Response.redirect(`/?${params.toString()}`, 303);
+  } catch (err) {
+    console.warn('Share Target POST parse error:', err);
+    return Response.redirect('/?shared=1', 303);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+
+  // Web Share Target POST receiver (Android/Chrome/Edge PWA share sheet)
+  if (event.request.method === 'POST' && url.origin === self.location.origin && url.pathname === '/share-target') {
+    event.respondWith(handleShareTargetPost(event.request));
+    return;
+  }
+
+  // Allow client to retrieve pending shared media cached by POST /share-target
+  if (event.request.method === 'GET' && url.origin === self.location.origin && url.pathname === SHARED_MEDIA_KEY) {
+    event.respondWith(
+      caches.open(SHARE_TEMP_CACHE).then(async (cache) => {
+        const match = await cache.match(SHARED_MEDIA_KEY);
+        if (!match) {
+          return new Response(null, { status: 404 });
+        }
+        await cache.delete(SHARED_MEDIA_KEY);
+        return match;
+      })
+    );
+    return;
+  }
+
+  // Web Share Target GET fallback
+  if (event.request.method === 'GET' && url.origin === self.location.origin && url.pathname === '/share-target') {
+    const params = new URLSearchParams(url.search);
+    params.set('shared', '1');
+    event.respondWith(Response.redirect(`/?${params.toString()}`, 303));
+    return;
+  }
 
   // Skip non-GET, cross-origin, and Vite dev server module/HMR requests
   if (event.request.method !== 'GET') return;

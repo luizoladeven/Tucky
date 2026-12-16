@@ -15,11 +15,19 @@ import {
   X,
   Sparkles,
   Crop,
-  Volume2,
-  VolumeX,
+  Heart,
+  Clock,
+  Calendar,
 } from 'lucide-react';
-import { LinkItem, Collection } from '../types';
+import { LinkIntention, LinkItem, LinkStatus, LinkWhen } from '../types';
 import { useI18n } from '../context/I18nContext';
+import {
+  INTENTION_OPTIONS,
+  WHEN_OPTIONS,
+  extractUrlFromSharedText,
+  getLocalIsoDate,
+  isImageOnlyUrl,
+} from '../utils/shareUtils';
 
 interface LinkDetailModalProps {
   link: LinkItem | null;
@@ -53,6 +61,9 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [notesDraft, setNotesDraft] = useState('');
+  const [intentionNoteDraft, setIntentionNoteDraft] = useState('');
+  const [associatedUrlDraft, setAssociatedUrlDraft] = useState('');
+  const [isEditingUrl, setIsEditingUrl] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [imageFit, setImageFit] = useState<'cover' | 'contain'>('cover');
   const [newTagInput, setNewTagInput] = useState('');
@@ -63,7 +74,10 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
     if (link) {
       setTitleDraft(link.title);
       setNotesDraft(link.notes || '');
+      setIntentionNoteDraft(link.intentionNote || '');
+      setAssociatedUrlDraft(isImageOnlyUrl(link.url) ? '' : link.url);
       setIsEditingTitle(false);
+      setIsEditingUrl(false);
       setShowTagInput(false);
       setNewTagInput('');
     }
@@ -84,7 +98,30 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
     }
   };
 
+  const handleBlurIntentionNote = async () => {
+    if (intentionNoteDraft !== (link.intentionNote || '')) {
+      await onUpdateLink(link.id, { intentionNote: intentionNoteDraft });
+    }
+  };
+
+  const handleSaveAssociatedUrl = async () => {
+    const trimmed = associatedUrlDraft.trim();
+    if (!trimmed) {
+      setIsEditingUrl(false);
+      return;
+    }
+    const { extractedUrl } = extractUrlFromSharedText(trimmed, trimmed);
+    const nextUrl = extractedUrl || (trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    let nextDomain = link.domain;
+    try {
+      nextDomain = new URL(nextUrl).hostname.replace(/^www\./, '');
+    } catch {}
+    await onUpdateLink(link.id, { url: nextUrl, domain: nextDomain });
+    setIsEditingUrl(false);
+  };
+
   const handleTriggerRefresh = async () => {
+    if (isImageOnlyUrl(link.url)) return;
     setIsRefreshing(true);
     try {
       await onRefreshMetadata(link);
@@ -164,20 +201,22 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
 
               {/* Action Buttons: Refresh, Share, Move, Delete */}
               <div className="flex items-center gap-1.5">
-                {/* Refresh Metadata */}
-                <button
-                  type="button"
-                  onClick={handleTriggerRefresh}
-                  disabled={isRefreshing}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
-                  title="Atualizar pré-visualização"
-                >
-                  <RotateCw
-                    size={16}
-                    strokeWidth={2.5}
-                    className={`text-neutral-900 ${isRefreshing ? 'animate-spin' : ''}`}
-                  />
-                </button>
+                {/* Refresh Metadata (hidden for image-only prints) */}
+                {!isImageOnlyUrl(link.url) && (
+                  <button
+                    type="button"
+                    onClick={handleTriggerRefresh}
+                    disabled={isRefreshing}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
+                    title="Atualizar pré-visualização"
+                  >
+                    <RotateCw
+                      size={16}
+                      strokeWidth={2.5}
+                      className={`text-neutral-900 ${isRefreshing ? 'animate-spin' : ''}`}
+                    />
+                  </button>
+                )}
 
                 {/* Share */}
                 <button
@@ -345,18 +384,189 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                 </div>
               )}
 
-              {/* URL Action Button */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => onOpenExternal(link.url)}
-                  className="w-full flex items-center justify-start gap-2.5 rounded-2xl border-2.5 border-black bg-[#FDC835] px-4 py-3 text-xs sm:text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#000000] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3e] transition-all cursor-pointer"
-                  title="Abrir link original"
-                >
-                  <ExternalLink size={18} strokeWidth={2.5} className="shrink-0 text-black" />
-                  <span className="truncate text-left">{link.url}</span>
-                </button>
+              {/* Intention, When, Status & Intention Note Editor */}
+              <div className="space-y-3 rounded-2xl border-2 border-black bg-[#FAF6EE] p-3.5">
+                {/* Quick Status Buttons */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateLink(link.id, {
+                        status: link.status === 'fiz' ? 'pendente' : 'fiz',
+                        completedAt: link.status === 'fiz' ? undefined : new Date().toISOString(),
+                        isNew: false,
+                      })
+                    }
+                    className={`min-h-[38px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                      link.status === 'fiz'
+                        ? 'bg-[#85E3A0] text-black shadow-none'
+                        : 'bg-white text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]'
+                    }`}
+                  >
+                    <Check size={14} strokeWidth={2.8} />
+                    <span>{link.status === 'fiz' ? 'Fiz ✓' : 'Fiz'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateLink(link.id, {
+                        status: link.status === 'amei' ? 'pendente' : 'amei',
+                        completedAt: link.status === 'amei' ? undefined : new Date().toISOString(),
+                        isNew: false,
+                      })
+                    }
+                    className={`min-h-[38px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                      link.status === 'amei'
+                        ? 'bg-[#FFC7D9] text-black shadow-none'
+                        : 'bg-white text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]'
+                    }`}
+                  >
+                    <Heart size={13} className="fill-rose-500 text-rose-600" />
+                    <span>{link.status === 'amei' ? 'Amei ♥' : 'Amei'}</span>
+                  </button>
+
+                  {(link.when === 'hoje' || link.when === 'fim_de_semana' || link.when === 'data') && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateLink(link.id, {
+                          when: 'sem_pressa',
+                          scheduledDate: undefined,
+                          status: 'pendente',
+                        })
+                      }
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                    >
+                      <Clock size={13} />
+                      <span>Adiar</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Intention Chips */}
+                <div>
+                  <span className="block mb-1.5 text-[10px] font-black uppercase tracking-wider text-neutral-600">
+                    Intenção
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {INTENTION_OPTIONS.map((opt) => {
+                      const active = (link.intention || 'guardar') === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => onUpdateLink(link.id, { intention: opt.value as LinkIntention })}
+                          className={`tucky-filter-chip min-h-[34px] rounded-xl border-2 border-black px-2.5 py-1 text-[11px] font-black whitespace-nowrap cursor-pointer ${
+                            active ? 'is-active bg-black text-white' : 'bg-white text-neutral-900'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* When Chips */}
+                <div>
+                  <span className="block mb-1.5 text-[10px] font-black uppercase tracking-wider text-neutral-600">
+                    Quando
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {WHEN_OPTIONS.map((opt) => {
+                      const active = (link.when || 'sem_pressa') === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            onUpdateLink(link.id, {
+                              when: opt.value as LinkWhen,
+                              scheduledDate:
+                                opt.value === 'data' ? (link.scheduledDate || getLocalIsoDate()) : undefined,
+                            })
+                          }
+                          className={`tucky-filter-chip min-h-[34px] inline-flex items-center gap-1 rounded-xl border-2 border-black px-2.5 py-1 text-[11px] font-black whitespace-nowrap cursor-pointer ${
+                            active ? 'is-active bg-black text-white' : 'bg-white text-neutral-900'
+                          }`}
+                        >
+                          {opt.value === 'data' && <Calendar size={11} />}
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {link.when === 'data' && (
+                    <input
+                      type="date"
+                      value={link.scheduledDate || getLocalIsoDate()}
+                      onChange={(e) => onUpdateLink(link.id, { scheduledDate: e.target.value })}
+                      className="mt-2 w-full rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-neutral-900"
+                    />
+                  )}
+                </div>
+
+                {/* Intention Note */}
+                <div>
+                  <span className="block mb-1 text-[10px] font-black uppercase tracking-wider text-neutral-600">
+                    Por que salvei
+                  </span>
+                  <input
+                    type="text"
+                    value={intentionNoteDraft}
+                    onChange={(e) => setIntentionNoteDraft(e.target.value)}
+                    onBlur={handleBlurIntentionNote}
+                    placeholder="Escreva o motivo em poucas palavras..."
+                    className="w-full rounded-xl border-2 border-black bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
+                  />
+                </div>
               </div>
+
+              {/* URL Action Button or Optional URL Editor for Image/Print items */}
+              {isImageOnlyUrl(link.url) ? (
+                <div className="space-y-2">
+                  {isEditingUrl ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={associatedUrlDraft}
+                        onChange={(e) => setAssociatedUrlDraft(e.target.value)}
+                        placeholder="https://... (opcional)"
+                        className="flex-1 rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-semibold text-neutral-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSaveAssociatedUrl}
+                        className="min-h-[38px] rounded-xl border-2 border-black bg-[#FDC835] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
+                      >
+                        Salvar link
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingUrl(true)}
+                      className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-black/50 bg-neutral-50 px-4 py-2.5 text-xs font-black text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                    >
+                      <ExternalLink size={15} />
+                      <span>Associar link a este print (opcional)</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenExternal(link.url)}
+                    className="w-full flex items-center justify-start gap-2.5 rounded-2xl border-2.5 border-black bg-[#FDC835] px-4 py-3 text-xs sm:text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#000000] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3e] transition-all cursor-pointer"
+                    title="Abrir link original"
+                  >
+                    <ExternalLink size={18} strokeWidth={2.5} className="shrink-0 text-black" />
+                    <span className="truncate text-left">{link.url}</span>
+                  </button>
+                </div>
+              )}
 
               {/* TAGS */}
               <div className="space-y-2">

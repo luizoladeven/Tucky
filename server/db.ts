@@ -128,6 +128,13 @@ function mapLinkRow(r: any) {
     isVideo: Boolean(r.is_video),
     isSaving: Boolean(r.is_saving),
     notes: r.notes || '',
+    intention: (r.intention || 'guardar') as 'fazer' | 'comprar' | 'estudar' | 'rever' | 'guardar',
+    when: (r.when_bucket || 'sem_pressa') as 'hoje' | 'fim_de_semana' | 'data' | 'sem_pressa',
+    scheduledDate: r.scheduled_date || undefined,
+    intentionNote: r.intention_note || '',
+    status: (r.status || 'pendente') as 'pendente' | 'fiz' | 'amei',
+    completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : undefined,
+    isImageItem: Boolean(r.is_image_item),
     isFlagged: Boolean(r.is_flagged),
     flagReason: r.flag_reason || undefined,
     deletedAt: r.deleted_at ? new Date(r.deleted_at).toISOString() : undefined,
@@ -198,8 +205,9 @@ export class StorageService {
               "SELECT 1 FROM information_schema.tables WHERE table_name = 'users' LIMIT 1"
             );
             if (tableCheck.rows.length > 0) {
-              // Ensure additive Tucky Notes table exists even on already-provisioned databases
+              // Ensure additive Tucky Notes and Link Intention columns exist even on already-provisioned databases
               await this.ensureNotesSchema(client);
+              await this.ensureLinkIntentionSchema(client);
               return;
             }
 
@@ -331,6 +339,8 @@ export class StorageService {
 
               CREATE INDEX IF NOT EXISTS idx_links_is_flagged ON links(is_flagged);
               CREATE INDEX IF NOT EXISTS idx_links_deleted_at ON links(deleted_at);
+
+              await this.ensureLinkIntentionSchema(client);
 
               CREATE TABLE IF NOT EXISTS domain_blacklist (
                 id TEXT PRIMARY KEY,
@@ -1252,13 +1262,35 @@ export class StorageService {
     const rawTags = (data.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
     const cleanTags = Array.from(new Set(rawTags));
 
-    await this.query(
-      `INSERT INTO links (id, user_id, url, title, description, image_url, favicon, domain, collection_id, tags, is_pinned, is_new, is_video, is_saving, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+    const allowedIntentions = new Set(['fazer', 'comprar', 'estudar', 'rever', 'guardar']);
+    const allowedWhens = new Set(['hoje', 'fim_de_semana', 'data', 'sem_pressa']);
+    const allowedStatuses = new Set(['pendente', 'fiz', 'amei']);
+
+    const intention = allowedIntentions.has(data.intention) ? data.intention : 'guardar';
+    const whenBucket = allowedWhens.has(data.when) ? data.when : 'sem_pressa';
+    const scheduledDate = whenBucket === 'data' && typeof data.scheduledDate === 'string' && data.scheduledDate.trim()
+      ? data.scheduledDate.trim().slice(0, 32)
+      : null;
+    const intentionNote = typeof data.intentionNote === 'string' ? data.intentionNote.trim().slice(0, 280) : '';
+    const status = allowedStatuses.has(data.status) ? data.status : 'pendente';
+    const completedAt = (status === 'fiz' || status === 'amei')
+      ? (data.completedAt ? new Date(data.completedAt) : new Date())
+      : null;
+    const isImageItem = Boolean(data.isImageItem) || (typeof data.url === 'string' && data.url.startsWith('tucky://imagem/'));
+
+    const inserted = await this.query(
+      `INSERT INTO links (
+         id, user_id, url, title, description, image_url, favicon, domain, collection_id,
+         tags, is_pinned, is_new, is_video, is_saving, notes,
+         intention, when_bucket, scheduled_date, intention_note, status, completed_at, is_image_item
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+       RETURNING *`,
       [
         id, userId, data.url, data.title, data.description || '', data.imageUrl || null, data.favicon || null,
-        data.domain || 'link', targetCollectionId, cleanTags, data.isPinned || false,
-        data.isNew !== undefined ? data.isNew : true, data.isVideo || false, data.isSaving || false, data.notes || ''
+        data.domain || 'link', targetCollectionId, cleanTags, Boolean(data.isPinned),
+        data.isNew !== undefined ? Boolean(data.isNew) : true, Boolean(data.isVideo), Boolean(data.isSaving), data.notes || '',
+        intention, whenBucket, scheduledDate, intentionNote, status, completedAt, isImageItem
       ]
     );
 
@@ -1268,7 +1300,7 @@ export class StorageService {
       }
     }
 
-    return { id, ...data, collectionId: targetCollectionId, tags: cleanTags, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    return mapLinkRow(inserted.rows[0]);
   }
 
   async updateLink(userId: string, id: string, updates: any) {
@@ -1282,27 +1314,77 @@ export class StorageService {
       }
     }
 
+    const sanitizedUpdates: Record<string, any> = { ...updates };
+    if (sanitizedUpdates.tags) {
+      const rawTags = (sanitizedUpdates.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
+      sanitizedUpdates.tags = Array.from(new Set(rawTags));
+    }
+
+    const allowedIntentions = new Set(['fazer', 'comprar', 'estudar', 'rever', 'guardar']);
+    const allowedWhens = new Set(['hoje', 'fim_de_semana', 'data', 'sem_pressa']);
+    const allowedStatuses = new Set(['pendente', 'fiz', 'amei']);
+
+    if (sanitizedUpdates.intention !== undefined && !allowedIntentions.has(sanitizedUpdates.intention)) {
+      sanitizedUpdates.intention = 'guardar';
+    }
+    if (sanitizedUpdates.when !== undefined) {
+      sanitizedUpdates.when_bucket = allowedWhens.has(sanitizedUpdates.when) ? sanitizedUpdates.when : 'sem_pressa';
+      delete sanitizedUpdates.when;
+      if (sanitizedUpdates.when_bucket !== 'data' && sanitizedUpdates.scheduledDate === undefined && sanitizedUpdates.scheduled_date === undefined) {
+        sanitizedUpdates.scheduled_date = null;
+      }
+    }
+    if (sanitizedUpdates.scheduledDate !== undefined) {
+      sanitizedUpdates.scheduled_date = sanitizedUpdates.scheduledDate ? String(sanitizedUpdates.scheduledDate).trim().slice(0, 32) : null;
+      delete sanitizedUpdates.scheduledDate;
+    }
+    if (sanitizedUpdates.intentionNote !== undefined) {
+      sanitizedUpdates.intention_note = typeof sanitizedUpdates.intentionNote === 'string'
+        ? sanitizedUpdates.intentionNote.trim().slice(0, 280)
+        : '';
+      delete sanitizedUpdates.intentionNote;
+    }
+    if (sanitizedUpdates.status !== undefined) {
+      const nextStatus = allowedStatuses.has(sanitizedUpdates.status) ? sanitizedUpdates.status : 'pendente';
+      sanitizedUpdates.status = nextStatus;
+      if (nextStatus === 'fiz' || nextStatus === 'amei') {
+        if (sanitizedUpdates.completedAt === undefined && sanitizedUpdates.completed_at === undefined) {
+          sanitizedUpdates.completed_at = new Date();
+        }
+      } else {
+        sanitizedUpdates.completed_at = null;
+      }
+    }
+    if (sanitizedUpdates.completedAt !== undefined) {
+      sanitizedUpdates.completed_at = sanitizedUpdates.completedAt ? new Date(sanitizedUpdates.completedAt) : null;
+      delete sanitizedUpdates.completedAt;
+    }
+
     const setClause: string[] = [];
     const values: any[] = [id, userId];
     let idx = 3;
 
-    if (updates.tags) {
-      const rawTags = (updates.tags || []).map((t: string) => t.trim().toLowerCase().replace(/^#/, '')).filter(Boolean);
-      updates.tags = Array.from(new Set(rawTags));
-    }
-
-    const fields = ['url', 'title', 'description', 'image_url', 'favicon', 'domain', 'collection_id', 'tags', 'is_pinned', 'is_new', 'is_video', 'is_saving', 'notes'];
+    const fields = [
+      'url', 'title', 'description', 'image_url', 'favicon', 'domain', 'collection_id', 'tags',
+      'is_pinned', 'is_new', 'is_video', 'is_saving', 'notes',
+      'intention', 'when_bucket', 'scheduled_date', 'intention_note', 'status', 'completed_at', 'is_image_item'
+    ];
     
-    // Simple mapping for snake_case
     const mapping: any = {
-      imageUrl: 'image_url', collectionId: 'collection_id', isPinned: 'is_pinned', isNew: 'is_new', isVideo: 'is_video', isSaving: 'is_saving'
+      imageUrl: 'image_url',
+      collectionId: 'collection_id',
+      isPinned: 'is_pinned',
+      isNew: 'is_new',
+      isVideo: 'is_video',
+      isSaving: 'is_saving',
+      isImageItem: 'is_image_item',
     };
 
-    for (const key of Object.keys(updates)) {
+    for (const key of Object.keys(sanitizedUpdates)) {
       const col = mapping[key] || key;
       if (fields.includes(col)) {
         setClause.push(`${col} = $${idx++}`);
-        values.push(updates[key]);
+        values.push(sanitizedUpdates[key]);
       }
     }
 
@@ -1312,8 +1394,8 @@ export class StorageService {
     await this.query(`UPDATE links SET ${setClause.join(', ')} WHERE id = $1 AND user_id = $2`, values);
     
     // Add new tags to master list
-    if (updates.tags && updates.tags.length > 0) {
-      for (const tag of updates.tags) {
+    if (sanitizedUpdates.tags && sanitizedUpdates.tags.length > 0) {
+      for (const tag of sanitizedUpdates.tags) {
         const clean = tag.trim().toLowerCase().replace(/^#/, '');
         if (clean) {
           await this.query('INSERT INTO tags (user_id, tag) VALUES ($1, $2) ON CONFLICT (user_id, tag) DO NOTHING', [userId, clean]);
@@ -1376,6 +1458,25 @@ export class StorageService {
         LOWER(domain) LIKE $${idx} OR 
         LOWER(description) LIKE $${idx} OR 
         LOWER(notes) LIKE $${idx} OR 
+        LOWER(COALESCE(intention_note, '')) LIKE $${idx} OR
+        LOWER(COALESCE(intention, '')) LIKE $${idx} OR
+        LOWER(
+          CASE intention
+            WHEN 'fazer' THEN 'quero fazer'
+            WHEN 'comprar' THEN 'quero comprar'
+            WHEN 'estudar' THEN 'quero estudar'
+            WHEN 'rever' THEN 'quero rever'
+            ELSE 'só guardar so guardar'
+          END
+        ) LIKE $${idx} OR
+        LOWER(
+          CASE when_bucket
+            WHEN 'hoje' THEN 'hoje'
+            WHEN 'fim_de_semana' THEN 'fim de semana'
+            WHEN 'data' THEN COALESCE(scheduled_date, 'escolher data')
+            ELSE 'sem pressa'
+          END
+        ) LIKE $${idx} OR
         EXISTS (SELECT 1 FROM unnest(tags) AS t WHERE LOWER(TRIM(LEADING '#' FROM t)) LIKE $${idx})
       )`;
       params.push(q);
@@ -1469,16 +1570,28 @@ export class StorageService {
   }
 
   async getUserProfile(userId: string) {
-    const res = await this.query(
-      `SELECT u.id, u.email, u.name, u.role, u.status, u.avatar_url, u.bio, u.created_at,
-              s.is_pro, s.is_manual_pro, s.theme, s.locale, s.country, s.haptic_feedback, s.reminders
-       FROM users u
-       LEFT JOIN settings s ON u.id = s.user_id
-       WHERE u.id = $1`,
-      [userId]
-    );
+    const [res, statsRes] = await Promise.all([
+      this.query(
+        `SELECT u.id, u.email, u.name, u.role, u.status, u.avatar_url, u.bio, u.created_at,
+                s.is_pro, s.is_manual_pro, s.theme, s.locale, s.country, s.haptic_feedback, s.reminders
+         FROM users u
+         LEFT JOIN settings s ON u.id = s.user_id
+         WHERE u.id = $1`,
+        [userId]
+      ),
+      this.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'fiz')::int AS completed_fiz_count,
+           COUNT(*) FILTER (WHERE status = 'amei')::int AS completed_amei_count,
+           COUNT(*) FILTER (WHERE COALESCE(status, 'pendente') = 'pendente' AND (when_bucket IN ('hoje', 'fim_de_semana', 'data') OR intention != 'guardar'))::int AS pending_plans_count
+         FROM links
+         WHERE user_id = $1 AND deleted_at IS NULL`,
+        [userId]
+      ),
+    ]);
     if (res.rows.length === 0) return null;
     const r = res.rows[0];
+    const st = statsRes.rows[0] || {};
     return {
       id: r.id,
       email: r.email,
@@ -1490,6 +1603,9 @@ export class StorageService {
       createdAt: new Date(r.created_at).toISOString(),
       isPro: Boolean(r.is_pro),
       isManualPro: Boolean(r.is_manual_pro),
+      completedFizCount: Number(st.completed_fiz_count || 0),
+      completedAmeiCount: Number(st.completed_amei_count || 0),
+      pendingPlansCount: Number(st.pending_plans_count || 0),
       settings: {
         hapticFeedback: r.haptic_feedback !== null && r.haptic_feedback !== undefined ? Boolean(r.haptic_feedback) : true,
         reminders: Boolean(r.reminders),
@@ -1755,6 +1871,39 @@ export class StorageService {
       [notificationId, userId]
     );
     return res.rows.length > 0;
+  }
+
+  private async ensureLinkIntentionSchema(client: pg.PoolClient) {
+    await client.query(`
+      ALTER TABLE links
+        ADD COLUMN IF NOT EXISTS intention TEXT NOT NULL DEFAULT 'guardar',
+        ADD COLUMN IF NOT EXISTS when_bucket TEXT NOT NULL DEFAULT 'sem_pressa',
+        ADD COLUMN IF NOT EXISTS scheduled_date TEXT,
+        ADD COLUMN IF NOT EXISTS intention_note TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pendente',
+        ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS is_image_item BOOLEAN NOT NULL DEFAULT FALSE;
+
+      CREATE INDEX IF NOT EXISTS idx_links_intention ON links(user_id, intention);
+      CREATE INDEX IF NOT EXISTS idx_links_status ON links(user_id, status);
+      CREATE INDEX IF NOT EXISTS idx_links_when_bucket ON links(user_id, when_bucket);
+
+      UPDATE links
+      SET
+        intention = COALESCE(NULLIF(intention, ''), 'guardar'),
+        when_bucket = COALESCE(NULLIF(when_bucket, ''), 'sem_pressa'),
+        intention_note = COALESCE(intention_note, ''),
+        status = COALESCE(NULLIF(status, ''), 'pendente'),
+        is_image_item = COALESCE(is_image_item, FALSE)
+      WHERE intention IS NULL
+         OR intention = ''
+         OR when_bucket IS NULL
+         OR when_bucket = ''
+         OR intention_note IS NULL
+         OR status IS NULL
+         OR status = ''
+         OR is_image_item IS NULL;
+    `);
   }
 
   private async ensureNotesSchema(client: pg.PoolClient) {

@@ -1,8 +1,9 @@
 import React, { useRef } from 'react';
 import { LinkItem } from '../types';
-import { Pin, MoreVertical, Check, Play, Loader2, Globe } from 'lucide-react';
+import { Pin, MoreVertical, Check, Play, Loader2, Globe, Image as ImageIcon, Heart } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { triggerHaptic } from '../utils/haptics';
+import { getIntentionOption, getWhenLabel, isImageOnlyUrl } from '../utils/shareUtils';
 
 interface LinkCardProps {
   link: LinkItem;
@@ -123,8 +124,19 @@ export const LinkCard: React.FC<LinkCardProps> = ({
     link.url.includes('youtube.com') ||
     link.url.includes('youtu.be');
 
+  const isImageOnly = Boolean(link.isImageItem) || isImageOnlyUrl(link.url);
+  const intentionOpt = getIntentionOption(link.intention);
+  const whenText = getWhenLabel(link.when, link.scheduledDate);
+  const showIntentionLine =
+    (link.intention && link.intention !== 'guardar') ||
+    (link.when && link.when !== 'sem_pressa') ||
+    (link.status && link.status !== 'pendente');
+
   // Domain icon helper matching screenshot
   const renderDomainIcon = () => {
+    if (isImageOnly) {
+      return <ImageIcon size={12} className="text-neutral-600 shrink-0" strokeWidth={2.3} />;
+    }
     const lower = (link.url + ' ' + link.domain).toLowerCase();
     if (lower.includes('threads.net')) {
       return (
@@ -175,6 +187,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
 
   // Domain label helper matching screenshot
   const formatDomain = () => {
+    if (isImageOnly) return 'Print / Foto';
     const lower = (link.url + ' ' + link.domain).toLowerCase();
     if (lower.includes('threads.net')) return 'Threads';
     if (lower.includes('twitter.com') || lower.includes('x.com')) return 'X (Twitter)';
@@ -327,10 +340,25 @@ export const LinkCard: React.FC<LinkCardProps> = ({
         </div>
 
         {/* Content Body - Compact, modern and balanced */}
-        <div className="p-3 flex flex-col justify-between min-h-[58px] bg-white rounded-b-[13.5px]">
+        <div className="p-3 flex flex-col justify-between min-h-[64px] bg-white rounded-b-[13.5px]">
           <h4 className="text-xs font-black leading-snug tracking-tight text-neutral-900 group-hover:text-black line-clamp-1">
             {link.title || link.url}
           </h4>
+
+          {/* Clean Intention + When Line */}
+          {showIntentionLine && (
+            <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-neutral-700 truncate">
+              {link.status === 'fiz' && <Check size={10} strokeWidth={3} className="text-emerald-700 shrink-0" />}
+              {link.status === 'amei' && <Heart size={10} strokeWidth={2.5} className="fill-rose-500 text-rose-600 shrink-0" />}
+              <span className="truncate">
+                {link.status === 'fiz'
+                  ? `Fiz · ${intentionOpt.shortLabel}`
+                  : link.status === 'amei'
+                  ? `Amei · ${intentionOpt.shortLabel}`
+                  : `${intentionOpt.label} · ${whenText}`}
+              </span>
+            </div>
+          )}
 
           {/* Domain & Favicon Row */}
           <div className="mt-1.5 flex items-center justify-between">
@@ -420,17 +448,34 @@ export const LinkCard: React.FC<LinkCardProps> = ({
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 mb-1">
+        <div className="flex items-center gap-1.5 mb-0.5">
           {showNew && (
             <span className="rounded-md border border-black bg-[#FDC835] px-1 text-[8px] font-black uppercase text-black">
               NEW
             </span>
           )}
           {link.isPinned && <Pin size={10} className="fill-[#FDC835] text-black" />}
-          <span className="text-[10px] font-bold text-neutral-500 truncate">{link.domain}</span>
+          <span className="text-[10px] font-bold text-neutral-500 truncate">
+            {formatDomain()} · {intentionOpt.label} · {whenText}
+          </span>
         </div>
         <h4 className="text-xs font-black text-neutral-900 truncate mb-1">{link.title}</h4>
-        <div className="flex flex-wrap gap-1">
+        {link.intentionNote && (
+          <p className="text-[11px] font-medium text-neutral-600 truncate mb-1">
+            “{link.intentionNote}”
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {link.status === 'fiz' && (
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-black text-emerald-700">
+              <Check size={10} strokeWidth={3} /> Fiz
+            </span>
+          )}
+          {link.status === 'amei' && (
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-black text-rose-600">
+              <Heart size={10} className="fill-rose-500 text-rose-600" /> Amei
+            </span>
+          )}
           {link.tags.slice(0, 3).map((t) => (
             <span
               key={t}

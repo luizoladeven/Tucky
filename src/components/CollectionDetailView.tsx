@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Collection, LinkItem } from '../types';
+import { Collection, LinkIntention, LinkItem, LinkStatus } from '../types';
 import { IconRenderer } from './IconRenderer';
 import { LinkCard } from './LinkCard';
 import { LinkDetailModal } from './LinkDetailModal';
@@ -8,6 +8,7 @@ import { ShareCollectionModal } from './ShareCollectionModal';
 import { DeckReaderView } from './DeckReaderView';
 import { MoveCollectionSheet } from './MoveCollectionSheet';
 import { ThreeFramesIcon } from './ThreeFramesIcon';
+import { INTENTION_OPTIONS, STATUS_OPTIONS, matchesLinkQuery } from '../utils/shareUtils';
 import {
   ArrowLeft,
   Plus,
@@ -90,6 +91,7 @@ interface CollectionDetailViewProps {
   onDeleteLink?: (link: LinkItem) => void;
   onShareLink?: (link: LinkItem) => void;
   onMoveLink?: (link: LinkItem) => void;
+  onOpenShareSimulator?: () => void;
 }
 
 const SubcollectionItem: React.FC<{
@@ -218,6 +220,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   onDeleteLink,
   onShareLink,
   onMoveLink,
+  onOpenShareSimulator,
 }) => {
   const { t, country } = useI18n();
   const isBR = country === 'BR';
@@ -225,6 +228,8 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [intentionFilter, setIntentionFilter] = useState<LinkIntention | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<LinkStatus | 'all'>('all');
   const [showMoveModal, setShowMoveModal] = useState(false);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
   const [showHowModal, setShowHowModal] = useState(false);
@@ -345,16 +350,21 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
     } catch {}
   };
 
-  // Filter links
+  // Filter links by search (including intention & intentionNote), intention filter, and status filter
   const filteredLinks = links.filter((l) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      l.title.toLowerCase().includes(q) ||
-      l.url.toLowerCase().includes(q) ||
-      l.domain.toLowerCase().includes(q) ||
-      l.tags.some((t) => t.toLowerCase().includes(q))
-    );
+    const linkIntention: LinkIntention = l.intention || 'guardar';
+    const linkStatus: LinkStatus = l.status || 'pendente';
+
+    if (intentionFilter !== 'all' && linkIntention !== intentionFilter) {
+      return false;
+    }
+    if (statusFilter !== 'all' && linkStatus !== statusFilter) {
+      return false;
+    }
+    if (searchQuery.trim() && !matchesLinkQuery(l, searchQuery)) {
+      return false;
+    }
+    return true;
   });
 
   // Separate pinned and unpinned
@@ -618,62 +628,131 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
           </div>
         )}
 
-        {/* Search & Controls Row (shown when collection has links) */}
+        {/* Search, Intention & Status Filters Row (shown when collection has links) */}
         {links.length > 0 && (
-          <div className="mt-3.5 flex items-center gap-2">
-            {/* Filter Search input */}
-            <div className="relative flex-1 flex items-center rounded-xl border-2 border-black bg-white px-2.5 py-1.5 shadow-[2px_2px_0px_#000000]">
-              <Search size={14} className="text-neutral-400 mr-1.5 shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t.searchInFolder}
-                className="w-full bg-transparent text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
-              />
-              {searchQuery && (
+          <div className="mt-3.5 space-y-2.5">
+            <div className="flex items-center gap-2">
+              {/* Filter Search input */}
+              <div className="relative flex-1 flex items-center rounded-xl border-2 border-black bg-white px-2.5 py-1.5 shadow-[2px_2px_0px_#000000]">
+                <Search size={14} className="text-neutral-400 mr-1.5 shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t.searchInFolder}
+                  className="w-full bg-transparent text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="text-neutral-400 hover:text-black cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              {/* View Mode Toggle */}
+              <div className="flex rounded-xl border-2 border-black bg-white p-0.5 shadow-[2px_2px_0px_#000000]">
                 <button
-                  onClick={() => setSearchQuery('')}
-                  className="text-neutral-400 hover:text-black cursor-pointer"
+                  onClick={() => setViewMode('grid')}
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                    viewMode === 'grid' ? 'bg-[#FDC835] text-black font-bold' : 'text-neutral-400'
+                  }`}
                 >
-                  <X size={13} />
+                  <LayoutGrid size={15} />
                 </button>
-              )}
-            </div>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                    viewMode === 'list' ? 'bg-[#FDC835] text-black font-bold' : 'text-neutral-400'
+                  }`}
+                >
+                  <List size={15} />
+                </button>
+              </div>
 
-            {/* View Mode Toggle */}
-            <div className="flex rounded-xl border-2 border-black bg-white p-0.5 shadow-[2px_2px_0px_#000000]">
+              {/* Bulk Select Mode Toggle */}
               <button
-                onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  viewMode === 'grid' ? 'bg-[#FDC835] text-black font-bold' : 'text-neutral-400'
+                onClick={() => {
+                  setIsSelectMode(!isSelectMode);
+                  setSelectedIds([]);
+                }}
+                className={`tucky-select-pill flex items-center gap-1 rounded-xl border-2 border-black px-2.5 py-1.5 text-xs font-bold shadow-[2px_2px_0px_#000000] transition-colors cursor-pointer ${
+                  isSelectMode ? 'bg-black text-white is-active' : 'bg-white text-neutral-900'
                 }`}
               >
-                <LayoutGrid size={15} />
-              </button>
-              <button
-                onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  viewMode === 'list' ? 'bg-[#FDC835] text-black font-bold' : 'text-neutral-400'
-                }`}
-              >
-                <List size={15} />
+                <CheckSquare size={14} />
+                <span className="hidden sm:inline">{isSelectMode ? t.cancel : t.select}</span>
               </button>
             </div>
 
-            {/* Bulk Select Mode Toggle */}
-            <button
-              onClick={() => {
-                setIsSelectMode(!isSelectMode);
-                setSelectedIds([]);
-              }}
-              className={`tucky-select-pill flex items-center gap-1 rounded-xl border-2 border-black px-2.5 py-1.5 text-xs font-bold shadow-[2px_2px_0px_#000000] transition-colors cursor-pointer ${
-                isSelectMode ? 'bg-black text-white is-active' : 'bg-white text-neutral-900'
-              }`}
-            >
-              <CheckSquare size={14} />
-              <span className="hidden sm:inline">{isSelectMode ? t.cancel : t.select}</span>
-            </button>
+            {/* Intention & Status Filters */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setIntentionFilter('all')}
+                  className={`tucky-filter-chip shrink-0 min-h-[34px] rounded-xl border-2 border-black px-2.5 py-1 text-[11px] font-black whitespace-nowrap cursor-pointer transition-all ${
+                    intentionFilter === 'all'
+                      ? 'is-active bg-black text-white shadow-none'
+                      : 'bg-white text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]'
+                  }`}
+                >
+                  {isBR ? 'Todas intenções' : 'All'}
+                </button>
+                {INTENTION_OPTIONS.map((opt) => {
+                  const active = intentionFilter === opt.value;
+                  const count = links.filter((l) => (l.intention || 'guardar') === opt.value).length;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setIntentionFilter(active ? 'all' : opt.value)}
+                      className={`tucky-filter-chip shrink-0 min-h-[34px] rounded-xl border-2 border-black px-2.5 py-1 text-[11px] font-black whitespace-nowrap cursor-pointer transition-all ${
+                        active
+                          ? 'is-active bg-black text-white shadow-none'
+                          : 'bg-white text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]'
+                      }`}
+                    >
+                      {opt.shortLabel} {count > 0 ? `(${count})` : ''}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('all')}
+                  className={`tucky-filter-chip shrink-0 min-h-[32px] rounded-xl border border-black px-2.5 py-1 text-[11px] font-bold whitespace-nowrap cursor-pointer transition-all ${
+                    statusFilter === 'all'
+                      ? 'is-active bg-black text-white'
+                      : 'bg-white/80 text-neutral-800'
+                  }`}
+                >
+                  {isBR ? 'Todos status' : 'Any status'}
+                </button>
+                {STATUS_OPTIONS.map((st) => {
+                  const active = statusFilter === st.value;
+                  const count = links.filter((l) => (l.status || 'pendente') === st.value).length;
+                  return (
+                    <button
+                      key={st.value}
+                      type="button"
+                      onClick={() => setStatusFilter(active ? 'all' : st.value)}
+                      className={`tucky-filter-chip shrink-0 min-h-[32px] rounded-xl border border-black px-2.5 py-1 text-[11px] font-bold whitespace-nowrap cursor-pointer transition-all ${
+                        active
+                          ? 'is-active bg-black text-white'
+                          : 'bg-white/80 text-neutral-800'
+                      }`}
+                    >
+                      {st.label} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -923,13 +1002,27 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
               </div>
             </div>
 
-            {/* Done button */}
-            <button
-              onClick={() => setShowHowModal(false)}
-              className="w-full rounded-2xl border-2.5 border-black bg-white py-3.5 text-xs font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all cursor-pointer"
-            >
-              {t.done}
-            </button>
+            {/* Action buttons in How Modal */}
+            <div className="space-y-2">
+              {onOpenShareSimulator && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowHowModal(false);
+                    onOpenShareSimulator();
+                  }}
+                  className="w-full min-h-[44px] rounded-2xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed34c] transition-all cursor-pointer"
+                >
+                  Simular recebimento de outro app
+                </button>
+              )}
+              <button
+                onClick={() => setShowHowModal(false)}
+                className="w-full min-h-[44px] rounded-2xl border-2.5 border-black bg-white py-3 text-xs font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all cursor-pointer"
+              >
+                {t.done}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1160,6 +1253,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
         initialIndex={deckInitialIndex}
         onClose={() => setShowDeckView(false)}
         onOpenUrl={onOpenUrl}
+        onUpdateLink={onUpdateLink}
         onOpenDetail={(l) => {
           setSelectedDetailLink(l);
         }}

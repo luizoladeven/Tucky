@@ -1,8 +1,9 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ExternalLink, Pin, Share2, Trash2, FolderInput, Edit3, X } from 'lucide-react';
-import { LinkItem } from '../types';
+import { ExternalLink, Pin, Share2, Trash2, FolderInput, Edit3, X, Check, Heart } from 'lucide-react';
+import { LinkItem, LinkStatus } from '../types';
 import { useI18n } from '../context/I18nContext';
+import { getIntentionOption, getWhenLabel, isImageOnlyUrl } from '../utils/shareUtils';
 
 interface HoldActionsSheetProps {
   link: LinkItem | null;
@@ -14,6 +15,7 @@ interface HoldActionsSheetProps {
   onMove: (link: LinkItem) => void;
   onShare: (link: LinkItem) => void;
   onDelete: (link: LinkItem) => void;
+  onMarkStatus?: (link: LinkItem, status: LinkStatus) => void;
 }
 
 export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
@@ -26,9 +28,13 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
   onMove,
   onShare,
   onDelete,
+  onMarkStatus,
 }) => {
   const { t } = useI18n();
   if (!link) return null;
+  const intentionOpt = getIntentionOption(link.intention);
+  const whenText = getWhenLabel(link.when, link.scheduledDate);
+  const isImgOnly = isImageOnlyUrl(link.url);
 
   return (
     <AnimatePresence>
@@ -69,7 +75,9 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
               )}
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-black text-neutral-900 truncate">{link.title}</p>
-                <p className="text-[10px] font-bold text-neutral-500 truncate">{link.domain}</p>
+                <p className="text-[10px] font-bold text-neutral-500 truncate">
+                  {isImgOnly ? 'Print / Foto' : link.domain} · {intentionOpt.label} · {whenText}
+                </p>
               </div>
               <button
                 onClick={onClose}
@@ -82,20 +90,53 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
 
             {/* Quick Actions List */}
             <div className="space-y-2">
-              {/* OPEN */}
-              <button
-                onClick={() => {
-                  onOpenExternal(link);
-                  onClose();
-                }}
-                className="flex w-full items-center justify-between rounded-2xl border-2 border-black bg-[#FDC835] px-4 py-3 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-              >
-                <div className="flex items-center gap-2.5">
-                  <ExternalLink size={18} strokeWidth={2.5} />
-                  <span>{t.openInBrowser}</span>
+              {onMarkStatus && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onMarkStatus(link, link.status === 'fiz' ? 'pendente' : 'fiz');
+                      onClose();
+                    }}
+                    className={`min-h-[42px] flex items-center justify-center gap-1.5 rounded-2xl border-2 border-black px-3 py-2 text-xs font-black shadow-[2px_2px_0px_#000000] cursor-pointer ${
+                      link.status === 'fiz' ? 'bg-[#85E3A0]' : 'bg-[#D7F9E1]'
+                    }`}
+                  >
+                    <Check size={14} strokeWidth={2.8} />
+                    <span>{link.status === 'fiz' ? 'Fiz ✓' : 'Marcar Fiz'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onMarkStatus(link, link.status === 'amei' ? 'pendente' : 'amei');
+                      onClose();
+                    }}
+                    className={`min-h-[42px] flex items-center justify-center gap-1.5 rounded-2xl border-2 border-black px-3 py-2 text-xs font-black shadow-[2px_2px_0px_#000000] cursor-pointer ${
+                      link.status === 'amei' ? 'bg-[#FFB3CC]' : 'bg-[#FFE0EB]'
+                    }`}
+                  >
+                    <Heart size={13} className="fill-rose-500 text-rose-600" />
+                    <span>{link.status === 'amei' ? 'Amei ♥' : 'Marcar Amei'}</span>
+                  </button>
                 </div>
-                <span className="text-xs font-black uppercase">{t.go}</span>
-              </button>
+              )}
+
+              {/* OPEN (only when there's an external URL) */}
+              {!isImgOnly && (
+                <button
+                  onClick={() => {
+                    onOpenExternal(link);
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between rounded-2xl border-2 border-black bg-[#FDC835] px-4 py-3 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ExternalLink size={18} strokeWidth={2.5} />
+                    <span>{t.openInBrowser}</span>
+                  </div>
+                  <span className="text-xs font-black uppercase">{t.go}</span>
+                </button>
+              )}
 
               {/* PIN / UNPIN */}
               <button

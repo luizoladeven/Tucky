@@ -9,6 +9,10 @@ export interface Collection {
   linkCount?: number;
 }
 
+export type LinkIntention = 'fazer' | 'comprar' | 'estudar' | 'rever' | 'guardar';
+export type LinkWhen = 'hoje' | 'fim_de_semana' | 'data' | 'sem_pressa';
+export type LinkStatus = 'pendente' | 'fiz' | 'amei';
+
 export interface LinkItem {
   id: string;
   url: string;
@@ -24,6 +28,14 @@ export interface LinkItem {
   isVideo?: boolean;
   isSaving?: boolean;
   notes?: string;
+  intention?: LinkIntention;
+  when?: LinkWhen;
+  scheduledDate?: string | null;
+  intentionNote?: string;
+  status?: LinkStatus;
+  completedAt?: string | null;
+  isImageItem?: boolean;
+  deletedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
