@@ -1085,26 +1085,8 @@ img.pointer-events-none {
 }
 
 /* ==========================================================================
-   2D REALISTIC PAPER STICKER STOP-MOTION & RARE ANIMATED SEALS
+   RARE ANIMATED SEALS (Profile)
    ========================================================================== */
-@keyframes tuckyPaperStopMotion {
-  0%, 33.32% {
-    transform: rotate(-3deg) translateY(0px) scale(1);
-  }
-  33.33%, 66.65% {
-    transform: rotate(2.5deg) translateY(-1.5px) scale(1.04);
-  }
-  66.66%, 100% {
-    transform: rotate(-1deg) translateY(0.5px) scale(0.98);
-  }
-}
-
-.tucky-paper-sm {
-  animation: tuckyPaperStopMotion 1.8s steps(1, end) infinite;
-  transform-origin: center;
-  will-change: transform;
-}
-
 @keyframes tuckySealRareShimmer {
   0% {
     transform: translateX(-140%) rotate(25deg);
@@ -1160,7 +1142,6 @@ img.pointer-events-none {
 
 @media (prefers-reduced-motion: reduce) {
   .tucky-sm3-frame,
-  .tucky-paper-sm,
   .tucky-seal-rare,
   .tucky-seal-rare::after {
     animation: none !important;
@@ -1172,6 +1153,92 @@ img.pointer-events-none {
     opacity: 1;
   }
 }
+
+/* ==========================================================================
+   FLOATING BOTTOM DOCK, LOGIN & LANDING THEME VARIABLES
+   ========================================================================== */
+:root {
+  --landing-bg: #FCF8ED;
+  --landing-surface: #FFFFFF;
+  --landing-cream: #FCF8ED;
+  --landing-accent: #FFC400;
+  --landing-accent-text: #111111;
+  --landing-pro-highlight: #FFC400;
+  --landing-pink: #F53B78;
+  --landing-ink: #111111;
+  --landing-muted: #525252;
+  --landing-chip-bg: #FEF3C7;
+  --landing-topbar-bg: #111111;
+  --landing-topbar-text: #FFFFFF;
+}
+
+[data-theme="light"] {
+  --landing-bg: #FAFAFA;
+  --landing-surface: #FFFFFF;
+  --landing-cream: #F5F5F5;
+  --landing-accent: #FFC400;
+  --landing-accent-text: #111111;
+  --landing-pro-highlight: #FFC400;
+  --landing-pink: #F53B78;
+  --landing-ink: #111111;
+  --landing-muted: #525252;
+  --landing-chip-bg: #FEF3C7;
+  --landing-topbar-bg: #111111;
+  --landing-topbar-text: #FFFFFF;
+}
+
+[data-theme="cozy-pink"] {
+  --landing-bg: #FADCE8;
+  --landing-surface: #FFF8FB;
+  --landing-cream: #FFEAF2;
+  --landing-accent: #F26398;
+  --landing-accent-text: #FFFFFF;
+  --landing-pro-highlight: #FFA6CA;
+  --landing-pink: #D82E6F;
+  --landing-ink: #4A1D2F;
+  --landing-muted: #7C475C;
+  --landing-chip-bg: #FFDCEB;
+  --landing-topbar-bg: #4A1D2F;
+  --landing-topbar-text: #FFF8FB;
+}
+
+[data-theme="cozy-pink"] .tucky-floating-dock {
+  background-color: rgba(255, 240, 246, 0.82) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: #4A1D2F !important;
+  box-shadow: 0 10px 28px rgba(74, 29, 47, 0.16), 3px 3px 0px #5B243A !important;
+}
+
+[data-theme="cozy-pink"] .tucky-login-orb-1 {
+  background-color: rgba(242, 99, 152, 0.28) !important;
+}
+
+[data-theme="cozy-pink"] .tucky-login-orb-2 {
+  background-color: rgba(255, 166, 202, 0.42) !important;
+}
+
+[data-theme="cozy-pink"] .tucky-forgot-link {
+  color: #B01C59 !important;
+}
+
+[data-theme="cozy-pink"] .tucky-forgot-link:hover {
+  color: #7D103D !important;
+}
+
+[data-theme="cozy-pink"] .tucky-login-checkbox {
+  accent-color: #F26398 !important;
+}
+
+[data-theme="cozy-pink"] .tucky-login-cta {
+  background-color: #F26398 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="cozy-pink"] .tucky-login-cta:hover {
+  background-color: #E04B83 !important;
+}
+
 
 /* ==========================================================================
    FLOATING BOTTOM DOCK, LOGIN & LANDING THEME VARIABLES

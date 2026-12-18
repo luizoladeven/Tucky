@@ -238,6 +238,28 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
   const [showDeckView, setShowDeckView] = useState(false);
   const [deckInitialIndex, setDeckInitialIndex] = useState(0);
 
+  // Smooth scroll-driven transparency fade for top collection header (0 = visible, 1 = faded out)
+  const [headerFade, setHeaderFade] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+    const updateScrollFade = () => {
+      rafId = 0;
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      const next = Math.min(1, Math.max(0, y / 72));
+      setHeaderFade(next);
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateScrollFade);
+    };
+    updateScrollFade();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   // Keep selectedDetailLink in sync if links prop updates
   useEffect(() => {
     if (selectedDetailLink) {
@@ -411,10 +433,26 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
     setShowMoveModal(false);
   };
 
+  const headerOpacity = isSelectMode ? 1 : Math.max(0, 1 - headerFade);
+  const headerShiftY = isSelectMode ? 0 : -(headerFade * 10);
+
   return (
     <div className="flex-1 flex flex-col pb-20 select-none">
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-40 border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5 shadow-xs">
+      {/* Compact Sticky Top Bar with Smooth Scroll-Fade Transparency (no hard clipping edge) */}
+      <div
+        className="sticky top-0 z-40 px-5 pt-3.5 pb-4 transition-[backdrop-filter] duration-150"
+        style={{
+          opacity: headerOpacity,
+          transform: `translate3d(0, ${headerShiftY}px, 0)`,
+          pointerEvents: headerOpacity < 0.08 ? 'none' : 'auto',
+          background: isSelectMode
+            ? 'color-mix(in srgb, var(--theme-bg-main, #FAF6EE) 90%, transparent)'
+            : 'linear-gradient(180deg, color-mix(in srgb, var(--theme-bg-main, #FAF6EE) 78%, transparent) 0%, color-mix(in srgb, var(--theme-bg-main, #FAF6EE) 34%, transparent) 68%, transparent 100%)',
+          backdropFilter: headerOpacity > 0.15 ? 'blur(10px)' : 'none',
+          WebkitBackdropFilter: headerOpacity > 0.15 ? 'blur(10px)' : 'none',
+          willChange: 'opacity, transform',
+        }}
+      >
         {isSelectMode ? (
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-black text-neutral-900 tracking-tight shrink-0">
@@ -479,7 +517,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
           <div className="flex items-center justify-between">
             <button
               onClick={onBack}
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer transition-all hover:bg-neutral-50"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white/95 text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer transition-all hover:bg-white"
               aria-label={t.back}
             >
               <ArrowLeft size={20} strokeWidth={2.5} />
@@ -490,7 +528,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
               <h2 className="text-base font-black text-neutral-900 truncate max-w-[180px] sm:max-w-xs leading-tight">
                 {collection.name}
               </h2>
-              <span className="text-[11px] font-medium text-neutral-500">
+              <span className="text-[11px] font-medium text-neutral-600 tabular-nums">
                 {links.length} {links.length === 1 ? t.link : t.links} · {t.subcollectionsCount(subcollections.length)}
               </span>
             </div>
@@ -526,7 +564,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                   }
                   setShowOptionsMenu(true);
                 }}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white shadow-[2px_2px_0px_#000000] active:shadow-none cursor-pointer transition-colors hover:bg-neutral-50"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white/95 shadow-[2px_2px_0px_#000000] active:shadow-none cursor-pointer transition-colors hover:bg-white"
                 aria-label="Options"
                 title="Options"
               >
@@ -535,10 +573,13 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
             </div>
           </div>
         )}
+      </div>
 
+      {/* Scrollable Subcollections & Filters Area (scrolls freely without blocking the screen) */}
+      <div className="px-5 pt-0.5 pb-1 space-y-3">
         {/* Subcollections row at the top - only for root collections, with strict plan limits (Free: 3, Pro: 24) */}
         {!collection.parentId && (
-          <div className="mt-3.5 pt-2.5 border-t border-black/10">
+          <div className="pt-1">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-neutral-800">

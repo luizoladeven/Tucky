@@ -4,13 +4,14 @@ import { api } from '../../services/api';
 import { useI18n } from '../../context/I18nContext';
 import { NotesLibraryView } from './NotesLibraryView';
 import { NoteEditorView } from './NoteEditorView';
-import { BookOpenOverlay, BookOriginRect } from './BookOpenOverlay';
 import { createNotePayloadFromTemplate, NoteTemplateDefinition } from './notesTemplates';
 import { refreshNotesCatalog } from './notesCatalogStore';
 
 interface NotesModuleProps {
   userLinks: LinkItem[];
   isBR?: boolean;
+  initialNoteId?: string | null;
+  onInitialNoteConsumed?: () => void;
   onBackToHome: () => void;
   onShowToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -21,8 +22,52 @@ function getDraftKey(noteId: string): string {
   return `${DRAFT_PREFIX}${noteId}`;
 }
 
+const MOOD_PRESET_STYLES: Record<
+  string,
+  { themeId: string; presetId: string; overlayTag: string; stickerId: string }
+> = {
+  Radiante: {
+    themeId: 'soft-pink',
+    presetId: 'pink-hearts',
+    overlayTag: 'radiante ♡',
+    stickerId: 'heart-double-pink',
+  },
+  Calma: {
+    themeId: 'cozy-paper',
+    presetId: 'cozy-linen',
+    overlayTag: 'momento de calma',
+    stickerId: 'cat-cloud-sleep',
+  },
+  Inspirada: {
+    themeId: 'soft-pink',
+    presetId: 'pink-ribbon',
+    overlayTag: 'ideias & sonhos',
+    stickerId: 'bow-coquette-pink',
+  },
+  Criativa: {
+    themeId: 'botanical',
+    presetId: 'botanical-herbs',
+    overlayTag: 'atelier criativo',
+    stickerId: 'cat-cloud-hearts',
+  },
+  Nostálgica: {
+    themeId: 'cozy-paper',
+    presetId: 'cozy-desk',
+    overlayTag: 'memórias queridas',
+    stickerId: 'bunny-peach',
+  },
+  Grata: {
+    themeId: 'tucky-yellow',
+    presetId: 'cozy-cafe',
+    overlayTag: 'grata por hoje ♡',
+    stickerId: 'tucky-mascot-happy',
+  },
+};
+
 export const NotesModule: React.FC<NotesModuleProps> = ({
   userLinks,
+  initialNoteId,
+  onInitialNoteConsumed,
   onBackToHome,
   onShowToast,
 }) => {
@@ -37,11 +82,6 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
 
   const [activeNote, setActiveNote] = useState<NoteItem | null>(null);
   const [editorInitialMode, setEditorInitialMode] = useState<'read' | 'edit'>('read');
-  const [openingTransition, setOpeningTransition] = useState<{
-    note: NoteItem;
-    originRect: BookOriginRect | null;
-    mode: 'read' | 'edit';
-  } | null>(null);
 
   const [undoStack, setUndoStack] = useState<NoteItem[]>([]);
   const [redoStack, setRedoStack] = useState<NoteItem[]>([]);
@@ -106,18 +146,19 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
     [isBR, onShowToast]
   );
 
-  // Trigger 3D golden book-opening sequence when selecting a book from the shelf
-  const handleOpenBookFromShelf = (note: NoteItem, originRect?: BookOriginRect | null) => {
-    if (openingTransition) return;
-    setOpeningTransition({ note, originRect: originRect || null, mode: 'read' });
-  };
+  // If opened directly for a specific pinned note (e.g. from Profile Showcase)
+  useEffect(() => {
+    if (!initialNoteId || isLoading || notes.length === 0) return;
+    const target = notes.find((n) => n.id === initialNoteId);
+    if (target) {
+      finalizeOpenNote(target, 'read');
+      onInitialNoteConsumed?.();
+    }
+  }, [initialNoteId, isLoading, notes, finalizeOpenNote, onInitialNoteConsumed]);
 
-  const handleTransitionComplete = useCallback(() => {
-    if (!openingTransition) return;
-    const { note, mode } = openingTransition;
-    setOpeningTransition(null);
-    finalizeOpenNote(note, mode);
-  }, [openingTransition, finalizeOpenNote]);
+  const handleOpenNote = (note: NoteItem) => {
+    finalizeOpenNote(note, 'read');
+  };
 
   const persistNoteToServer = useCallback(
     async (noteToSave: NoteItem) => {
@@ -219,26 +260,73 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
     autosaveTimerRef.current = setTimeout(() => persistNoteToServer(nextSnapshot), 750);
   };
 
-  const handleCreateBlankNote = async () => {
+  const handleCreateBlankNote = async (presetMood?: string) => {
     const todayFormatted = new Intl.DateTimeFormat(isBR ? 'pt-BR' : 'en-US', {
       day: 'numeric',
       month: 'short',
     }).format(new Date());
 
+    const moodStyle = presetMood ? MOOD_PRESET_STYLES[presetMood] : undefined;
+    const resolvedMood = presetMood || (isBR ? 'Inspirada' : 'Inspired');
+
     try {
       const created = await api.createNote({
-        title: '',
+        title: presetMood
+          ? isBR
+            ? `Diário de hoje · ${todayFormatted}`
+            : `Today's journal · ${todayFormatted}`
+          : '',
         subtitle: '',
-        themeId: 'midnight',
-        banner: { type: 'preset', presetId: 'midnight-moon', overlayTag: 'good vibes ♡' },
-        fontConfig: { titleFont: 'caveat', bodyFont: 'caveat', sizeScale: 'md', weight: 'normal', align: 'left', lineHeight: 'relaxed' },
-        stickers: [{ id: 'st-init', stickerId: 'cat-cloud-sleep', kind: 'animated', placement: 'banner-corner', size: 68, rotation: -4 }],
-        mood: isBR ? 'Feliz' : 'Happy',
-        noteDate: isBR ? `Hoje, ${todayFormatted}` : `Today, ${todayFormatted}`,
-        coverIcon: 'cat-cloud-sleep',
-        contentBlocks: [
-          { id: 'blk-1', type: 'checklist', text: isBR ? 'Aprender algo novo' : 'Learn something new', checked: false },
+        themeId: moodStyle?.themeId || 'soft-pink',
+        banner: {
+          type: 'preset',
+          presetId: moodStyle?.presetId || 'pink-ribbon',
+          overlayTag: moodStyle?.overlayTag || 'meu diário ♡',
+        },
+        fontConfig: {
+          titleFont: 'caveat',
+          bodyFont: 'plus-jakarta',
+          sizeScale: 'md',
+          weight: 'normal',
+          align: 'left',
+          lineHeight: 'relaxed',
+        },
+        stickers: [
+          {
+            id: 'st-init',
+            stickerId: moodStyle?.stickerId || 'bow-coquette-pink',
+            kind: 'svg',
+            placement: 'banner-corner',
+            size: 56,
+            rotation: -4,
+          },
         ],
+        mood: resolvedMood,
+        noteDate: isBR ? `Hoje, ${todayFormatted}` : `Today, ${todayFormatted}`,
+        coverIcon: moodStyle?.stickerId || 'bow-coquette-pink',
+        contentBlocks: presetMood
+          ? [
+              {
+                id: 'blk-1',
+                type: 'paragraph',
+                text: isBR
+                  ? 'Como está sendo o meu dia hoje...'
+                  : 'How my day is feeling today...',
+              },
+              {
+                id: 'blk-2',
+                type: 'checklist',
+                text: isBR ? 'Um pequeno mimo ou meta de hoje' : 'One gentle intention for today',
+                checked: false,
+              },
+            ]
+          : [
+              {
+                id: 'blk-1',
+                type: 'paragraph',
+                text: '',
+              },
+            ],
       });
       setNotes((prev) => [created, ...prev]);
       finalizeOpenNote(created, 'edit');
@@ -266,7 +354,15 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
       if (activeNote?.id === updated.id) {
         setActiveNote((prev) => (prev ? { ...prev, isPinned: updated.isPinned } : prev));
       }
-      onShowToast(nextPinned ? (isBR ? 'Livro fixado!' : 'Book pinned!') : (isBR ? 'Livro desafixado' : 'Book unpinned'));
+      onShowToast(
+        nextPinned
+          ? isBR
+            ? 'Página fixada nos favoritos!'
+            : 'Note pinned!'
+          : isBR
+          ? 'Página desafixada'
+          : 'Note unpinned'
+      );
     } catch (err: any) {
       onShowToast(err.message || (isBR ? 'Erro ao atualizar fixação' : 'Failed to update pin'), 'error');
     }
@@ -276,7 +372,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
     try {
       const copy = await api.duplicateNote(note.id);
       setNotes((prev) => [copy, ...prev]);
-      onShowToast(isBR ? 'Livro duplicado!' : 'Book duplicated!');
+      onShowToast(isBR ? 'Nota duplicada!' : 'Note duplicated!');
       if (activeNote?.id === note.id) {
         finalizeOpenNote(copy, 'read');
       }
@@ -295,7 +391,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
       if (activeNote?.id === noteId) {
         setActiveNote(null);
       }
-      onShowToast(isBR ? 'Livro excluído.' : 'Note deleted.');
+      onShowToast(isBR ? 'Página excluída.' : 'Note deleted.');
     } catch (err: any) {
       onShowToast(err.message || (isBR ? 'Erro ao excluir nota' : 'Failed to delete note'), 'error');
     }
@@ -352,32 +448,23 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
   }
 
   return (
-    <>
-      <NotesLibraryView
-        notes={notes}
-        isLoading={isLoading}
-        error={loadError}
-        searchQuery={searchQuery}
-        sortBy={sortBy}
-        isBR={isBR}
-        onBack={onBackToHome}
-        onSearchChange={setSearchQuery}
-        onSortChange={setSortBy}
-        onCreateBlankNote={handleCreateBlankNote}
-        onCreateFromTemplate={handleCreateFromTemplate}
-        onOpenNote={handleOpenBookFromShelf}
-        onTogglePin={handleTogglePin}
-        onDuplicateNote={handleDuplicateNote}
-        onDeleteNote={handleDeleteNote}
-        onRetry={fetchNotes}
-      />
-
-      <BookOpenOverlay
-        note={openingTransition?.note || null}
-        originRect={openingTransition?.originRect || null}
-        isBR={isBR}
-        onComplete={handleTransitionComplete}
-      />
-    </>
+    <NotesLibraryView
+      notes={notes}
+      isLoading={isLoading}
+      error={loadError}
+      searchQuery={searchQuery}
+      sortBy={sortBy}
+      isBR={isBR}
+      onBack={onBackToHome}
+      onSearchChange={setSearchQuery}
+      onSortChange={setSortBy}
+      onCreateBlankNote={handleCreateBlankNote}
+      onCreateFromTemplate={handleCreateFromTemplate}
+      onOpenNote={handleOpenNote}
+      onTogglePin={handleTogglePin}
+      onDuplicateNote={handleDuplicateNote}
+      onDeleteNote={handleDeleteNote}
+      onRetry={fetchNotes}
+    />
   );
 };

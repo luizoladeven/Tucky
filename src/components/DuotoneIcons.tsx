@@ -738,79 +738,85 @@ export const renderDuotoneCollectionIcon = (id: string, size = 20, className = '
         </svg>
       );
 
-    /* ---- Coquette & Vintage Bookish Collection Icons ---- */
+    /* ---- Coquette & Vintage Editorial Collection Icons ---- */
     case 'coquette-bow':
       return (
         <svg {...props}>
           <path
-            d="M11 11.2C8.3 7.4 4 6.5 3.6 9.5c-.3 2.3 3.2 3.3 7.4 2.3m2-0.6c2.7-3.8 7-4.7 7.4-1.7.3 2.3-3.2 3.3-7.4 2.3"
+            d="M11 11.4C8.2 7.5 3.8 6.8 3.5 9.6C3.2 12 6.8 12.8 11 11.9M13 11.4C15.8 7.5 20.2 6.8 20.5 9.6C20.8 12 17.2 12.8 13 11.9"
             fill="currentColor"
-            fillOpacity="0.26"
+            fillOpacity="0.18"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="12" cy="11.6" r="1.8" fill="currentColor" />
-          <path d="M11 13.3 8.2 19M13 13.3l2.8 5.7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M5.5 9.6C7 9.4 8.6 10.2 10 11.2M18.5 9.6C17 9.4 15.4 10.2 14 11.2" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.2" strokeLinecap="round" />
+          <rect x="10.4" y="10.3" width="3.2" height="2.8" rx="1.2" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M11 13.1L7.8 19.2L9.8 18.4L11.7 13.4M13 13.1L16.2 19.2L14.2 18.4L12.3 13.4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case 'cherry':
       return (
         <svg {...props}>
-          <path d="M14.5 4.2c-2.6 2-4.7 5.6-6.2 9.3M14.5 4.2c1.2 2.9 1.6 6.2 1.8 9.6M14.5 4.2c1.8-.3 3.1.2 3.8 1.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-          <circle cx="7.4" cy="16.4" r="3.4" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="2" />
-          <circle cx="16.4" cy="16.8" r="3.4" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="2" />
+          <path d="M14.2 4.2C11.4 6.4 9.2 10.2 7.8 14.2M14.2 4.2C15.4 7.4 15.9 10.8 16.2 14.4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          <path d="M14.2 4.2C16 3.5 18 4 19 5.5C17.4 6.2 15.6 5.8 14.2 4.2Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          <circle cx="7.4" cy="16.8" r="3.4" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.85" />
+          <circle cx="16.4" cy="17.1" r="3.4" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.85" />
+          <path d="M6.1 15.5C6.5 14.9 7.2 14.7 7.8 14.9M15.1 15.8C15.5 15.2 16.2 15 16.8 15.2" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
     case 'butterfly':
       return (
         <svg {...props}>
           <path
-            d="M12 11C9.5 5.6 3.5 4.8 3.8 9.6c.2 2.2 2.4 3.4 4.4 3.7-2.4.8-3.4 2.8-2.2 4.7 1.3 2 4.7.8 6-3m0-4c2.5-5.4 8.5-6.2 8.2-1.4-.2 2.2-2.4 3.4-4.4 3.7 2.4.8 3.4 2.8 2.2 4.7-1.3 2-4.7.8-6-3"
+            d="M11.6 11.2C9 5.8 3.4 5 3.8 9.8C4 12 6.2 13.2 8.2 13.5C5.8 14.4 4.8 16.4 6.1 18.2C7.4 20.1 10.6 18.8 11.6 15.2M12.4 11.2C15 5.8 20.6 5 20.2 9.8C20 12 17.8 13.2 15.8 13.5C18.2 14.4 19.2 16.4 17.9 18.2C16.6 20.1 13.4 18.8 12.4 15.2"
             fill="currentColor"
-            fillOpacity="0.24"
+            fillOpacity="0.18"
             stroke="currentColor"
-            strokeWidth="1.9"
+            strokeWidth="1.75"
             strokeLinejoin="round"
           />
-          <path d="M12 7v11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M9.6 11.2L6.2 9.5M14.4 11.2L17.8 9.5" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M12 7.5V18.2M12 7.5C11.1 5.8 10.2 5 9.2 4.8M12 7.5C12.9 5.8 13.8 5 14.8 4.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       );
     case 'shell':
       return (
         <svg {...props}>
           <path
-            d="M4.5 14.2C3.8 8.8 7.5 4.8 12 4.8s8.2 4 7.5 9.4l-4.2 4.2H8.7l-4.2-4.2Z"
+            d="M4.2 14.4C3.5 9 7.3 4.8 12 4.8C16.7 4.8 20.5 9 19.8 14.4L15.4 18.6H8.6L4.2 14.4Z"
             fill="currentColor"
-            fillOpacity="0.22"
+            fillOpacity="0.18"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.8"
             strokeLinejoin="round"
           />
-          <path d="M12 5v13M8 6.5l2.5 11.5M16 6.5 13.5 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M12 5V18.2M8.2 6.4L10.4 18.2M15.8 6.4L13.6 18.2" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M7.5 18.6H16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
     case 'wax-letter':
       return (
         <svg {...props}>
-          <rect x="3.2" y="5.5" width="17.6" height="13" rx="2.5" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.1" />
-          <path d="m4 6.5 8 6.2 8-6.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="12" cy="13.2" r="2.1" fill="currentColor" />
+          <rect x="3.2" y="5.5" width="17.6" height="13" rx="2.2" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.85" />
+          <path d="M4 6.5L12 12.8L20 6.5M4.5 18L9.5 13.5M19.5 18L14.5 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="12" cy="13.2" r="2.2" fill="currentColor" fillOpacity="0.88" />
+          <circle cx="12" cy="13.2" r="1.1" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="0.8" />
         </svg>
       );
     case 'tulip':
       return (
         <svg {...props}>
           <path
-            d="M7.2 5.2c0 4.6 1.8 7.4 4.8 7.4s4.8-2.8 4.8-7.4L14.3 7.6 12 4.2 9.7 7.6 7.2 5.2Z"
+            d="M7.2 5.4C7.2 10 9.1 12.8 12 12.8C14.9 12.8 16.8 10 16.8 5.4L14.3 7.8L12 4.2L9.7 7.8L7.2 5.4Z"
             fill="currentColor"
-            fillOpacity="0.26"
+            fillOpacity="0.2"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.8"
             strokeLinejoin="round"
           />
-          <path d="M12 12.6V20m0-2.8c-2.2 0-3.8-1-4.5-2.6m4.5 2.6c2.2 0 3.8-1 4.5-2.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M12 6.8V12.4M12 12.8V20.2M12 17.5C9.6 17.5 8 16.3 7.2 14.5M12 17.5C14.4 17.5 16 16.3 16.8 14.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
         </svg>
       );
 

@@ -179,6 +179,7 @@ function TuckyApp() {
   const [homeDeckLinks, setHomeDeckLinks] = useState<LinkItem[]>([]);
   const [homeDeckInitialIndex, setHomeDeckInitialIndex] = useState(0);
   const [isHomeDeckOpen, setIsHomeDeckOpen] = useState(false);
+  const [pendingOpenNoteId, setPendingOpenNoteId] = useState<string | null>(null);
 
   const [isHoldActionsOpen, setIsHoldActionsOpen] = useState(false);
   const [holdLink, setHoldLink] = useState<LinkItem | null>(null);
@@ -1753,6 +1754,22 @@ function TuckyApp() {
               onBack={() => setActiveScreen('main')}
               onOpenSettings={() => setActiveScreen('settings')}
               onOpenPremium={() => setIsPremiumOpen(true)}
+              onOpenCollection={(col) => {
+                setSelectedCollection(col);
+                setActiveScreen('collection');
+              }}
+              onOpenLink={(link) => {
+                if (isVideoLink(link)) {
+                  openHomeDeckForVideo(link);
+                } else {
+                  setHomeDetailLink(link);
+                }
+              }}
+              onOpenNote={(noteId) => {
+                setPendingOpenNoteId(noteId);
+                setActiveScreen('notes');
+              }}
+              onOpenNotesStudio={() => setActiveScreen('notes')}
               onProfileUpdated={(updated) => {
                 setHeaderProfile(updated);
                 try {
@@ -1803,6 +1820,8 @@ function TuckyApp() {
             <NotesModule
               userLinks={links}
               isBR={locale === 'pt-BR'}
+              initialNoteId={pendingOpenNoteId}
+              onInitialNoteConsumed={() => setPendingOpenNoteId(null)}
               onBackToHome={() => setActiveScreen('main')}
               onShowToast={showToast}
             />

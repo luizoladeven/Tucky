@@ -2,17 +2,24 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Edit3,
+  Feather,
+  FolderOpen,
   ImagePlus,
   Loader2,
+  Pin,
+  Play,
   Plus,
   Settings,
   Trash2,
 } from 'lucide-react';
-import { Collection, LinkItem, SocialLinkItem, SocialPlatform, UserProfile, UserSettings } from '../types';
+import { Collection, LinkItem, NoteItem, SocialLinkItem, SocialPlatform, UserProfile, UserSettings } from '../types';
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
-import { compressImageFile } from '../utils/shareUtils';
-import { PROFILE_BANNER_PRESETS } from './Paper2DIcons';
+import { compressImageFile, isVideoLink } from '../utils/shareUtils';
+import { Paper2DIcon, PROFILE_BANNER_PRESETS, isPaper2DIconId } from './Paper2DIcons';
+import { IconRenderer } from './IconRenderer';
+import { resolveNoteBannerUrl } from '../features/notes/notesBanners';
+import { getNoteTheme } from '../features/notes/notesThemes';
 import {
   CoquetteBowAccent,
   DuotoneArrowLeftIcon,
@@ -31,9 +38,28 @@ interface ProfileViewProps {
   onBack: () => void;
   onOpenSettings: () => void;
   onOpenPremium: () => void;
+  onOpenCollection?: (col: Collection) => void;
+  onOpenLink?: (link: LinkItem) => void;
+  onOpenNote?: (noteId: string) => void;
+  onOpenNotesStudio?: () => void;
   onProfileUpdated: (profile: UserProfile) => void;
   onShowToast: (msg: string, type?: 'success' | 'error') => void;
 }
+
+interface DailyMoodState {
+  mood: string;
+  thought: string;
+  updatedAt: string;
+}
+
+const DAILY_MOOD_OPTIONS = [
+  { id: 'Radiante', labelPt: 'Radiante', labelEn: 'Radiant', bg: '#FFE2EE', dot: '#E04382' },
+  { id: 'Calma', labelPt: 'Calma', labelEn: 'Calm', bg: '#F4ECDD', dot: '#8D7355' },
+  { id: 'Inspirada', labelPt: 'Inspirada', labelEn: 'Inspired', bg: '#F6E0EE', dot: '#C23872' },
+  { id: 'Criativa', labelPt: 'Criativa', labelEn: 'Creative', bg: '#E3F1E7', dot: '#3D6B4A' },
+  { id: 'No café', labelPt: 'No café', labelEn: 'Coffee break', bg: '#F5E7D6', dot: '#8B5A3C' },
+  { id: 'Focada', labelPt: 'Focada', labelEn: 'Focused', bg: '#FFF0C4', dot: '#C48506' },
+];
 
 const SOCIAL_PLATFORMS: SocialPlatform[] = [
   'instagram',
@@ -82,6 +108,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onBack,
   onOpenSettings,
   onOpenPremium,
+  onOpenCollection,
+  onOpenLink,
+  onOpenNote,
+  onOpenNotesStudio,
   onProfileUpdated,
   onShowToast,
 }) => {
@@ -130,11 +160,38 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [newPlatform, setNewPlatform] = useState<SocialPlatform>('instagram');
   const [newUrlInput, setNewUrlInput] = useState('');
 
+  const moodStorageKey = useMemo(() => {
+    const uid = initialProfile?.id || authFallback?.id || 'default';
+    return `tucky_daily_mood_${uid}`;
+  }, [initialProfile?.id, authFallback?.id]);
+
+  const [dailyMood, setDailyMood] = useState<DailyMoodState>(() => {
+    try {
+      const uid = initialProfile?.id || authFallback?.id || 'default';
+      const raw = localStorage.getItem(`tucky_daily_mood_${uid}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.mood === 'string') {
+          return {
+            mood: parsed.mood,
+            thought: typeof parsed.thought === 'string' ? parsed.thought : '',
+            updatedAt: parsed.updatedAt || new Date().toISOString(),
+          };
+        }
+      }
+    } catch {}
+    return { mood: 'Inspirada', thought: '', updatedAt: new Date().toISOString() };
+  });
+  const [isEditingMood, setIsEditingMood] = useState(false);
+  const [moodThoughtDraft, setMoodThoughtDraft] = useState(dailyMood.thought);
+  const [showcaseTab, setShowcaseTab] = useState<'collections' | 'favorites'>('collections');
+  const [notesList, setNotesList] = useState<NoteItem[]>([]);
+
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Sync latest profile from server on open
+  // Sync latest profile and notes from server on open
   useEffect(() => {
     let active = true;
     api
@@ -152,6 +209,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onProfileUpdated(p);
       })
       .catch(() => {});
+
+    api
+      .getNotes({ sort: 'updated' })
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        setNotesList(list);
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -740,6 +806,354 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </form>
         )}
+
+        {/* DAILY MOOD CARD ("Meu Momento") */}
+        {(() => {
+          const activeMoodMeta =
+            DAILY_MOOD_OPTIONS.find((m) => m.id === dailyMood.mood) || DAILY_MOOD_OPTIONS[2];
+          const saveMood = (nextMood: string, nextThought: string) => {
+            const payload: DailyMoodState = {
+              mood: nextMood,
+              thought: nextThought.trim(),
+              updatedAt: new Date().toISOString(),
+            };
+            setDailyMood(payload);
+            try {
+              localStorage.setItem(moodStorageKey, JSON.stringify(payload));
+            } catch {}
+          };
+
+          return (
+            <section className="rounded-3xl border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-1.5 border-black"
+                    style={{ backgroundColor: activeMoodMeta.bg }}
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: activeMoodMeta.dot }}
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[10.5px] font-bold text-neutral-500">
+                      {isBR ? 'Meu momento de hoje' : 'My mood today'}
+                    </div>
+                    <div className="truncate text-sm font-black text-neutral-900">
+                      {isBR ? activeMoodMeta.labelPt : activeMoodMeta.labelEn}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoodThoughtDraft(dailyMood.thought);
+                    setIsEditingMood((v) => !v);
+                  }}
+                  className="min-h-[36px] shrink-0 rounded-xl border-1.5 border-black bg-neutral-50 px-3 py-1 text-[11px] font-black text-neutral-900 hover:bg-neutral-100 cursor-pointer"
+                >
+                  {isEditingMood ? (isBR ? 'Fechar' : 'Done') : (isBR ? 'Mudar' : 'Update')}
+                </button>
+              </div>
+
+              {dailyMood.thought && !isEditingMood && (
+                <p className="mt-2.5 text-xs font-semibold leading-relaxed text-neutral-700">
+                  “{dailyMood.thought}”
+                </p>
+              )}
+
+              {!dailyMood.thought && !isEditingMood && (
+                <p className="mt-2 text-[11.5px] font-medium text-neutral-400">
+                  {isBR
+                    ? 'Registre em 1 frase como está sendo o seu dia.'
+                    : 'Add a quick 1-line thought about your day.'}
+                </p>
+              )}
+
+              {isEditingMood && (
+                <div className="mt-3 pt-3 border-t border-black/10 space-y-2.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {DAILY_MOOD_OPTIONS.map((opt) => {
+                      const active = dailyMood.mood === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => saveMood(opt.id, moodThoughtDraft)}
+                          style={{ backgroundColor: active ? opt.bg : '#FFFFFF' }}
+                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border-1.5 border-black px-2.5 py-1 text-[11px] font-black text-neutral-900 cursor-pointer transition-all ${
+                            active ? 'ring-2 ring-[#F26398]' : 'opacity-80 hover:opacity-100'
+                          }`}
+                        >
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: opt.dot }}
+                            aria-hidden="true"
+                          />
+                          <span>{isBR ? opt.labelPt : opt.labelEn}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={90}
+                      value={moodThoughtDraft}
+                      onChange={(e) => setMoodThoughtDraft(e.target.value)}
+                      placeholder={
+                        isBR ? 'Pensamento rápido do dia...' : 'Short thought for today...'
+                      }
+                      className="flex-1 rounded-xl border-2 border-black bg-neutral-50 px-3 py-2 text-xs font-semibold text-neutral-900 focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveMood(dailyMood.mood, moodThoughtDraft);
+                        setIsEditingMood(false);
+                        onShowToast(isBR ? 'Momento atualizado!' : 'Mood updated!');
+                      }}
+                      className="min-h-[38px] shrink-0 rounded-xl border-2 border-black bg-[#F26398] px-3.5 text-xs font-black text-white shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                    >
+                      {isBR ? 'Salvar' : 'Save'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          );
+        })()}
+
+        {/* PROFILE SHOWCASE ("Minha Vitrine": Coleções Públicas & Favoritos) */}
+        {(() => {
+          const rootCollections = collections.filter((c) => !c.parentId);
+          const pinnedLinks = links.filter((l) => !l.deletedAt && l.isPinned);
+          const pinnedNotes = notesList.filter((n) => n.isPinned);
+          const favoritesCount = pinnedLinks.length + pinnedNotes.length;
+
+          return (
+            <section className="rounded-3xl border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black tracking-tight text-neutral-900">
+                    {isBR ? 'Minha Vitrine' : 'My Showcase'}
+                  </h3>
+                  {isPrivate && (
+                    <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+                      <StopMotionLockIcon size={12} className="text-[#6B1237]" />
+                      <span>
+                        {isBR
+                          ? 'Conta privada · visível somente para você'
+                          : 'Private account · visible only to you'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Interactive Segmented Tabs */}
+                <div className="flex items-center gap-1 rounded-xl border-1.5 border-black bg-neutral-100 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowcaseTab('collections')}
+                    className={`min-h-[34px] rounded-lg px-3 py-1 text-[11px] font-black transition-colors cursor-pointer whitespace-nowrap ${
+                      showcaseTab === 'collections'
+                        ? 'bg-white text-neutral-900 shadow-xs'
+                        : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
+                  >
+                    {isBR ? 'Coleções' : 'Collections'} ({rootCollections.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowcaseTab('favorites')}
+                    className={`min-h-[34px] rounded-lg px-3 py-1 text-[11px] font-black transition-colors cursor-pointer whitespace-nowrap ${
+                      showcaseTab === 'favorites'
+                        ? 'bg-white text-neutral-900 shadow-xs'
+                        : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
+                  >
+                    {isBR ? 'Favoritos' : 'Favorites'} ({favoritesCount})
+                  </button>
+                </div>
+              </div>
+
+              {showcaseTab === 'collections' ? (
+                rootCollections.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center">
+                    <FolderOpen size={22} className="mx-auto text-neutral-400" />
+                    <p className="mt-2 text-xs font-bold text-neutral-600">
+                      {isBR
+                        ? 'Suas coleções públicas aparecerão aqui.'
+                        : 'Your public collections will appear here.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {rootCollections.map((col) => {
+                      const colLinksCount = links.filter(
+                        (l) => !l.deletedAt && l.collectionId === col.id
+                      ).length;
+                      const subCount = collections.filter((c) => c.parentId === col.id).length;
+
+                      return (
+                        <button
+                          key={col.id}
+                          type="button"
+                          onClick={() => onOpenCollection?.(col)}
+                          className="group relative flex flex-col items-start rounded-2xl border-2 border-black bg-[#FFFDF9] p-3 text-left shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-white transition-all cursor-pointer"
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-1.5 border-black text-neutral-900 shadow-xs"
+                              style={{ backgroundColor: col.color }}
+                            >
+                              <IconRenderer icon={col.icon} size={17} />
+                            </span>
+                            {col.paperSticker && isPaper2DIconId(col.paperSticker) && (
+                              <Paper2DIcon id={col.paperSticker} size={22} />
+                            )}
+                          </div>
+                          <span className="mt-2.5 w-full truncate text-xs font-black text-neutral-900">
+                            {col.name}
+                          </span>
+                          <span className="mt-0.5 text-[10.5px] font-semibold text-neutral-500 tabular-nums">
+                            {colLinksCount} {colLinksCount === 1 ? 'link' : 'links'}
+                            {subCount > 0 ? ` · ${subCount} sub` : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )
+              ) : favoritesCount === 0 ? (
+                <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center space-y-2">
+                  <Pin size={20} className="mx-auto text-neutral-400" />
+                  <p className="text-xs font-bold text-neutral-600">
+                    {isBR
+                      ? 'Fixe links ou páginas do Tucky Diário para exibi-los nos seus favoritos.'
+                      : 'Pin links or Tucky Journal pages to showcase them here.'}
+                  </p>
+                  {onOpenNotesStudio && (
+                    <button
+                      type="button"
+                      onClick={onOpenNotesStudio}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-1.5 border-black bg-white px-3 py-1.5 text-[11px] font-black text-neutral-900 hover:bg-neutral-100 cursor-pointer"
+                    >
+                      <Feather size={13} />
+                      <span>{isBR ? 'Abrir Tucky Diário' : 'Open Tucky Journal'}</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {/* Pinned Diary Pages with Mini Banner */}
+                  {pinnedNotes.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {pinnedNotes.map((note) => {
+                        const banner = resolveNoteBannerUrl(note.banner);
+                        const noteTheme = getNoteTheme(note.themeId);
+                        return (
+                          <button
+                            key={note.id}
+                            type="button"
+                            onClick={() => onOpenNote?.(note.id)}
+                            className="flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-white text-left shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+                          >
+                            <div
+                              className="h-11 w-full overflow-hidden border-b border-black/10"
+                              style={{
+                                background: banner
+                                  ? noteTheme.cardSurface
+                                  : `linear-gradient(135deg, ${noteTheme.cardSurface} 0%, ${noteTheme.accent}44 100%)`,
+                              }}
+                            >
+                              {banner && (
+                                <img
+                                  src={banner}
+                                  alt={note.title || 'Diário'}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              )}
+                            </div>
+                            <div className="p-2.5">
+                              <span className="block truncate text-xs font-black text-neutral-900">
+                                {note.title?.trim() || (isBR ? 'Página fixada' : 'Pinned page')}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[10px] font-semibold text-neutral-500">
+                                {isBR ? 'Diário' : 'Journal'}
+                                {note.mood ? ` · ${note.mood}` : ''}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Pinned Links */}
+                  {pinnedLinks.length > 0 && (
+                    <div className="space-y-2">
+                      {pinnedLinks.slice(0, 6).map((link) => {
+                        const video = isVideoLink(link);
+                        return (
+                          <button
+                            key={link.id}
+                            type="button"
+                            onClick={() => onOpenLink?.(link)}
+                            className="flex w-full items-center gap-3 rounded-2xl border-2 border-black bg-[#FFFDF9] p-2.5 text-left shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-white transition-all cursor-pointer"
+                          >
+                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-black/15 bg-neutral-100 flex items-center justify-center">
+                              {link.imageUrl ? (
+                                <img
+                                  src={link.imageUrl}
+                                  alt={link.title}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : link.favicon ? (
+                                <img
+                                  src={link.favicon}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="h-5 w-5 object-contain"
+                                />
+                              ) : (
+                                <Pin size={15} className="text-neutral-400" />
+                              )}
+                              {video && (
+                                <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white">
+                                  <Play size={13} className="fill-white" />
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-black text-neutral-900">
+                                {link.title || link.domain}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[10.5px] font-semibold text-neutral-500">
+                                {link.domain}
+                              </span>
+                            </div>
+
+                            {link.paperSticker && isPaper2DIconId(link.paperSticker) && (
+                              <Paper2DIcon id={link.paperSticker} size={22} />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })()}
       </div>
     </div>
   );
