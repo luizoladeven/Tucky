@@ -35,7 +35,7 @@ import {
   Search,
   Heart,
   Upload,
-  Sparkles,
+  Heading2,
   Loader2,
   Type,
   CheckSquare,
@@ -1062,7 +1062,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                         {block.dividerStyle === 'dots' ? (
                           <span className="tracking-[0.6em] text-sm opacity-60">• • •</span>
                         ) : block.dividerStyle === 'stars' ? (
-                          <span className="tracking-[0.5em] text-xs" style={{ color: accentColor }}>✦ ✦ ✦</span>
+                          <span className="tracking-[0.5em] text-xs" style={{ color: accentColor }}>— — —</span>
                         ) : (
                           <div
                             className={`w-full ${block.dividerStyle === 'dashed' ? 'border-t border-dashed' : 'h-px'}`}
@@ -1673,7 +1673,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                 {(
                   [
                     { type: 'paragraph', icon: Type, pt: 'Parágrafo', en: 'Paragraph' },
-                    { type: 'heading', icon: Sparkles, pt: 'Subtítulo', en: 'Heading' },
+                    { type: 'heading', icon: Heading2, pt: 'Subtítulo', en: 'Heading' },
                     { type: 'checklist', icon: CheckSquare, pt: 'Checklist', en: 'Checklist' },
                     { type: 'bullet_list', icon: List, pt: 'Lista', en: 'Bullets' },
                     { type: 'numbered_list', icon: ListOrdered, pt: 'Numerada', en: 'Numbered' },

@@ -237,7 +237,7 @@ export const NotesModule: React.FC<NotesModuleProps> = ({
         noteDate: isBR ? `Hoje, ${todayFormatted}` : `Today, ${todayFormatted}`,
         coverIcon: 'cat-cloud-sleep',
         contentBlocks: [
-          { id: 'blk-1', type: 'checklist', text: isBR ? 'Aprender algo novo ✨' : 'Learn something new ✨', checked: false },
+          { id: 'blk-1', type: 'checklist', text: isBR ? 'Aprender algo novo' : 'Learn something new', checked: false },
         ],
       });
       setNotes((prev) => [created, ...prev]);

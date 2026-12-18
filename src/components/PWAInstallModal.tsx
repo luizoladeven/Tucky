@@ -8,7 +8,7 @@ import {
   ExternalLink,
   CheckCircle2,
   X,
-  Sparkles,
+  ShieldCheck,
   Zap,
   WifiOff,
 } from 'lucide-react';
@@ -115,7 +115,7 @@ export const PWAInstallModal: React.FC<PWAInstallModalProps> = ({
             </span>
           </div>
           <div className="flex flex-col items-center text-center p-1">
-            <Sparkles size={16} className="text-amber-700 mb-1" />
+            <ShieldCheck size={16} className="text-amber-700 mb-1" />
             <span className="text-[10px] font-black text-neutral-900">
               {isBR ? 'Leve & Seguro' : 'Safe & Light'}
             </span>

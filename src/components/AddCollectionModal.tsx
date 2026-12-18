@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Check } from 'lucide-react';
 import { Collection } from '../types';
-import { AVAILABLE_COLORS, AVAILABLE_ICONS, IconRenderer } from './IconRenderer';
+import { AVAILABLE_COLORS, AVAILABLE_ICONS, CollectionIconCategory, IconRenderer, isDarkSwatch } from './IconRenderer';
+import { PAPER_2D_ICONS, Paper2DIcon } from './Paper2DIcons';
 import { useI18n } from '../context/I18nContext';
 
 interface AddCollectionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { name: string; color: string; icon: string; id?: string; parentId?: string }) => void;
+  onSave: (data: { name: string; color: string; icon: string; paperSticker?: string | null; id?: string; parentId?: string }) => void;
   initialData?: Collection | null;
   parentCollection?: Collection | null;
 }
@@ -20,22 +21,33 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
   initialData,
   parentCollection,
 }) => {
-  const { t } = useI18n();
+  const { t, country } = useI18n();
+  const isBR = country === 'BR';
   const [name, setName] = useState('');
   const [color, setColor] = useState(AVAILABLE_COLORS[0]);
-  const [icon, setIcon] = useState(AVAILABLE_ICONS[0].id);
+  const [icon, setIcon] = useState('folder');
+  const [paperSticker, setPaperSticker] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialData) {
       setName(initialData.name);
       setColor(initialData.color);
       setIcon(initialData.icon);
+      setPaperSticker(initialData.paperSticker || null);
     } else {
       setName('');
-      setColor(AVAILABLE_COLORS[Math.floor(Math.random() * 4)]);
-      setIcon(AVAILABLE_ICONS[0].id);
+      setColor(AVAILABLE_COLORS[Math.floor(Math.random() * 6)]);
+      setIcon('folder');
+      setPaperSticker(null);
     }
   }, [initialData, isOpen]);
+
+  const iconGroups: { id: CollectionIconCategory; label: string }[] = [
+    { id: 'animated', label: isBR ? 'Animados (Stop-Motion)' : 'Animated (Stop-Motion)' },
+    { id: 'social', label: isBR ? 'Redes Sociais' : 'Social Media' },
+    { id: 'coquette', label: isBR ? 'Coquette & Vintage' : 'Coquette & Vintage' },
+    { id: 'classic', label: isBR ? 'Clássicos' : 'Classics' },
+  ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,6 +57,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
       name: name.trim(),
       color,
       icon,
+      paperSticker: paperSticker || null,
       parentId: parentCollection ? parentCollection.id : (initialData?.parentId || undefined),
     });
     onClose();
@@ -86,7 +99,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-white text-neutral-800 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-white text-neutral-800 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
                 aria-label={t.close}
               >
                 <X size={18} strokeWidth={2.5} />
@@ -111,7 +124,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
                 />
               </div>
 
-              {/* COLOR Swatches (16 colors matching screenshot 5) */}
+              {/* COLOR Swatches (24 colors with expanded pinks & pastels) */}
               <div>
                 <div className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-700">
                   {t.collectionColorLabel}
@@ -123,17 +136,17 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
                       type="button"
                       onClick={() => setColor(c)}
                       style={{ backgroundColor: c }}
-                      className={`tucky-swatch relative flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black transition-all ${
+                      className={`tucky-swatch relative flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black transition-all cursor-pointer ${
                         color === c
                           ? 'tucky-swatch-ring scale-110 shadow-[2px_2px_0px_#000000] ring-2 ring-black ring-offset-2'
-                          : 'hover:scale-105 opacity-90 hover:opacity-100'
+                          : 'hover:scale-105 opacity-95 hover:opacity-100'
                       }`}
                     >
                       {color === c && (
                         <Check
                           size={16}
                           strokeWidth={3}
-                          className={['#2D3748', '#374151', '#6C5CE7'].includes(c) ? 'text-white' : 'text-black'}
+                          className={isDarkSwatch(c) ? 'text-white' : 'text-black'}
                         />
                       )}
                     </button>
@@ -141,35 +154,97 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
                 </div>
               </div>
 
-              {/* ICON Picker (24 icons in grid matching screenshot 5) */}
+              {/* ICON Picker (Categorized: Animated Stop-Motion, Social, Coquette, Classic) */}
               <div>
                 <div className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-700">
                   {t.collectionIconLabel}
                 </div>
-                <div className="grid grid-cols-8 gap-2">
-                  {AVAILABLE_ICONS.slice(0, 24).map((item) => {
-                    const isSelected = icon === item.id;
+                <div className="max-h-56 overflow-y-auto pr-1 space-y-3 rounded-2xl border-2 border-black/15 bg-neutral-50/70 p-2.5">
+                  {iconGroups.map((group) => {
+                    const groupIcons = AVAILABLE_ICONS.filter((item) => item.category === group.id);
+                    if (groupIcons.length === 0) return null;
+                    return (
+                      <div key={group.id}>
+                        <div className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-neutral-500">
+                          {group.label}
+                        </div>
+                        <div className="grid grid-cols-7 sm:grid-cols-8 gap-1.5">
+                          {groupIcons.map((item) => {
+                            const isSelected = icon === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => setIcon(item.id)}
+                                title={item.name}
+                                aria-label={item.name}
+                                className={`flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'tucky-swatch shadow-[2px_2px_0px_#000000] scale-105'
+                                    : 'bg-white hover:bg-neutral-100'
+                                }`}
+                                style={isSelected ? { backgroundColor: color } : undefined}
+                              >
+                                <IconRenderer
+                                  icon={item.id}
+                                  size={16}
+                                  className={
+                                    isSelected && isDarkSwatch(color)
+                                      ? 'text-white'
+                                      : 'text-black'
+                                  }
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2D PAPER STICKER DECORATION Picker */}
+              <div>
+                <div className="mb-2 flex items-center justify-between text-xs font-black uppercase tracking-wider text-neutral-700">
+                  <span>{isBR ? 'Enfeite de Papel 2D (Capa)' : '2D Paper Sticker (Cover)'}</span>
+                  {paperSticker && (
+                    <button
+                      type="button"
+                      onClick={() => setPaperSticker(null)}
+                      className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      {isBR ? 'Remover' : 'Remove'}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1.5 px-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaperSticker(null)}
+                    className={`flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black px-2.5 text-[10px] font-black transition-all cursor-pointer ${
+                      !paperSticker
+                        ? 'bg-[#FDC835] text-black shadow-[2px_2px_0px_#000000]'
+                        : 'bg-white text-neutral-600 hover:bg-neutral-50'
+                    }`}
+                  >
+                    {isBR ? 'Nenhum' : 'None'}
+                  </button>
+                  {PAPER_2D_ICONS.map((st) => {
+                    const active = paperSticker === st.id;
                     return (
                       <button
-                        key={item.id}
+                        key={st.id}
                         type="button"
-                        onClick={() => setIcon(item.id)}
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black transition-all ${
-                          isSelected
-                            ? 'tucky-swatch shadow-[2px_2px_0px_#000000]'
-                            : 'bg-white hover:bg-neutral-100'
+                        onClick={() => setPaperSticker(st.id)}
+                        title={isBR ? st.label : st.labelEn}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-black transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#FFE5F1] shadow-[2px_2px_0px_#000000] scale-105'
+                            : 'bg-white hover:bg-neutral-50'
                         }`}
-                        style={isSelected ? { backgroundColor: color } : undefined}
                       >
-                        <IconRenderer
-                          icon={item.id}
-                          size={16}
-                          className={
-                            isSelected && ['#2D3748', '#374151', '#6C5CE7'].includes(color)
-                              ? 'text-white'
-                              : 'text-black'
-                          }
-                        />
+                        <Paper2DIcon id={st.id} size={26} />
                       </button>
                     );
                   })}
@@ -180,9 +255,9 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
               <button
                 type="submit"
                 disabled={!name.trim()}
-                className={`tucky-swatch-submit w-full rounded-2xl border-2.5 border-black bg-neutral-100 py-3.5 text-sm font-black shadow-[3px_3px_0px_#000000] transition-all hover:bg-neutral-200 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] disabled:opacity-50 ${
+                className={`tucky-swatch-submit w-full rounded-2xl border-2.5 border-black bg-neutral-100 py-3.5 text-sm font-black shadow-[3px_3px_0px_#000000] transition-all hover:bg-neutral-200 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] disabled:opacity-50 cursor-pointer ${
                   name.trim()
-                    ? ['#2D3748', '#374151', '#6C5CE7'].includes(color)
+                    ? isDarkSwatch(color)
                       ? 'text-white'
                       : 'text-black'
                     : 'text-neutral-900'

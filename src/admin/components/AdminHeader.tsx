@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, RefreshCw, Database, Shield, Moon, Sun } from 'lucide-react';
+import { Menu, RefreshCw } from 'lucide-react';
 import { AdminTab } from '../types';
 
 interface AdminHeaderProps {
@@ -7,8 +7,6 @@ interface AdminHeaderProps {
   onOpenMobileMenu: () => void;
   onRefresh: () => void;
   isRefreshing?: boolean;
-  isDarkMode?: boolean;
-  onToggleDarkMode?: () => void;
 }
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({
@@ -16,8 +14,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onOpenMobileMenu,
   onRefresh,
   isRefreshing = false,
-  isDarkMode = false,
-  onToggleDarkMode,
 }) => {
   const getTabTitle = (tab: AdminTab) => {
     switch (tab) {
@@ -116,19 +112,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       </div>
 
       <div className="flex items-center gap-2">
-        {onToggleDarkMode && (
-          <button
-            type="button"
-            onClick={onToggleDarkMode}
-            className="flex h-8 w-8 sm:h-auto sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-black bg-white sm:px-3 sm:py-1.5 text-xs font-black text-neutral-800 shadow-[2px_2px_0px_#000000] hover:bg-neutral-50 active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer whitespace-nowrap shrink-0"
-            title={isDarkMode ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-            aria-label={isDarkMode ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-          >
-            {isDarkMode ? <Sun size={13} /> : <Moon size={13} />}
-            <span className="hidden sm:inline">{isDarkMode ? 'Claro' : 'Escuro'}</span>
-          </button>
-        )}
-
         <button
           type="button"
           onClick={onRefresh}

@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Check, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { Calendar, Check, Clock, ChevronDown, ChevronUp, Play } from 'lucide-react';
 import { Collection, LinkItem, LinkStatus, LinkWhen } from '../types';
 import {
   getIntentionOption,
   getLocalIsoDate,
   getPlanGroupForLink,
   getWhenLabel,
+  isVideoLink,
 } from '../utils/shareUtils';
+import { Paper2DIcon, isPaper2DIconId } from './Paper2DIcons';
 
 interface PlansSectionProps {
   links: LinkItem[];
@@ -115,21 +117,35 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                         className="flex items-start gap-3 cursor-pointer"
                       >
                         {/* Thumbnail */}
-                        {link.imageUrl ? (
-                          <img
-                            src={link.imageUrl}
-                            alt=""
-                            referrerPolicy="no-referrer"
-                            className="h-14 w-14 shrink-0 rounded-xl border-2 border-black object-cover bg-neutral-100"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          <div className="tucky-fallback-thumb flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#FAF6EE] text-xs font-black text-neutral-700 uppercase">
-                            {link.domain ? link.domain.slice(0, 2) : 'LK'}
-                          </div>
-                        )}
+                        <div className="relative h-14 w-14 shrink-0">
+                          {link.imageUrl ? (
+                            <img
+                              src={link.imageUrl}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="h-14 w-14 rounded-xl border-2 border-black object-cover bg-neutral-100"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <div className="tucky-fallback-thumb flex h-14 w-14 items-center justify-center rounded-xl border-2 border-black bg-[#FAF6EE] text-xs font-black text-neutral-700 uppercase">
+                              {link.domain ? link.domain.slice(0, 2) : 'LK'}
+                            </div>
+                          )}
+                          {isVideoLink(link) && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-black/55 border border-white/60 text-white">
+                                <Play size={11} className="fill-white ml-0.5" />
+                              </div>
+                            </div>
+                          )}
+                          {link.paperSticker && isPaper2DIconId(link.paperSticker) && (
+                            <div className="absolute -top-2 -right-2 pointer-events-none">
+                              <Paper2DIcon id={link.paperSticker} size={20} />
+                            </div>
+                          )}
+                        </div>
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-600 truncate">

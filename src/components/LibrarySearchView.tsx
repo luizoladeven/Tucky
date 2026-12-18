@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { CollectionCard } from './CollectionCard';
 import { LinkDetailModal } from './LinkDetailModal';
+import { DeckReaderView } from './DeckReaderView';
+import { Paper2DIcon, isPaper2DIconId } from './Paper2DIcons';
 import { TuckyMascot } from './TuckyMascot';
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
@@ -25,6 +27,7 @@ import {
   getIntentionOption,
   getWhenLabel,
   isImageOnlyUrl,
+  isVideoLink,
   matchesLinkQuery,
 } from '../utils/shareUtils';
 
@@ -86,7 +89,26 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
     return () => clearTimeout(delayDebounceFn);
   }, [searchQuery, activeFilter, selectedTag]);
-    const [selectedDetailLink, setSelectedDetailLink] = useState<LinkItem | null>(null);
+  const [selectedDetailLink, setSelectedDetailLink] = useState<LinkItem | null>(null);
+  const [deckLinks, setDeckLinks] = useState<LinkItem[]>([]);
+  const [deckInitialIndex, setDeckInitialIndex] = useState(0);
+  const [showDeckView, setShowDeckView] = useState(false);
+
+  const openDeckForLink = (targetLink: LinkItem, list: LinkItem[]) => {
+    const safeList = list.length > 0 ? list : [targetLink];
+    const idx = safeList.findIndex((item) => item.id === targetLink.id);
+    setDeckLinks(safeList);
+    setDeckInitialIndex(idx >= 0 ? idx : 0);
+    setShowDeckView(true);
+  };
+
+  const handleSearchCardClick = (link: LinkItem, list: LinkItem[]) => {
+    if (isVideoLink(link)) {
+      openDeckForLink(link, list);
+      return;
+    }
+    setSelectedDetailLink(link);
+  };
 
   const isBR = country === 'BR';
   const pinnedCount = links.filter((l) => l.isPinned).length;
@@ -465,19 +487,14 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
             {/* 2-Column Grid matching Screenshot */}
             <div className="grid grid-cols-2 gap-3.5">
               {recentlySavedLinks.map((link) => {
-                const isVideo =
-                  link.isVideo ||
-                  link.url.includes('/reel/') ||
-                  link.url.includes('tiktok.com') ||
-                  link.url.includes('youtube.com') ||
-                  link.url.includes('youtu.be');
+                const isVideo = isVideoLink(link);
                 const intentionOpt = getIntentionOption(link.intention);
                 const whenText = getWhenLabel(link.when, link.scheduledDate);
 
                 return (
                   <div
                     key={link.id}
-                    onClick={() => setSelectedDetailLink(link)}
+                    onClick={() => handleSearchCardClick(link, recentlySavedLinks)}
                     className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
                   >
                     {/* NEW / NOVO Sticker Badge contained strictly inside card */}
@@ -522,6 +539,12 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                       {link.isPinned && (
                         <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#FDC835] text-black shadow-[1px_1px_0px_#000000]">
                           <Pin size={11} strokeWidth={2.5} className="fill-black text-black" />
+                        </div>
+                      )}
+
+                      {link.paperSticker && isPaper2DIconId(link.paperSticker) && (
+                        <div className={`absolute z-10 pointer-events-none select-none ${link.isPinned ? 'top-9 right-1.5' : 'top-1.5 right-1.5'}`}>
+                          <Paper2DIcon id={link.paperSticker} size={24} />
                         </div>
                       )}
 
@@ -677,19 +700,14 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                 {filteredLinks.length > 0 ? (
                   <div className="grid grid-cols-2 gap-3.5">
                     {filteredLinks.map((link) => {
-                      const isVideo =
-                        link.isVideo ||
-                        link.url.includes('/reel/') ||
-                        link.url.includes('tiktok.com') ||
-                        link.url.includes('youtube.com') ||
-                        link.url.includes('youtu.be');
+                      const isVideo = isVideoLink(link);
                       const intentionOpt = getIntentionOption(link.intention);
                       const whenText = getWhenLabel(link.when, link.scheduledDate);
 
                       return (
                         <div
                           key={link.id}
-                          onClick={() => setSelectedDetailLink(link)}
+                          onClick={() => handleSearchCardClick(link, filteredLinks)}
                           className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none"
                         >
                           {/* NEW / NOVO Sticker Badge contained strictly inside card */}
@@ -731,6 +749,12 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                             {link.isPinned && (
                               <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#FDC835] text-black shadow-[1px_1px_0px_#000000]">
                                 <Pin size={11} strokeWidth={2.5} className="fill-black text-black" />
+                              </div>
+                            )}
+
+                            {link.paperSticker && isPaper2DIconId(link.paperSticker) && (
+                              <div className={`absolute z-10 pointer-events-none select-none ${link.isPinned ? 'top-9 right-1.5' : 'top-1.5 right-1.5'}`}>
+                                <Paper2DIcon id={link.paperSticker} size={24} />
                               </div>
                             )}
 
@@ -855,6 +879,28 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
           }
         }}
         onOpenExternal={onOpenUrl}
+        onPlayInDeck={(l) => openDeckForLink(l, filteredLinks.length > 0 ? filteredLinks : recentlySavedLinks)}
+      />
+
+      {/* Fullscreen Video / Deck Reader */}
+      <DeckReaderView
+        isOpen={showDeckView}
+        links={deckLinks}
+        collection={
+          collections.find((c) => c.id === (deckLinks[deckInitialIndex]?.collectionId || '')) || {
+            id: 'search',
+            name: isBR ? 'Busca' : 'Search',
+            color: '#FDC835',
+            icon: 'search',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }
+        }
+        initialIndex={deckInitialIndex}
+        onClose={() => setShowDeckView(false)}
+        onOpenUrl={onOpenUrl}
+        onUpdateLink={onUpdateLink}
+        onOpenDetail={(l) => setSelectedDetailLink(l)}
       />
     </div>
   );

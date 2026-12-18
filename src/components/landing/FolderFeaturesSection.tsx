@@ -9,7 +9,6 @@ import {
   Tag,
   CheckCircle2,
   ExternalLink,
-  Sparkles,
   ArrowRight,
   Flame,
 } from 'lucide-react';

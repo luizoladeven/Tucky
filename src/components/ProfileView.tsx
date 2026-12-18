@@ -1,0 +1,746 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Edit3,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Settings,
+  Trash2,
+} from 'lucide-react';
+import { Collection, LinkItem, SocialLinkItem, SocialPlatform, UserProfile, UserSettings } from '../types';
+import { api } from '../services/api';
+import { useI18n } from '../context/I18nContext';
+import { compressImageFile } from '../utils/shareUtils';
+import { PROFILE_BANNER_PRESETS } from './Paper2DIcons';
+import {
+  CoquetteBowAccent,
+  DuotoneArrowLeftIcon,
+  RareAnimatedSeal,
+  RareSealId,
+  SOCIAL_PLATFORM_VISUALS,
+  StopMotionLockIcon,
+  StopMotionSocialIcon,
+} from './DuotoneIcons';
+
+interface ProfileViewProps {
+  settings: UserSettings;
+  collections: Collection[];
+  links: LinkItem[];
+  initialProfile?: Partial<UserProfile> | null;
+  onBack: () => void;
+  onOpenSettings: () => void;
+  onOpenPremium: () => void;
+  onProfileUpdated: (profile: UserProfile) => void;
+  onShowToast: (msg: string, type?: 'success' | 'error') => void;
+}
+
+const SOCIAL_PLATFORMS: SocialPlatform[] = [
+  'instagram',
+  'tiktok',
+  'youtube',
+  'twitter',
+  'pinterest',
+  'threads',
+  'spotify',
+  'website',
+];
+
+const PROFILE_PRESET_PREFIX = 'profile-preset:';
+
+function normalizeSocialUrl(platform: SocialPlatform, raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const handle = trimmed.replace(/^@/, '').replace(/^\//, '');
+  switch (platform) {
+    case 'instagram':
+      return `https://instagram.com/${handle}`;
+    case 'tiktok':
+      return `https://tiktok.com/@${handle}`;
+    case 'youtube':
+      return trimmed.startsWith('@') ? `https://youtube.com/${trimmed}` : `https://youtube.com/@${handle}`;
+    case 'twitter':
+      return `https://x.com/${handle}`;
+    case 'pinterest':
+      return `https://pinterest.com/${handle}`;
+    case 'threads':
+      return `https://threads.net/@${handle}`;
+    case 'spotify':
+      return `https://open.spotify.com/search/${encodeURIComponent(trimmed)}`;
+    case 'website':
+    default:
+      return `https://${trimmed}`;
+  }
+}
+
+export const ProfileView: React.FC<ProfileViewProps> = ({
+  settings,
+  collections,
+  links,
+  initialProfile,
+  onBack,
+  onOpenSettings,
+  onOpenPremium,
+  onProfileUpdated,
+  onShowToast,
+}) => {
+  const { country } = useI18n();
+  const isBR = country === 'BR';
+
+  const authFallback = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('tucky_auth_user');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed.user || parsed;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const defaultPresetValue = `${PROFILE_PRESET_PREFIX}${PROFILE_BANNER_PRESETS[0].id}`;
+
+  const [name, setName] = useState(initialProfile?.name || authFallback?.name || '');
+  const [username, setUsername] = useState(initialProfile?.username || authFallback?.username || '');
+  const [bio, setBio] = useState(initialProfile?.bio || authFallback?.bio || '');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    initialProfile?.avatarUrl ?? authFallback?.avatarUrl ?? null
+  );
+  const [bannerUrl, setBannerUrl] = useState<string | null>(
+    initialProfile?.bannerUrl ?? authFallback?.bannerUrl ?? defaultPresetValue
+  );
+  const [isPrivate, setIsPrivate] = useState<boolean>(
+    Boolean(initialProfile?.isPrivate ?? authFallback?.isPrivate ?? false)
+  );
+  const [socialLinks, setSocialLinks] = useState<SocialLinkItem[]>(
+    Array.isArray(initialProfile?.socialLinks)
+      ? initialProfile!.socialLinks!
+      : Array.isArray(authFallback?.socialLinks)
+      ? authFallback.socialLinks
+      : []
+  );
+
+  const [serverStats, setServerStats] = useState<{
+    completedFizCount?: number;
+  }>({});
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
+  const [newPlatform, setNewPlatform] = useState<SocialPlatform>('instagram');
+  const [newUrlInput, setNewUrlInput] = useState('');
+
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Sync latest profile from server on open
+  useEffect(() => {
+    let active = true;
+    api
+      .getUserProfile()
+      .then((p) => {
+        if (!active || !p) return;
+        setName(p.name || '');
+        setUsername(p.username || '');
+        setBio(p.bio || '');
+        setAvatarUrl(p.avatarUrl || null);
+        if (p.bannerUrl) setBannerUrl(p.bannerUrl);
+        setIsPrivate(Boolean(p.isPrivate));
+        setSocialLinks(Array.isArray(p.socialLinks) ? p.socialLinks : []);
+        setServerStats({ completedFizCount: p.completedFizCount });
+        onProfileUpdated(p);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const completedFizCount = useMemo(() => {
+    const activeLinks = links.filter((l) => !l.deletedAt);
+    const liveFiz = activeLinks.filter((l) => l.status === 'fiz').length;
+    return activeLinks.length > 0 ? liveFiz : (serverStats.completedFizCount ?? 0);
+  }, [links, serverStats.completedFizCount]);
+
+  const activePreset = useMemo(() => {
+    if (!bannerUrl) return PROFILE_BANNER_PRESETS[0];
+    if (bannerUrl.startsWith(PROFILE_PRESET_PREFIX)) {
+      const id = bannerUrl.slice(PROFILE_PRESET_PREFIX.length);
+      return PROFILE_BANNER_PRESETS.find((b) => b.id === id) || PROFILE_BANNER_PRESETS[0];
+    }
+    return null;
+  }, [bannerUrl]);
+
+  const isCustomImageBanner = useMemo(() => {
+    if (!bannerUrl || bannerUrl.startsWith(PROFILE_PRESET_PREFIX)) return false;
+    return (
+      bannerUrl.startsWith('data:image/') ||
+      bannerUrl.startsWith('http://') ||
+      bannerUrl.startsWith('https://') ||
+      bannerUrl.startsWith('/')
+    );
+  }, [bannerUrl]);
+
+  const persistProfile = async (patch: {
+    name?: string;
+    username?: string;
+    bio?: string;
+    avatarUrl?: string | null;
+    bannerUrl?: string | null;
+    isPrivate?: boolean;
+    socialLinks?: SocialLinkItem[];
+  }) => {
+    const updated = await api.updateUserProfile(patch);
+    onProfileUpdated(updated);
+    return updated;
+  };
+
+  const handleUploadAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const { dataUrl } = await compressImageFile(file, 520, 0.85);
+      setAvatarUrl(dataUrl);
+      await persistProfile({ avatarUrl: dataUrl });
+      onShowToast(isBR ? 'Foto de perfil atualizada!' : 'Profile photo updated!');
+    } catch {
+      onShowToast(isBR ? 'Não foi possível enviar a foto.' : 'Could not upload photo.', 'error');
+    }
+  };
+
+  const handleUploadBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const { dataUrl } = await compressImageFile(file, 1280, 0.82);
+      setBannerUrl(dataUrl);
+      await persistProfile({ bannerUrl: dataUrl });
+      onShowToast(isBR ? 'Banner atualizado!' : 'Banner updated!');
+    } catch {
+      onShowToast(isBR ? 'Não foi possível enviar o banner.' : 'Could not upload banner.', 'error');
+    }
+  };
+
+  const handleTogglePrivacy = async () => {
+    if (isUpdatingPrivacy) return;
+    const nextPrivate = !isPrivate;
+    setIsPrivate(nextPrivate);
+    setIsUpdatingPrivacy(true);
+    try {
+      await persistProfile({ isPrivate: nextPrivate });
+      onShowToast(
+        nextPrivate
+          ? isBR
+            ? 'Perfil privado ativado'
+            : 'Private profile enabled'
+          : isBR
+          ? 'Perfil público ativado'
+          : 'Public profile enabled'
+      );
+    } catch {
+      setIsPrivate(!nextPrivate);
+      onShowToast(isBR ? 'Erro ao atualizar privacidade.' : 'Failed to update privacy.', 'error');
+    } finally {
+      setIsUpdatingPrivacy(false);
+    }
+  };
+
+  const handleAddSocialLink = () => {
+    const normalized = normalizeSocialUrl(newPlatform, newUrlInput);
+    if (!normalized) return;
+    const nextItem: SocialLinkItem = {
+      id: `soc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      platform: newPlatform,
+      url: normalized,
+    };
+    setSocialLinks((prev) => [...prev.slice(0, 9), nextItem]);
+    setNewUrlInput('');
+  };
+
+  const handleRemoveSocialLink = (id: string) => {
+    setSocialLinks((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleSaveAll = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setIsSaving(true);
+    try {
+      const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32);
+      setUsername(cleanUsername);
+      await persistProfile({
+        name: name.trim() || (isBR ? 'Usuário Tucky' : 'Tucky User'),
+        username: cleanUsername,
+        bio: bio.trim(),
+        avatarUrl,
+        bannerUrl,
+        isPrivate,
+        socialLinks,
+      });
+      setIsEditing(false);
+      onShowToast(isBR ? 'Perfil salvo com sucesso!' : 'Profile saved!');
+    } catch {
+      onShowToast(isBR ? 'Erro ao salvar perfil.' : 'Failed to save profile.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const displayHandle = username
+    ? `@${username.replace(/^@+/, '')}`
+    : `@${(name || 'tucky').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'tucky'}`;
+
+  const rareSeals: { id: RareSealId; title: string; unlocked: boolean; onClick?: () => void }[] = [
+    {
+      id: 'pro-rose',
+      title: settings.isPro
+        ? isBR
+          ? 'Selo Tucky Pro Rose'
+          : 'Tucky Pro Rose Seal'
+        : isBR
+        ? 'Tucky Pro Rose (toque para desbloquear)'
+        : 'Tucky Pro Rose (tap to unlock)',
+      unlocked: Boolean(settings.isPro),
+      onClick: !settings.isPro ? onOpenPremium : undefined,
+    },
+    {
+      id: 'coquette-club',
+      title: isBR ? 'Selo Clube Coquette' : 'Coquette Club Seal',
+      unlocked: settings.theme === 'cozy-pink' || socialLinks.length > 0 || Boolean(bannerUrl),
+    },
+    {
+      id: 'collector',
+      title: isBR ? 'Selo Colecionadora' : 'Curator Seal',
+      unlocked: collections.length > 0,
+    },
+    {
+      id: 'achiever',
+      title: isBR ? 'Selo Realizadora' : 'Achiever Seal',
+      unlocked: completedFizCount > 0,
+    },
+  ];
+
+  // Swipe right from Profile returns smoothly to Home
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    swipeStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!swipeStartRef.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipeStartRef.current.x;
+    const dy = t.clientY - swipeStartRef.current.y;
+    swipeStartRef.current = null;
+    if (dx > 85 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      onBack();
+    }
+  };
+
+  return (
+    <div
+      className="flex-1 flex flex-col pb-20 select-none overflow-x-hidden"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Top Navigation Bar */}
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+          aria-label={isBR ? 'Voltar para início' : 'Back home'}
+        >
+          <DuotoneArrowLeftIcon size={20} />
+        </button>
+
+        <div className="flex items-center gap-1.5 min-w-0">
+          <CoquetteBowAccent size={17} className="text-[#E04382] shrink-0" />
+          <h2 className="text-base font-black tracking-tight text-neutral-900 truncate">
+            {isBR ? 'Perfil' : 'Profile'}
+          </h2>
+          {isPrivate && <StopMotionLockIcon size={15} className="text-[#6B1237]" />}
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+          aria-label={isBR ? 'Configurações' : 'Settings'}
+          title={isBR ? 'Configurações' : 'Settings'}
+        >
+          <Settings size={19} strokeWidth={2.3} />
+        </button>
+      </div>
+
+      <div className="px-4 sm:px-5 pt-4 space-y-4">
+        {/* MAIN PROFILE HERO CARD (Structure inspired by reference, honors active Tucky theme) */}
+        <div className="rounded-3xl border-3 border-black bg-white shadow-[5px_5px_0px_#000000] overflow-hidden">
+          {/* Cover Banner with TikTok-style Bottom Transparency Fade */}
+          <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-white">
+            <div
+              className="absolute inset-0"
+              style={{
+                background: activePreset ? activePreset.cssBackground : undefined,
+                WebkitMaskImage: 'linear-gradient(to bottom, black 50%, rgba(0,0,0,0.45) 78%, transparent 100%)',
+                maskImage: 'linear-gradient(to bottom, black 50%, rgba(0,0,0,0.45) 78%, transparent 100%)',
+              }}
+            >
+              {isCustomImageBanner && bannerUrl && (
+                <img
+                  src={bannerUrl}
+                  alt={isBR ? 'Banner do perfil' : 'Profile banner'}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Avatar + "Editar perfil" Pill Row (NO Camera Icon Overlay on Avatar) */}
+          <div className="px-4 sm:px-5 pb-5 relative z-10">
+            <div className="flex items-end justify-between -mt-11 mb-3">
+              <div className="h-22 w-22 rounded-full border-3 border-black bg-[#FFE3EF] shadow-[3px_3px_0px_#000000] overflow-hidden shrink-0 ring-4 ring-white">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={name || 'Avatar'}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover pointer-events-none"
+                  />
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center text-2xl font-black text-[#4A1D2F] bg-gradient-to-br from-[#FFD6E7] to-[#FF9BC2]">
+                    {(name || 'T').charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsEditing((v) => !v)}
+                className="flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-black bg-white px-4 py-1.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 transition-all cursor-pointer"
+              >
+                <Edit3 size={13} strokeWidth={2.5} />
+                <span>{isEditing ? (isBR ? 'Fechar' : 'Done') : (isBR ? 'Editar perfil' : 'Edit profile')}</span>
+              </button>
+            </div>
+
+            {/* Name + Animated Stop-Motion Lock (Icon Only) + Top Clickable Animated Social Icons */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h1 className="text-xl font-black tracking-tight text-neutral-900 leading-tight truncate">
+                  {name || (isBR ? 'Sua Conta Tucky' : 'Your Tucky Profile')}
+                </h1>
+                {isPrivate && <StopMotionLockIcon size={17} className="text-[#6B1237]" />}
+              </div>
+
+              {/* Animated Clickable Social Link Icons Only (No Platform Text Names) */}
+              {socialLinks.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {socialLinks.map((item) => {
+                    const vis = SOCIAL_PLATFORM_VISUALS[item.platform] || SOCIAL_PLATFORM_VISUALS.website;
+                    return (
+                      <a
+                        key={item.id}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={vis.label}
+                        aria-label={vis.label}
+                        style={{ background: vis.brandBg }}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border-1.5 border-black shadow-[1.5px_1.5px_0px_#000000] hover:scale-110 active:translate-y-[1px] transition-transform"
+                      >
+                        <StopMotionSocialIcon platform={item.platform} size={18} />
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* @username + Rare Icon-Only Animated Seals Beside Username */}
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <p className="text-xs font-bold text-neutral-500">{displayHandle}</p>
+              <div className="flex items-center gap-1.5">
+                {rareSeals
+                  .filter((s) => s.unlocked || s.id === 'pro-rose')
+                  .map((seal) => (
+                    <RareAnimatedSeal
+                      key={seal.id}
+                      sealId={seal.id}
+                      unlocked={seal.unlocked}
+                      size={22}
+                      title={seal.title}
+                      onClick={seal.onClick}
+                    />
+                  ))}
+              </div>
+            </div>
+
+            {/* Bio */}
+            {bio ? (
+              <p className="mt-3 text-xs sm:text-sm font-semibold leading-relaxed text-neutral-700 whitespace-pre-line">
+                {bio}
+              </p>
+            ) : (
+              <p className="mt-3 text-xs font-medium text-neutral-400">
+                {isBR
+                  ? 'Toque em Editar perfil para contar um pouco sobre você.'
+                  : 'Tap Edit profile to share a short bio.'}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* EDIT PROFILE DRAWER CARD */}
+        {isEditing && (
+          <form
+            onSubmit={handleSaveAll}
+            className="rounded-3xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-neutral-900">
+                {isBR ? 'Editar Perfil' : 'Edit Profile'}
+              </h3>
+              <CoquetteBowAccent size={17} className="text-[#E04382]" />
+            </div>
+
+            {/* Photo & Banner Upload Inside Edit Drawer */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 border-black bg-neutral-50 px-3 py-2 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-100 cursor-pointer"
+              >
+                <ImagePlus size={15} strokeWidth={2.3} />
+                <span>{isBR ? 'Foto do perfil' : 'Profile photo'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => bannerInputRef.current?.click()}
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 border-black bg-neutral-50 px-3 py-2 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-100 cursor-pointer"
+              >
+                <ImagePlus size={15} strokeWidth={2.3} />
+                <span>{isBR ? 'Galeria (Banner)' : 'Gallery Banner'}</span>
+              </button>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadAvatar}
+                className="hidden"
+              />
+              <input
+                ref={bannerInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadBanner}
+                className="hidden"
+              />
+            </div>
+
+            {/* Exclusive Profile-Only Banner Presets */}
+            <div>
+              <div className="text-[10px] font-black uppercase tracking-wider text-neutral-600 mb-1.5">
+                {isBR ? 'Cores & Padrões Exclusivos do Perfil' : 'Exclusive Profile Banners'}
+              </div>
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                {PROFILE_BANNER_PRESETS.map((preset) => {
+                  const presetVal = `${PROFILE_PRESET_PREFIX}${preset.id}`;
+                  const selected = bannerUrl === presetVal;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={async () => {
+                        setBannerUrl(presetVal);
+                        try {
+                          await persistProfile({ bannerUrl: presetVal });
+                        } catch {}
+                      }}
+                      title={isBR ? preset.label : preset.labelEn}
+                      style={{ background: preset.cssBackground }}
+                      className={`relative h-11 w-16 shrink-0 rounded-xl border-2 border-black cursor-pointer transition-transform ${
+                        selected ? 'ring-2 ring-[#F26398] scale-105' : 'opacity-90 hover:opacity-100'
+                      }`}
+                    >
+                      {selected && (
+                        <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full border border-black bg-[#F26398] text-white">
+                          <Check size={10} strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Fields */}
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-600 mb-1">
+                  {isBR ? 'Nome de exibição' : 'Display name'}
+                </label>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={isBR ? 'Seu nome' : 'Your name'}
+                  className="w-full rounded-xl border-2 border-black bg-neutral-50 px-3 py-2 text-xs font-bold text-neutral-900 focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-600 mb-1">
+                  {isBR ? 'Nome de usuário (@)' : 'Username (@)'}
+                </label>
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="suaconta"
+                  className="w-full rounded-xl border-2 border-black bg-neutral-50 px-3 py-2 text-xs font-bold text-neutral-900 focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-neutral-600 mb-1">
+                  {isBR ? 'Biografia' : 'Bio'}
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={220}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder={isBR ? 'Conte um pouco sobre você...' : 'Tell something about you...'}
+                  className="w-full rounded-xl border-2 border-black bg-neutral-50 px-3 py-2 text-xs font-semibold text-neutral-900 focus:bg-white focus:outline-none resize-none"
+                />
+              </div>
+
+              {/* Compact Private Profile Toggle (ONLY inside Edit Profile) */}
+              <div className="flex items-center justify-between gap-2 rounded-xl border-1.5 border-black bg-neutral-50 px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <StopMotionLockIcon size={15} className="text-[#6B1237]" />
+                  <span className="text-xs font-black text-neutral-900 truncate">
+                    {isBR ? 'Conta privada' : 'Private account'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isPrivate}
+                  disabled={isUpdatingPrivacy}
+                  onClick={handleTogglePrivacy}
+                  className={`tucky-toggle-track relative h-6 w-11 shrink-0 rounded-full border-2 border-black transition-colors cursor-pointer ${
+                    isPrivate ? 'bg-[#F26398] is-on' : 'bg-neutral-200'
+                  }`}
+                  aria-label={isBR ? 'Alternar conta privada' : 'Toggle private account'}
+                >
+                  <span
+                    className={`tucky-toggle-thumb absolute top-0.5 h-4 w-4 rounded-full border-1.5 border-black bg-white transition-transform ${
+                      isPrivate ? 'left-5' : 'left-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Social Links Manager */}
+              <div className="rounded-2xl border-2 border-black/15 bg-neutral-50 p-3 space-y-2.5">
+                <div className="text-[10px] font-black uppercase tracking-wider text-neutral-700">
+                  {isBR ? 'Redes sociais no topo do perfil' : 'Profile social icons'}
+                </div>
+
+                <div className="grid grid-cols-4 gap-1.5">
+                  {SOCIAL_PLATFORMS.map((plat) => {
+                    const vis = SOCIAL_PLATFORM_VISUALS[plat];
+                    const selected = newPlatform === plat;
+                    return (
+                      <button
+                        key={plat}
+                        type="button"
+                        onClick={() => setNewPlatform(plat)}
+                        style={{ background: selected ? vis.brandBg : '#FFFFFF' }}
+                        className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-black py-1.5 px-1 text-[10px] font-black cursor-pointer transition-all ${
+                          selected ? 'ring-2 ring-[#F26398] scale-[1.02]' : 'opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        <StopMotionSocialIcon platform={plat} size={17} />
+                        <span className="truncate max-w-full">{vis.label.split(' ')[0]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={newUrlInput}
+                    onChange={(e) => setNewUrlInput(e.target.value)}
+                    placeholder={SOCIAL_PLATFORM_VISUALS[newPlatform]?.placeholder || 'https://...'}
+                    className="flex-1 rounded-xl border-2 border-black bg-white px-3 py-2 text-xs font-bold text-neutral-900 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSocialLink}
+                    disabled={!newUrlInput.trim()}
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border-2 border-black bg-[#F26398] px-3 py-2 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    <Plus size={14} strokeWidth={2.8} />
+                    <span>{isBR ? 'Adicionar' : 'Add'}</span>
+                  </button>
+                </div>
+
+                {socialLinks.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {socialLinks.map((item) => {
+                      const vis = SOCIAL_PLATFORM_VISUALS[item.platform] || SOCIAL_PLATFORM_VISUALS.website;
+                      return (
+                        <div
+                          key={item.id}
+                          style={{ background: vis.brandBg }}
+                          className="inline-flex items-center gap-1.5 rounded-xl border-1.5 border-black px-2 py-1"
+                        >
+                          <StopMotionSocialIcon platform={item.platform} size={16} />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSocialLink(item.id)}
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-rose-700 hover:bg-white/60 cursor-pointer"
+                            aria-label={isBR ? 'Remover rede social' : 'Remove social link'}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="flex-1 min-h-[42px] rounded-2xl border-2 border-black bg-neutral-100 text-xs font-black text-neutral-800 cursor-pointer"
+              >
+                {isBR ? 'Cancelar' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-2xl border-2.5 border-black bg-[#F26398] text-xs font-black text-white shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer disabled:opacity-70"
+              >
+                {isSaving && <Loader2 size={14} className="animate-spin" />}
+                <span>{isBR ? 'Salvar Perfil' : 'Save Profile'}</span>
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -1760,7 +1760,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                               color: themeDraft.textMuted,
                             }}
                           >
-                            <span>21 nov · ✨ Inspirado</span>
+                            <span>21 nov · Inspirado</span>
                             <span
                               className="font-bold"
                               style={{ color: themeDraft.accent }}

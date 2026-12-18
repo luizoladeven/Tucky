@@ -676,8 +676,568 @@ export const renderDuotoneCollectionIcon = (id: string, size = 20, className = '
           <path d="m9.2 9.5-2.7 2.5 2.7 2.5M14.8 9.5l2.7 2.5-2.7 2.5M13 8.5l-2 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
+
+    /* ---- Social Media Collection Icons ---- */
+    case 'social-instagram':
+      return (
+        <svg {...props}>
+          <rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2.1" />
+          <circle cx="12" cy="12" r="3.8" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="2" />
+          <circle cx="17" cy="7" r="1.15" fill="currentColor" />
+        </svg>
+      );
+    case 'social-tiktok':
+      return (
+        <svg {...props}>
+          <path
+            d="M14.5 3.5v10.8a3.6 3.6 0 1 1-2.8-3.5"
+            fill="currentColor"
+            fillOpacity="0.18"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M14.5 5.2c1.1 2 2.8 3.2 5 3.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'social-youtube':
+      return (
+        <svg {...props}>
+          <rect x="2.8" y="5.5" width="18.4" height="13" rx="4" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.1" />
+          <path d="m10.3 9.4 5 2.6-5 2.6V9.4Z" fill="currentColor" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'social-x':
+      return (
+        <svg {...props}>
+          <rect x="3" y="3" width="18" height="18" rx="4.5" fill="currentColor" fillOpacity="0.16" />
+          <path d="M5.5 5h3.8l9.2 14h-3.8L5.5 5Z" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+          <path d="M18 5 6 19" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      );
+    case 'social-pinterest':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.1" />
+          <path d="M9.6 19.5 11 13m-.5-3.2c0-2 1.4-3.3 3.3-3.3 1.8 0 3 1.2 3 3 0 2.2-1.2 4.2-3 4.2-.8 0-1.5-.4-1.8-1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'social-threads':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="8.8" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="2" />
+          <path d="M14.8 11.7c0-2-1.2-3.2-3-3.2-1.6 0-2.7 1.1-2.7 2.5 0 1.4 1.1 2.4 2.6 2.4 1.7 0 3-1 3.1-2.8.2 3.2-1 5.1-3.3 5.1-2.1 0-3.6-1.5-3.6-3.9 0-2.6 1.7-4.6 4.4-4.6 2.6 0 4.4 1.8 4.4 4.4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+      );
+    case 'social-spotify':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.1" />
+          <path d="M7.2 9.5c3.2-.9 6.7-.6 9.6.8M8 12.6c2.6-.7 5.5-.5 7.9.7M8.8 15.5c2-.5 4.2-.3 6 .6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+    /* ---- Coquette & Vintage Bookish Collection Icons ---- */
+    case 'coquette-bow':
+      return (
+        <svg {...props}>
+          <path
+            d="M11 11.2C8.3 7.4 4 6.5 3.6 9.5c-.3 2.3 3.2 3.3 7.4 2.3m2-0.6c2.7-3.8 7-4.7 7.4-1.7.3 2.3-3.2 3.3-7.4 2.3"
+            fill="currentColor"
+            fillOpacity="0.26"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="12" cy="11.6" r="1.8" fill="currentColor" />
+          <path d="M11 13.3 8.2 19M13 13.3l2.8 5.7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'cherry':
+      return (
+        <svg {...props}>
+          <path d="M14.5 4.2c-2.6 2-4.7 5.6-6.2 9.3M14.5 4.2c1.2 2.9 1.6 6.2 1.8 9.6M14.5 4.2c1.8-.3 3.1.2 3.8 1.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+          <circle cx="7.4" cy="16.4" r="3.4" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="2" />
+          <circle cx="16.4" cy="16.8" r="3.4" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      );
+    case 'butterfly':
+      return (
+        <svg {...props}>
+          <path
+            d="M12 11C9.5 5.6 3.5 4.8 3.8 9.6c.2 2.2 2.4 3.4 4.4 3.7-2.4.8-3.4 2.8-2.2 4.7 1.3 2 4.7.8 6-3m0-4c2.5-5.4 8.5-6.2 8.2-1.4-.2 2.2-2.4 3.4-4.4 3.7 2.4.8 3.4 2.8 2.2 4.7-1.3 2-4.7.8-6-3"
+            fill="currentColor"
+            fillOpacity="0.24"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+          />
+          <path d="M12 7v11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'shell':
+      return (
+        <svg {...props}>
+          <path
+            d="M4.5 14.2C3.8 8.8 7.5 4.8 12 4.8s8.2 4 7.5 9.4l-4.2 4.2H8.7l-4.2-4.2Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path d="M12 5v13M8 6.5l2.5 11.5M16 6.5 13.5 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'wax-letter':
+      return (
+        <svg {...props}>
+          <rect x="3.2" y="5.5" width="17.6" height="13" rx="2.5" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.1" />
+          <path d="m4 6.5 8 6.2 8-6.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="12" cy="13.2" r="2.1" fill="currentColor" />
+        </svg>
+      );
+    case 'tulip':
+      return (
+        <svg {...props}>
+          <path
+            d="M7.2 5.2c0 4.6 1.8 7.4 4.8 7.4s4.8-2.8 4.8-7.4L14.3 7.6 12 4.2 9.7 7.6 7.2 5.2Z"
+            fill="currentColor"
+            fillOpacity="0.26"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path d="M12 12.6V20m0-2.8c-2.2 0-3.8-1-4.5-2.6m4.5 2.6c2.2 0 3.8-1 4.5-2.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+    /* ---- Stop-Motion Animated Collection Icons ---- */
+    case 'sm-heart':
+      return (
+        <span className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f1 absolute inset-0" aria-hidden="true">
+            <path d="M12 19.6s-7-4.5-7-9.6a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.1-7 9.6-7 9.6Z" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f2 absolute inset-0" aria-hidden="true">
+            <path d="M12 20.6s-8-5.1-8-10.6a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 10.6-8 10.6Z" fill="currentColor" fillOpacity="0.34" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" />
+            <path d="M18.5 3.5v2.4M17.3 4.7h2.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f3 absolute inset-0" aria-hidden="true">
+            <g transform="rotate(-6 12 12)">
+              <path d="M12 19.6s-7-4.5-7-9.6a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.1-7 9.6-7 9.6Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" />
+            </g>
+            <path d="M5.5 4.5v2.2M4.4 5.6h2.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </span>
+      );
+    case 'sm-bow':
+      return (
+        <span className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f1 absolute inset-0" aria-hidden="true">
+            <path d="M11 11C8.3 7.3 4 6.5 3.6 9.4c-.3 2.3 3.2 3.3 7.4 2.3m2-.7c2.7-3.7 7-4.5 7.4-1.6.3 2.3-3.2 3.3-7.4 2.3" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="12" cy="11.5" r="1.8" fill="currentColor" />
+            <path d="M11 13.3 8.2 19M13 13.3l2.8 5.7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f2 absolute inset-0" aria-hidden="true">
+            <g transform="rotate(5 12 12)">
+              <path d="M11 10.6C8.1 6.8 3.8 6.4 3.6 9.5c-.2 2.4 3.3 3.1 7.4 2.1m2-1c2.9-3.8 7.2-4.2 7.4-1.1.2 2.4-3.3 3.1-7.4 2.1" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="12" cy="11.4" r="1.8" fill="currentColor" />
+              <path d="M11 13.2 7.5 19.2M13 13.2l3.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </g>
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f3 absolute inset-0" aria-hidden="true">
+            <g transform="rotate(-5 12 12)">
+              <path d="M11 11.2C8.4 7.8 4.2 7 3.8 9.7c-.2 2 3.1 2.9 7.2 2.1m2-.6c2.6-3.4 6.8-4.2 7.2-1.5.2 2-3.1 2.9-7.2 2.1" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="12" cy="11.7" r="1.8" fill="currentColor" />
+              <path d="M11 13.4 8.8 18.8M13 13.4l2.2 5.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </g>
+            <path d="M18.5 4v2M17.5 5h2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
+        </span>
+      );
+    case 'sm-star':
+      return (
+        <span className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f1 absolute inset-0" aria-hidden="true">
+            <path d="m12 3.5 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.5Z" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f2 absolute inset-0" aria-hidden="true">
+            <g transform="scale(1.06) rotate(8 12 12)" style={{ transformOrigin: 'center' }}>
+              <path d="m12 3.5 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.5Z" fill="currentColor" fillOpacity="0.34" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" />
+            </g>
+            <circle cx="4.5" cy="5.5" r="1.2" fill="currentColor" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f3 absolute inset-0" aria-hidden="true">
+            <g transform="rotate(-7 12 12)">
+              <path d="m12 4.2 2.2 4.6 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1-3.7-3.6 5.1-.7L12 4.2Z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" />
+            </g>
+            <circle cx="19" cy="18.5" r="1.2" fill="currentColor" />
+          </svg>
+        </span>
+      );
+    case 'sm-butterfly':
+      return (
+        <span className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f1 absolute inset-0" aria-hidden="true">
+            <path d="M12 11C9.5 5.6 3.5 4.8 3.8 9.6c.2 2.2 2.4 3.4 4.4 3.7-2.4.8-3.4 2.8-2.2 4.7 1.3 2 4.7.8 6-3m0-4c2.5-5.4 8.5-6.2 8.2-1.4-.2 2.2-2.4 3.4-4.4 3.7 2.4.8 3.4 2.8 2.2 4.7-1.3 2-4.7.8-6-3" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+            <path d="M12 7v11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f2 absolute inset-0" aria-hidden="true">
+            <path d="M12 11.2c-1.8-4.8-5.4-5.4-5.2-1 .2 2 1.8 3 3.2 3.3-1.8.8-2.4 2.4-1.5 4.1 1 1.7 2.8.6 3.5-2.6m0-3.8c1.8-4.8 5.4-5.4 5.2-1-.2 2-1.8 3-3.2 3.3 1.8.8 2.4 2.4 1.5 4.1-1 1.7-2.8.6-3.5-2.6" fill="currentColor" fillOpacity="0.32" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+            <path d="M12 6.5v11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f3 absolute inset-0" aria-hidden="true">
+            <g transform="translate(0 -1)">
+              <path d="M12 11C9.5 5.6 3.5 4.8 3.8 9.6c.2 2.2 2.4 3.4 4.4 3.7-2.4.8-3.4 2.8-2.2 4.7 1.3 2 4.7.8 6-3m0-4c2.5-5.4 8.5-6.2 8.2-1.4-.2 2.2-2.4 3.4-4.4 3.7 2.4.8 3.4 2.8 2.2 4.7-1.3 2-4.7.8-6-3" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+              <path d="M12 7v11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </g>
+          </svg>
+        </span>
+      );
+    case 'sm-camera':
+      return <StopMotionPhotoIcon size={size} className={className} />;
+
     case 'folder':
     default:
       return <DuotoneFolderIcon size={size} className={className} />;
   }
 };
+
+/* ============================================================================
+   PROFILE STOP-MOTION SOCIAL MEDIA ICONS (Brand Palette Harmonized with Tucky)
+   ============================================================================ */
+
+export interface SocialPlatformVisual {
+  label: string;
+  brandBg: string;
+  brandAccent: string;
+  brandInk: string;
+  placeholder: string;
+}
+
+export const SOCIAL_PLATFORM_VISUALS: Record<string, SocialPlatformVisual> = {
+  instagram: {
+    label: 'Instagram',
+    brandBg: 'linear-gradient(135deg, #FFE0EE 0%, #FFD4BA 100%)',
+    brandAccent: '#E1306C',
+    brandInk: '#6B1237',
+    placeholder: 'https://instagram.com/seuuser',
+  },
+  tiktok: {
+    label: 'TikTok',
+    brandBg: 'linear-gradient(135deg, #F6EAF2 0%, #E3F7F6 100%)',
+    brandAccent: '#FE2C55',
+    brandInk: '#1A1420',
+    placeholder: 'https://tiktok.com/@seuuser',
+  },
+  youtube: {
+    label: 'YouTube',
+    brandBg: 'linear-gradient(135deg, #FFE3E6 0%, #FFD4DA 100%)',
+    brandAccent: '#E6213A',
+    brandInk: '#5E111B',
+    placeholder: 'https://youtube.com/@seucanal',
+  },
+  twitter: {
+    label: 'X / Twitter',
+    brandBg: 'linear-gradient(135deg, #F2E8EE 0%, #E6DCE4 100%)',
+    brandAccent: '#2B1B24',
+    brandInk: '#2B1B24',
+    placeholder: 'https://x.com/seuuser',
+  },
+  pinterest: {
+    label: 'Pinterest',
+    brandBg: 'linear-gradient(135deg, #FFE0E6 0%, #FFC7D2 100%)',
+    brandAccent: '#D91B3A',
+    brandInk: '#5D0E1F',
+    placeholder: 'https://pinterest.com/seuuser',
+  },
+  threads: {
+    label: 'Threads',
+    brandBg: 'linear-gradient(135deg, #F5EAF0 0%, #EADCE6 100%)',
+    brandAccent: '#3A1F2E',
+    brandInk: '#3A1F2E',
+    placeholder: 'https://threads.net/@seuuser',
+  },
+  spotify: {
+    label: 'Spotify',
+    brandBg: 'linear-gradient(135deg, #DFF8E9 0%, #C8F2DA 100%)',
+    brandAccent: '#1AA64B',
+    brandInk: '#0D4D25',
+    placeholder: 'https://open.spotify.com/user/...',
+  },
+  website: {
+    label: 'Site / Blog',
+    brandBg: 'linear-gradient(135deg, #FFE7F2 0%, #F9D2E4 100%)',
+    brandAccent: '#DB4B84',
+    brandInk: '#4A1D2F',
+    placeholder: 'https://seusite.com',
+  },
+};
+
+export const StopMotionSocialIcon: React.FC<{
+  platform: string;
+  size?: number;
+  className?: string;
+}> = ({ platform, size = 22, className = '' }) => {
+  const vis = SOCIAL_PLATFORM_VISUALS[platform] || SOCIAL_PLATFORM_VISUALS.website;
+  const accent = vis.brandAccent;
+
+  const renderInnerFrame = (frameIndex: 1 | 2 | 3) => {
+    const scale = frameIndex === 2 ? 'scale(1.07)' : frameIndex === 3 ? 'scale(0.95) rotate(-4deg)' : 'scale(1)';
+    const transformStyle = { transform: scale, transformOrigin: 'center' };
+    switch (platform) {
+      case 'instagram':
+        return (
+          <g style={transformStyle}>
+            <rect x="3.5" y="3.5" width="17" height="17" rx="5" fill={accent} fillOpacity={frameIndex === 2 ? '0.26' : '0.16'} stroke={accent} strokeWidth="2.1" />
+            <circle cx="12" cy="12" r={frameIndex === 2 ? '4.1' : '3.6'} stroke={accent} strokeWidth="2" />
+            <circle cx="17" cy="7" r="1.2" fill={accent} />
+            {frameIndex === 3 && <path d="M19.5 3.5v2M18.5 4.5h2" stroke={accent} strokeWidth="1.6" strokeLinecap="round" />}
+          </g>
+        );
+      case 'tiktok':
+        return (
+          <g style={transformStyle}>
+            <path d="M14.2 3.8v10.5a3.5 3.5 0 1 1-2.6-3.4" stroke="#25F4EE" strokeWidth="2.2" strokeLinecap="round" transform="translate(-0.8 -0.4)" />
+            <path d="M14.2 3.8v10.5a3.5 3.5 0 1 1-2.6-3.4" stroke="#FE2C55" strokeWidth="2.2" strokeLinecap="round" transform="translate(0.7 0.4)" />
+            <path d="M14.2 3.8v10.5a3.5 3.5 0 1 1-2.6-3.4" stroke={vis.brandInk} strokeWidth="2" strokeLinecap="round" />
+            <path d="M14.2 5.4c1.2 2 2.9 3.1 5 3.4" stroke={accent} strokeWidth="2.1" strokeLinecap="round" />
+          </g>
+        );
+      case 'youtube':
+        return (
+          <g style={transformStyle}>
+            <rect x="2.8" y="5.5" width="18.4" height="13" rx="4" fill={accent} fillOpacity={frameIndex === 2 ? '0.28' : '0.18'} stroke={accent} strokeWidth="2.1" />
+            <path d="m10.3 9.2 5.2 2.8-5.2 2.8V9.2Z" fill={accent} />
+          </g>
+        );
+      case 'twitter':
+        return (
+          <g style={transformStyle}>
+            <path d="M5 4.8h3.9l10.1 14.4h-3.9L5 4.8Z" fill={accent} fillOpacity="0.2" stroke={accent} strokeWidth="2" strokeLinejoin="round" />
+            <path d="M18.5 4.8 5.5 19.2" stroke={accent} strokeWidth="2.2" strokeLinecap="round" />
+          </g>
+        );
+      case 'pinterest':
+        return (
+          <g style={transformStyle}>
+            <circle cx="12" cy="12" r="9" fill={accent} fillOpacity={frameIndex === 2 ? '0.26' : '0.18'} stroke={accent} strokeWidth="2.1" />
+            <path d="M9.6 19.2 11 13m-.4-3c0-2 1.4-3.3 3.2-3.3 1.8 0 3 1.2 3 3 0 2.1-1.2 4-3 4-.8 0-1.5-.4-1.8-1" stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        );
+      case 'threads':
+        return (
+          <g style={transformStyle}>
+            <circle cx="12" cy="12" r="8.8" fill={accent} fillOpacity="0.18" stroke={accent} strokeWidth="2" />
+            <path d="M14.7 11.7c0-1.9-1.2-3.1-2.9-3.1-1.5 0-2.6 1-2.6 2.4s1 2.3 2.5 2.3c1.6 0 2.9-1 3-2.7.2 3.1-1 5-3.2 5-2 0-3.5-1.5-3.5-3.8 0-2.5 1.6-4.5 4.3-4.5 2.5 0 4.3 1.8 4.3 4.3" stroke={accent} strokeWidth="1.9" strokeLinecap="round" />
+          </g>
+        );
+      case 'spotify':
+        return (
+          <g style={transformStyle}>
+            <circle cx="12" cy="12" r="9" fill={accent} fillOpacity={frameIndex === 2 ? '0.28' : '0.18'} stroke={accent} strokeWidth="2.1" />
+            <path d="M7.3 9.6c3.2-.9 6.6-.6 9.5.8M8.1 12.6c2.6-.7 5.4-.5 7.8.7M8.9 15.5c2-.5 4.1-.3 5.9.6" stroke={accent} strokeWidth="2" strokeLinecap="round" />
+          </g>
+        );
+      default:
+        return (
+          <g style={transformStyle}>
+            <circle cx="12" cy="12" r="8.8" fill={accent} fillOpacity="0.18" stroke={accent} strokeWidth="2.1" />
+            <ellipse cx="12" cy="12" rx="3.7" ry="8.8" stroke={accent} strokeWidth="1.8" />
+            <path d="M3.5 12h17" stroke={accent} strokeWidth="1.8" />
+          </g>
+        );
+    }
+  };
+
+  return (
+    <span className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f1 absolute inset-0" aria-hidden="true">
+        {renderInnerFrame(1)}
+      </svg>
+      <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f2 absolute inset-0" aria-hidden="true">
+        {renderInnerFrame(2)}
+      </svg>
+      <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f3 absolute inset-0" aria-hidden="true">
+        {renderInnerFrame(3)}
+      </svg>
+    </span>
+  );
+};
+
+export const CoquetteBowAccent: React.FC<{ size?: number; className?: string }> = ({ size = 20, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M11 11.2C8.3 7.4 4 6.5 3.6 9.5c-.3 2.3 3.2 3.3 7.4 2.3m2-.6c2.7-3.8 7-4.7 7.4-1.7.3 2.3-3.2 3.3-7.4 2.3"
+      fill="currentColor"
+      fillOpacity="0.34"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle cx="12" cy="11.6" r="1.8" fill="currentColor" />
+    <path d="M11 13.3 8.2 19M13 13.3l2.8 5.7" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+  </svg>
+);
+
+/* ============================================================================
+   STOP-MOTION PADLOCK ICON (Twitter/X Style — Icon Only, No Text)
+   ============================================================================ */
+export const StopMotionLockIcon: React.FC<{ size?: number; className?: string }> = ({
+  size = 16,
+  className = '',
+}) => (
+  <span
+    className={`tucky-lock-sm relative inline-flex items-center justify-center shrink-0 ${className}`}
+    style={{ width: size, height: size }}
+    aria-label="Conta privada"
+  >
+    {/* Frame 1: Locked steady */}
+    <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f1 absolute inset-0" aria-hidden="true">
+      <path d="M7.5 10.5V7.8a4.5 4.5 0 0 1 9 0v2.7" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
+      <rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="12" cy="15.3" r="1.4" fill="currentColor" />
+    </svg>
+    {/* Frame 2: Slight shackle lift & tilt */}
+    <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f2 absolute inset-0" aria-hidden="true">
+      <g transform="rotate(-5 12 12)">
+        <path d="M7.5 10V7.2a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
+        <rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor" fillOpacity="0.34" stroke="currentColor" strokeWidth="2.2" />
+        <path d="M12 14.3v2.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+      </g>
+    </svg>
+    {/* Frame 3: Snap lock click */}
+    <svg viewBox="0 0 24 24" fill="none" className="tucky-sm3-frame tucky-sm3-f3 absolute inset-0" aria-hidden="true">
+      <g transform="scale(1.06)" style={{ transformOrigin: 'center' }}>
+        <path d="M7.5 10.5V7.8a4.5 4.5 0 0 1 9 0v2.7" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
+        <rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="2.2" />
+        <circle cx="12" cy="15.3" r="1.5" fill="currentColor" />
+      </g>
+    </svg>
+  </span>
+);
+
+/* ============================================================================
+   RARE ICON-ONLY ANIMATED SEALS (No Text, Rare Holographic / Prism Effects)
+   ============================================================================ */
+export type RareSealId = 'pro-rose' | 'coquette-club' | 'collector' | 'achiever';
+
+export const RareAnimatedSeal: React.FC<{
+  sealId: RareSealId;
+  unlocked?: boolean;
+  size?: number;
+  title?: string;
+  onClick?: () => void;
+}> = ({ sealId, unlocked = true, size = 28, title, onClick }) => {
+  const sealConfig: Record<
+    RareSealId,
+    { rarityClass: string; bg: string; color: string; border: string }
+  > = {
+    'pro-rose': {
+      rarityClass: unlocked ? 'tucky-seal-rare tucky-seal-rare-holo' : '',
+      bg: unlocked
+        ? 'linear-gradient(135deg, #FF75AB 0%, #F26398 52%, #FFC86B 100%)'
+        : '#F4ECEF',
+      color: unlocked ? '#FFFFFF' : '#9C838E',
+      border: unlocked ? '#4A1D2F' : '#B59AA6',
+    },
+    'coquette-club': {
+      rarityClass: unlocked ? 'tucky-seal-rare tucky-seal-rare-rose' : '',
+      bg: unlocked
+        ? 'linear-gradient(135deg, #FFE1EE 0%, #FF9AC4 55%, #F26398 100%)'
+        : '#F4ECEF',
+      color: unlocked ? '#6B1237' : '#9C838E',
+      border: unlocked ? '#4A1D2F' : '#B59AA6',
+    },
+    collector: {
+      rarityClass: unlocked ? 'tucky-seal-rare tucky-seal-rare-prism' : '',
+      bg: unlocked
+        ? 'linear-gradient(135deg, #D9F7EA 0%, #8AE5BE 55%, #6AC8FF 100%)'
+        : '#F4ECEF',
+      color: unlocked ? '#134A34' : '#9C838E',
+      border: unlocked ? '#1F4D39' : '#B59AA6',
+    },
+    achiever: {
+      rarityClass: unlocked ? 'tucky-seal-rare tucky-seal-rare-prism' : '',
+      bg: unlocked
+        ? 'linear-gradient(135deg, #FFF1B8 0%, #FDC835 55%, #FF9EBB 100%)'
+        : '#F4ECEF',
+      color: unlocked ? '#4A1D2F' : '#9C838E',
+      border: unlocked ? '#4A1D2F' : '#B59AA6',
+    },
+  };
+
+  const cfg = sealConfig[sealId];
+
+  const renderGlyph = () => {
+    switch (sealId) {
+      case 'pro-rose':
+        return (
+          <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M3.5 8.5 7 12l5-6 5 6 3.5-3.5-1.5 9.5h-14L3.5 8.5Z"
+              fill="currentColor"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+          </svg>
+        );
+      case 'coquette-club':
+        return <CoquetteBowAccent size={Math.round(size * 0.6)} />;
+      case 'collector':
+        return (
+          <svg width={size * 0.54} height={size * 0.54} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M3.5 7.5a2 2 0 0 1 2-2h4.2l2 2.2H18.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10.2Z"
+              fill="currentColor"
+              fillOpacity="0.28"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path d="M9.5 14a2.2 2.2 0 0 1 2.5-1.6A2.2 2.2 0 0 1 14.5 14c0 1.8-2.5 3.2-2.5 3.2S9.5 15.8 9.5 14Z" fill="currentColor" />
+          </svg>
+        );
+      case 'achiever':
+      default:
+        return (
+          <svg width={size * 0.54} height={size * 0.54} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M7 5h10v4.5a5 5 0 0 1-10 0V5Zm0 1.5H4.5a1.5 1.5 0 0 0-1.5 1.5c0 1.8 1.5 3 4 3m10-4.5h2.5a1.5 1.5 0 0 1 1.5 1.5c0 1.8-1.5 3-4 3m-5 3.5v4m-3.5 0h7"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        );
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      style={{
+        width: size,
+        height: size,
+        background: cfg.bg,
+        color: cfg.color,
+        borderColor: cfg.border,
+      }}
+      className={`relative inline-flex items-center justify-center rounded-full border-1.5 shadow-[1.5px_1.5px_0px_rgba(74,29,47,0.8)] overflow-hidden shrink-0 ${
+        unlocked ? '' : 'opacity-55 grayscale'
+      } ${onClick ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default'} ${cfg.rarityClass}`}
+    >
+      <span className="relative z-10 inline-flex items-center justify-center">{renderGlyph()}</span>
+    </button>
+  );
+};
+

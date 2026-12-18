@@ -22,16 +22,12 @@ interface AdminAppProps {
   onExitAdmin: () => void;
   onLogout: () => void;
   initialTab?: AdminTab;
-  isDarkMode?: boolean;
-  onToggleDarkMode?: () => void;
 }
 
 export default function AdminApp({
   onExitAdmin,
   onLogout,
   initialTab,
-  isDarkMode = false,
-  onToggleDarkMode,
 }: AdminAppProps) {
   // Auth state
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -266,8 +262,6 @@ export default function AdminApp({
           currentTab={currentTab}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           onRefresh={handleRefresh}
-          isDarkMode={isDarkMode}
-          onToggleDarkMode={onToggleDarkMode}
         />
 
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto" key={refreshKey}>

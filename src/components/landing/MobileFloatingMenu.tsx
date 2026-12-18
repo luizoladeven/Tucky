@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ArrowRight, Sparkles, LogIn } from 'lucide-react';
+import { Menu, X, ArrowRight, LogIn } from 'lucide-react';
 import { TuckyMascot } from '../TuckyMascot';
 
 interface MobileFloatingMenuProps {

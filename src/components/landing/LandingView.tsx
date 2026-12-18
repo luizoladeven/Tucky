@@ -180,7 +180,7 @@ function GlobalStyle() {
         40% { transform: translateY(-4px); opacity: 1; }
       }
       .tucky-typing-dot {
-        width: 7px; height: 7px; border-radius: 999px; background: #111111;
+        width: 7px; height: 7px; border-radius: 999px; background: currentColor;
         display: inline-block;
         animation: tucky-typing-bounce 1s infinite ease-in-out;
       }
@@ -196,7 +196,7 @@ function Badge({ children }: { children: React.ReactNode }) {
   return (
     <div
       className="inline-flex items-center gap-2 px-4 py-1.5 text-xs sm:text-sm font-bold uppercase tracking-wide"
-      style={brutal("#fff", 999)}
+      style={brutal(C.surface, 999)}
     >
       {children}
     </div>
@@ -246,7 +246,7 @@ function Tooltip({ children, label }: { children: React.ReactNode; label: string
       {children}
       <div
         className="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap px-3 py-1.5 text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{ ...brutal("#fff", 10), zIndex: 50 }}
+        style={{ ...brutal(C.surface, 10), zIndex: 50 }}
       >
         {label}
       </div>
@@ -259,7 +259,7 @@ function LangToggle({ lang, setLang }: { lang: "pt" | "en"; setLang: (l: "pt" | 
     <button
       onClick={() => setLang(lang === "pt" ? "en" : "pt")}
       className="tucky-hover-lift inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold shrink-0 cursor-pointer"
-      style={brutalFlat("#fff", 999)}
+      style={brutalFlat(C.surface, 999)}
       aria-label="Toggle language"
     >
       <Globe size={13} /> {lang === "pt" ? "PT-BR" : "EN"}
@@ -289,10 +289,10 @@ function SectionTitle({ eyebrow, title, sub, center = true }: { eyebrow?: string
 
 function TopBar({ t }: { t: typeof STRINGS.pt }) {
   return (
-    <div style={{ background: C.black, height: 38 }} className="overflow-hidden flex items-center select-none">
+    <div style={{ background: "var(--landing-topbar-bg)", color: "var(--landing-topbar-text)", height: 38 }} className="overflow-hidden flex items-center select-none">
       <div className="flex whitespace-nowrap tucky-marquee-track">
-        <span className="text-white text-xs font-bold tracking-wide uppercase px-2">{t.topbar.repeat(4)}</span>
-        <span className="text-white text-xs font-bold tracking-wide uppercase px-2">{t.topbar.repeat(4)}</span>
+        <span className="text-xs font-bold tracking-wide uppercase px-2">{t.topbar.repeat(4)}</span>
+        <span className="text-xs font-bold tracking-wide uppercase px-2">{t.topbar.repeat(4)}</span>
       </div>
     </div>
   );
@@ -352,14 +352,14 @@ function Navbar({ page, setPage, onCTA, t, lang, setLang }: {
 
         <div className="lg:hidden flex items-center gap-2">
           <LangToggle lang={lang} setLang={setLang} />
-          <button className="tucky-hover-lift p-2 cursor-pointer" style={brutalFlat("#fff", 12)} onClick={() => setOpen((v) => !v)} aria-label="menu">
+          <button className="tucky-hover-lift p-2 cursor-pointer" style={brutalFlat(C.surface, 12)} onClick={() => setOpen((v) => !v)} aria-label="menu">
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
       {open && (
-        <div className="lg:hidden max-w-6xl mx-auto mt-2 px-5 py-5 flex flex-col gap-1 tucky-pop" style={brutal("#fff", 26)}>
+        <div className="lg:hidden max-w-6xl mx-auto mt-2 px-5 py-5 flex flex-col gap-1 tucky-pop" style={brutal(C.surface, 26)}>
           {NAV_ORDER.map((id) => (
             <button key={id} onClick={() => go(id)} className="text-left py-2.5 text-sm font-bold border-b cursor-pointer" style={{ borderColor: "#0000001a" }}>
               {t.nav[id as keyof typeof t.nav]}
@@ -439,7 +439,7 @@ function ProblemSection({ t }: { t: typeof STRINGS.pt }) {
             const p = t.problems[i];
             const Icon = m.icon;
             return (
-              <div key={i} className="p-6" style={brutal("#fff", 26)}>
+              <div key={i} className="p-6" style={brutal(C.surface, 26)}>
                 <div className="w-11 h-11 rounded-full flex items-center justify-center mb-4" style={{ background: m.color }}>
                   <Icon size={20} color="#fff" />
                 </div>
@@ -475,14 +475,14 @@ function StepsSection({ t, onCTA }: { t: typeof STRINGS.pt; onCTA: () => void })
           const Icon = m.icon;
           const Mock = STEP_MOCKS[i];
           return (
-            <div key={m.n} className="p-6 flex flex-col" style={brutal("#fff", 26)}>
+            <div key={m.n} className="p-6 flex flex-col" style={brutal(C.surface, 26)}>
               <div className="mb-5">
                 <Mock />
               </div>
               <div className="flex items-center justify-between mb-3">
                 <span className="text-3xl font-extrabold text-neutral-200" style={{ fontFamily: FONT_HEAD }}>{m.n}</span>
                 <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: m.color }}>
-                  <Icon size={18} color={C.black} />
+                  <Icon size={18} color={i === 0 ? C.accentText : "#FFFFFF"} />
                 </div>
               </div>
               <h3 className="font-extrabold text-lg mb-2" style={{ fontFamily: FONT_HEAD }}>{s.title}</h3>
@@ -561,21 +561,21 @@ function ContrastSection({ t }: { t: typeof STRINGS.pt }) {
           return (
             <div key={i} className="flex flex-col gap-3" style={{ minHeight: 56 }}>
               {st.q && (
-                <div className="self-start tucky-pop px-5 py-3" style={{ ...brutalFlat("#fff", 20), maxWidth: "80%" }}>
+                <div className="self-start tucky-pop px-5 py-3" style={{ ...brutalFlat(C.surface, 20), maxWidth: "80%" }}>
                   <p className="text-sm font-semibold text-neutral-700">{c.q}</p>
                 </div>
               )}
               {st.typing && (
-                <div className="self-end tucky-pop px-5 py-3.5 flex items-center gap-1.5" style={brutal(color, 20)}>
+                <div className="self-end tucky-pop px-5 py-3.5 flex items-center gap-1.5" style={{ ...brutal(color, 20), color: i === 0 ? C.accentText : "#FFFFFF" }}>
                   <span className="tucky-typing-dot" style={{ animationDelay: "0ms" }} />
                   <span className="tucky-typing-dot" style={{ animationDelay: "150ms" }} />
                   <span className="tucky-typing-dot" style={{ animationDelay: "300ms" }} />
                 </div>
               )}
               {st.a && (
-                <div className="self-end tucky-pop px-5 py-3 flex items-start gap-2" style={{ ...brutal(color, 20), maxWidth: "80%" }}>
-                  <MessageCircle size={16} className="mt-0.5 shrink-0" color={C.black} />
-                  <p className="text-sm font-bold" style={{ color: C.black }}>{c.a}</p>
+                <div className="self-end tucky-pop px-5 py-3 flex items-start gap-2" style={{ ...brutal(color, 20), maxWidth: "80%", color: i === 0 ? C.accentText : "#FFFFFF" }}>
+                  <MessageCircle size={16} className="mt-0.5 shrink-0" color={i === 0 ? C.accentText : "#FFFFFF"} />
+                  <p className="text-sm font-bold" style={{ color: i === 0 ? C.accentText : "#FFFFFF" }}>{c.a}</p>
                 </div>
               )}
             </div>
@@ -607,9 +607,9 @@ function SocialProofSection({ t }: { t: typeof STRINGS.pt }) {
         {sp.trust.map((item, i) => {
           const Icon = TRUST_ICONS[item.icon] || ShieldCheck;
           return (
-            <div key={i} className="flex items-center gap-3 p-5" style={brutal("#fff", 20)}>
+            <div key={i} className="flex items-center gap-3 p-5" style={brutal(C.surface, 20)}>
               <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: C.yellow }}>
-                <Icon size={18} color={C.black} />
+                <Icon size={18} color={C.accentText} />
               </div>
               <p className="text-sm font-bold">{item.text}</p>
             </div>
@@ -629,7 +629,7 @@ function SocialProofSection({ t }: { t: typeof STRINGS.pt }) {
             Seus links, coleções e notas salvos com um toque e organizados sem complicação. Zero intermediários, zero anúncios e criptografia total.
           </p>
           <div className="pt-2">
-            <div className="inline-block px-3.5 py-1.5 text-xs font-bold" style={brutalFlat("#fff", 999)}>
+            <div className="inline-block px-3.5 py-1.5 text-xs font-bold" style={brutalFlat(C.surface, 999)}>
               {sp.ratingFallback}
             </div>
           </div>
@@ -801,8 +801,8 @@ function CorePillarsSection({ isBR, onGetStarted }: { isBR: boolean; onGetStarte
         : "Your links, titles and notes are encrypted right on your device before touching the cloud. Even we cannot read them.",
     },
     {
-      icon: <Zap size={22} className="text-black" />,
-      color: "#FFC400",
+      icon: <Zap size={22} style={{ color: "var(--landing-accent-text)" }} />,
+      color: "var(--landing-accent)",
       title: isBR ? "Busca Instantânea Sub-0.03s" : "Sub-0.03s Instant Search",
       desc: isBR
         ? "Encontre qualquer conteúdo guardado em segundos, seja pesquisando pelo título do artigo, nome do vídeo ou tag (#receitas)."
@@ -824,7 +824,7 @@ function CorePillarsSection({ isBR, onGetStarted }: { isBR: boolean; onGetStarte
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-neutral-900 leading-tight">
             {isBR ? "Feito para quem exige " : "Built for those who demand "}
-            <span className="relative inline-block text-[#7448F5]">
+            <span className="relative inline-block" style={{ color: C.pink }}>
               privacidade e velocidade.
             </span>
           </h2>
@@ -833,7 +833,8 @@ function CorePillarsSection({ isBR, onGetStarted }: { isBR: boolean; onGetStarte
           {features.map((feat, idx) => (
             <div
               key={idx}
-              className="rounded-2xl border-2 border-black bg-[#FCF8ED] p-5 shadow-[4px_4px_0px_#111111] flex flex-col justify-between"
+              className="rounded-2xl border-2 border-black p-5 shadow-[4px_4px_0px_#111111] flex flex-col justify-between"
+              style={{ background: "var(--landing-bg)" }}
             >
               <div>
                 <div
@@ -870,7 +871,7 @@ function Modal({ open, onClose, children }: { open: boolean; onClose: () => void
       style={{ background: "rgba(17,17,17,0.55)" }}
       onClick={onClose}
     >
-      <div className="tucky-pop w-full max-w-sm p-6 sm:p-7" style={brutal("#fff", 26)} onClick={(e) => e.stopPropagation()}>
+      <div className="tucky-pop w-full max-w-sm p-6 sm:p-7" style={brutal(C.surface, 26)} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>
@@ -887,7 +888,7 @@ function PricingSection({ t, onCTA }: { t: typeof STRINGS.pt; onCTA: () => void 
       <SectionTitle eyebrow={p.eyebrow} title={p.title} sub={p.sub} />
 
       <div className="grid sm:grid-cols-2 gap-5">
-        <div className="p-6 sm:p-7 flex flex-col" style={brutal("#fff", 26)}>
+        <div className="p-6 sm:p-7 flex flex-col" style={brutal(C.surface, 26)}>
           <h3 className="font-extrabold text-xl mb-1" style={{ fontFamily: FONT_HEAD }}>{p.free.name}</h3>
           <p className="mb-5">
             <span className="text-3xl font-extrabold">{p.free.price}</span>{" "}
@@ -912,13 +913,13 @@ function PricingSection({ t, onCTA }: { t: typeof STRINGS.pt; onCTA: () => void 
         <div className="p-6 sm:p-7 flex flex-col relative" style={brutal(C.black, 26, C.yellow)}>
           <span
             className="absolute -top-3 right-6 px-3 py-1 text-[11px] font-extrabold"
-            style={{ background: C.yellow, border: `2.5px solid ${C.black}`, borderRadius: 999, color: C.black }}
+            style={{ background: C.yellow, border: `2.5px solid ${C.black}`, borderRadius: 999, color: C.accentText }}
           >
             {!yearly ? p.pro.badge : p.savingsBadge}
           </span>
           <h3 className="font-extrabold text-xl mb-3" style={{ color: "#fff", fontFamily: FONT_HEAD }}>{p.pro.name}</h3>
 
-          <div className="inline-flex gap-1 p-1 mb-4 self-start" style={brutalFlat("#232323", 999)}>
+          <div className="inline-flex gap-1 p-1 mb-4 self-start" style={brutalFlat("rgba(0,0,0,0.28)", 999)}>
             <button
               onClick={() => setYearly(false)}
               className="px-3 py-1.5 text-xs font-bold rounded-full transition-colors cursor-pointer"
@@ -943,18 +944,18 @@ function PricingSection({ t, onCTA }: { t: typeof STRINGS.pt; onCTA: () => void 
               {!yearly ? p.pro.periodMonthly : p.pro.periodYearly}
             </span>
           </p>
-          <p className="text-xs font-bold mb-5" style={{ color: C.yellow, visibility: "visible" }}>
+          <p className="text-xs font-bold mb-5" style={{ color: C.proHighlight, visibility: "visible" }}>
             {p.pro.yearlyNote}
           </p>
 
           <div className="flex flex-col gap-2.5 mb-6 flex-1">
             {p.pro.features.map((f, i) => (
               <span key={i} className="flex items-center gap-2 text-sm font-semibold" style={{ color: "#fff" }}>
-                <Check size={15} color={C.yellow} strokeWidth={3} /> {f}
+                <Check size={15} color={C.proHighlight} strokeWidth={3} /> {f}
               </span>
             ))}
           </div>
-          <PrimaryButton onClick={onCTA} style={{ width: "100%", background: C.yellow, color: C.black }}>
+          <PrimaryButton onClick={onCTA} style={{ width: "100%", background: C.yellow, color: C.accentText }}>
             {p.pro.cta} <ArrowRight size={16} />
           </PrimaryButton>
         </div>
@@ -985,7 +986,7 @@ function ConversionBanner({ t }: { t: typeof STRINGS.pt }) {
     <section id="tucky-download" style={{ background: C.yellow, borderTop: `3.5px solid ${C.black}`, borderBottom: `3.5px solid ${C.black}` }}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 flex flex-col items-center text-center gap-6">
         <Logo size={64} />
-        <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight" style={{ fontFamily: FONT_HEAD }}>
+        <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight" style={{ fontFamily: FONT_HEAD, color: C.accentText }}>
           {t.bannerTitle[0]}
           <br />
           {t.bannerTitle[1]}
@@ -1006,7 +1007,7 @@ function FaqSection({ t }: { t: typeof STRINGS.pt }) {
       <SectionTitle title={t.faqTitle} />
       <div className="flex flex-col gap-3">
         {t.faq.map((f, i) => (
-          <div key={i} style={brutalFlat("#fff", 18)} className="overflow-hidden tucky-hover-lift">
+          <div key={i} style={brutalFlat(C.surface, 18)} className="overflow-hidden tucky-hover-lift">
             <button onClick={() => setOpen(open === i ? -1 : i)} className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer">
               <span className="font-bold text-sm sm:text-base">{f.q}</span>
               <span
@@ -1090,7 +1091,7 @@ function PageShell({ eyebrow, title, sub, children }: { eyebrow?: string; title:
 
 function Block({ title, children }: { title: string; children: React.ReactNode; key?: React.Key }) {
   return (
-    <div className="p-6" style={brutal("#fff", 24)}>
+    <div className="p-6" style={brutal(C.surface, 24)}>
       <h3 className="font-extrabold text-base mb-2" style={{ fontFamily: FONT_HEAD }}>{title}</h3>
       <p className="text-sm text-neutral-600 leading-relaxed">{children}</p>
     </div>
@@ -1101,7 +1102,7 @@ function NumBadge({ n }: { n: string }) {
   return (
     <span
       className="inline-flex items-center justify-center shrink-0 font-extrabold text-sm"
-      style={{ width: 32, height: 32, background: C.yellow, border: `2.5px solid ${C.black}`, borderRadius: 10, fontFamily: FONT_HEAD }}
+      style={{ width: 32, height: 32, background: C.yellow, color: C.accentText, border: `2.5px solid ${C.black}`, borderRadius: 10, fontFamily: FONT_HEAD }}
     >
       {n}
     </span>
@@ -1118,7 +1119,7 @@ function SobrePage({ t }: { t: typeof STRINGS.pt }) {
     <PageShell eyebrow={p.eyebrow} title={p.title} sub={p.sub}>
       <div className="flex flex-col gap-3">
         <p className="text-sm font-bold" style={{ color: C.pink }}>{p.founderLine}</p>
-        <div className="p-6" style={brutal("#fff", 24)}>
+        <div className="p-6" style={brutal(C.surface, 24)}>
           <p className="text-base sm:text-lg leading-relaxed">{p.quote}</p>
         </div>
       </div>
@@ -1225,7 +1226,7 @@ function BlogPage({ t, selectedPost, setSelectedPost }: { t: typeof STRINGS.pt; 
       ) : (
         <div className="flex flex-col gap-5">
           {posts.map((p) => (
-            <button key={p.id || p.slug} onClick={() => setSelectedPost(p.slug || p.id)} className="text-left p-6 tucky-hover-lift cursor-pointer" style={brutal("#fff", 24)}>
+            <button key={p.id || p.slug} onClick={() => setSelectedPost(p.slug || p.id)} className="text-left p-6 tucky-hover-lift cursor-pointer" style={brutal(C.surface, 24)}>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-bold uppercase tracking-wide text-neutral-400">{p.date || new Date(p.publishedAt || p.createdAt || Date.now()).toLocaleDateString('pt-BR')}</p>
                 {p.category && (
@@ -1304,7 +1305,7 @@ function SuportePage({ t }: { t: typeof STRINGS.pt }) {
           <p className="font-bold text-sm">{p.sentMsg}</p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-3" style={brutal("#fff", 24)}>
+        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-3" style={brutal(C.surface, 24)}>
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 border-2 border-rose-500 text-xs font-bold text-rose-800">
               {error}
@@ -1402,7 +1403,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
   }
 
   return (
-    <div style={{ background: C.cream, fontFamily: FONT_HEAD, color: C.black, minHeight: "100vh" }}>
+    <div style={{ background: "var(--landing-bg)", fontFamily: FONT_HEAD, color: C.black, minHeight: "100vh" }}>
       <GlobalStyle />
       <TopBar t={t} />
       <Navbar page={page} setPage={changePage} onCTA={handleActionCTA} t={t} lang={lang} setLang={setLang} />

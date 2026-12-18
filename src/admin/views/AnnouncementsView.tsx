@@ -18,7 +18,6 @@ import {
   Loader2,
   BarChart2,
   Clock,
-  Sparkles,
   Info,
   Tag,
   Shield,

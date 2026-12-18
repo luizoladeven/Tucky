@@ -11,7 +11,6 @@ import {
   Clock,
   PieChart,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 import { AdminOverview } from '../types';
 import { adminApi, AdminApiError } from '../adminApi';
@@ -269,7 +268,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
         {/* Content Summary Card */}
         <div className="rounded-3xl border-3 border-black bg-white p-5 shadow-[4px_4px_0px_#000000]">
           <div className="flex items-center gap-2 mb-4 pb-3 border-b-2 border-neutral-100">
-            <Sparkles size={18} className="text-neutral-900 stroke-[2.5]" />
+            <TrendingUp size={18} className="text-neutral-900 stroke-[2.5]" />
             <h3 className="text-sm font-black text-neutral-900">Métricas de Conteúdo</h3>
           </div>
 

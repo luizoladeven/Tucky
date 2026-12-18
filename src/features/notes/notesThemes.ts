@@ -358,7 +358,7 @@ export const NOTE_TEXT_SWATCHES = [
 export const NOTE_MOOD_OPTIONS = [
   { id: 'Feliz', emoji: '😊', labelPt: 'Feliz', labelEn: 'Happy' },
   { id: 'Calmo', emoji: '☁️', labelPt: 'Calmo', labelEn: 'Calm' },
-  { id: 'Inspirado', emoji: '✨', labelPt: 'Inspirado', labelEn: 'Inspired' },
+  { id: 'Inspirado', emoji: '💡', labelPt: 'Inspirado', labelEn: 'Inspired' },
   { id: 'Focado', emoji: '🎯', labelPt: 'Focado', labelEn: 'Focused' },
   { id: 'Grato', emoji: '💛', labelPt: 'Grato', labelEn: 'Grateful' },
   { id: 'Sonhador', emoji: '🌙', labelPt: 'Sonhador', labelEn: 'Dreamy' },

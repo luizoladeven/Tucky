@@ -1,8 +1,9 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import { Readable } from "stream";
 import { db } from "./server/db.js";
-import { fetchUrlMetadata } from "./server/metadata.js";
+import { fetchUrlMetadata, isSafeExternalHttpUrl } from "./server/metadata.js";
 import { requireUser, requireAdmin } from "./server/middleware/auth.js";
 import { adminRouter } from "./server/routes/admin.js";
 import { announcementsRouter } from "./server/routes/announcements.js";
@@ -372,9 +373,9 @@ app.patch('/api/user/profile', requireUser, async (req: any, res) => {
 
 app.post('/api/user/avatar', requireUser, async (req: any, res) => {
   try {
-    const { avatarUrl } = req.body;
-    await db.updateUserProfile(req.userId, { avatarUrl });
-    res.json({ success: true, avatarUrl });
+    const resolvedAvatar = req.body?.avatarUrl || req.body?.imageBase64 || null;
+    await db.updateUserProfile(req.userId, { avatarUrl: resolvedAvatar });
+    res.json({ success: true, avatarUrl: resolvedAvatar });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
@@ -428,6 +429,139 @@ app.get('/api/metadata', async (req, res) => {
     });
   } catch (e: any) {
     res.status(400).json({ error: e.message });
+  }
+});
+
+const ALLOWED_MEDIA_CDN_SUFFIXES = [
+  'cdninstagram.com',
+  'fbcdn.net',
+  'instagram.com',
+  'tiktokcdn.com',
+  'tiktokcdn-us.com',
+  'tiktokv.com',
+  'byteoversea.com',
+  'muscdn.com',
+  'akamaized.net',
+];
+
+function isSafeMediaProxyUrl(rawUrl: string): boolean {
+  if (!isSafeExternalHttpUrl(rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_MEDIA_CDN_SUFFIXES.some(
+      (suffix) => host === suffix || host.endsWith(`.${suffix}`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/media/resolve', async (req, res) => {
+  const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+  if (!rawUrl) {
+    return res.status(400).json({ error: 'URL required' });
+  }
+  const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+  if (!isSafeExternalHttpUrl(normalized)) {
+    return res.status(400).json({ error: 'Invalid external URL' });
+  }
+  try {
+    const meta = await fetchUrlMetadata(normalized);
+    return res.json({
+      url: meta.url,
+      videoUrl: meta.videoUrl || null,
+      imageUrl: meta.imageUrl || null,
+      isVideo: Boolean(meta.isVideo || meta.videoUrl),
+      title: meta.title,
+    });
+  } catch (err: any) {
+    return res.status(502).json({ error: err?.message || 'Failed to resolve media' });
+  }
+});
+
+app.get('/api/media/proxy', async (req, res) => {
+  const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+  if (!rawUrl || !isSafeMediaProxyUrl(rawUrl)) {
+    return res.status(400).json({ error: 'Unsupported or unsafe media URL' });
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  req.on('close', () => {
+    clearTimeout(timeoutId);
+    controller.abort();
+  });
+
+  try {
+    let currentUrl = rawUrl;
+    let upstream: Response | null = null;
+
+    for (let hop = 0; hop < 4; hop++) {
+      const headers: Record<string, string> = {
+        'User-Agent':
+          'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+        Accept: '*/*',
+      };
+      if (typeof req.headers.range === 'string' && req.headers.range) {
+        headers.Range = req.headers.range;
+      }
+
+      const candidateRes = await fetch(currentUrl, {
+        method: 'GET',
+        headers,
+        redirect: 'manual',
+        signal: controller.signal,
+      });
+
+      if (candidateRes.status >= 300 && candidateRes.status < 400) {
+        const loc = candidateRes.headers.get('location');
+        if (!loc) break;
+        const resolvedNext = new URL(loc, currentUrl).toString();
+        if (!isSafeMediaProxyUrl(resolvedNext)) {
+          clearTimeout(timeoutId);
+          return res.status(403).json({ error: 'Blocked redirect host' });
+        }
+        currentUrl = resolvedNext;
+        continue;
+      }
+
+      upstream = candidateRes;
+      break;
+    }
+
+    clearTimeout(timeoutId);
+    if (!upstream || (!upstream.ok && upstream.status !== 206)) {
+      return res.status(upstream?.status || 502).json({ error: 'Upstream video unavailable' });
+    }
+
+    const contentType = upstream.headers.get('content-type') || 'video/mp4';
+    res.status(upstream.status);
+    res.setHeader('Content-Type', contentType);
+    const contentLength = upstream.headers.get('content-length');
+    if (contentLength) res.setHeader('Content-Length', contentLength);
+    const contentRange = upstream.headers.get('content-range');
+    if (contentRange) res.setHeader('Content-Range', contentRange);
+    const acceptRanges = upstream.headers.get('accept-ranges') || 'bytes';
+    res.setHeader('Accept-Ranges', acceptRanges);
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+
+    if (!upstream.body) {
+      return res.end();
+    }
+
+    const nodeStream = Readable.fromWeb(upstream.body as any);
+    nodeStream.on('error', () => {
+      if (!res.headersSent) res.status(502);
+      res.end();
+    });
+    nodeStream.pipe(res);
+  } catch (err: any) {
+    clearTimeout(timeoutId);
+    if (!res.headersSent) {
+      res.status(502).json({ error: err?.message || 'Media proxy failed' });
+    }
   }
 });
 

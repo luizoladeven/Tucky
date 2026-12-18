@@ -8,7 +8,7 @@ import { ShareCollectionModal } from './ShareCollectionModal';
 import { DeckReaderView } from './DeckReaderView';
 import { MoveCollectionSheet } from './MoveCollectionSheet';
 import { ThreeFramesIcon } from './ThreeFramesIcon';
-import { INTENTION_OPTIONS, STATUS_OPTIONS, matchesLinkQuery } from '../utils/shareUtils';
+import { INTENTION_OPTIONS, STATUS_OPTIONS, isVideoLink, matchesLinkQuery } from '../utils/shareUtils';
 import {
   ArrowLeft,
   Plus,
@@ -774,7 +774,18 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
               {t.seeHow}
             </button>
           </div>
-        ) : sortedLinks.length > 0 ? (
+        ) : sortedLinks.length > 0 ? (() => {
+          const handleOpenLinkCard = (targetLink: LinkItem) => {
+            if (isVideoLink(targetLink)) {
+              const idx = sortedLinks.findIndex((item) => item.id === targetLink.id);
+              setDeckInitialIndex(idx >= 0 ? idx : 0);
+              setShowDeckView(true);
+              return;
+            }
+            setSelectedDetailLink(targetLink);
+          };
+
+          return (
           <div className="space-y-6">
             {/* PINNED SECTION (Image 4) */}
             {pinnedLinks.length > 0 && (
@@ -795,7 +806,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
-                        onOpenDetail={(l) => setSelectedDetailLink(l)}
+                        onOpenDetail={handleOpenLinkCard}
                       />
                     ))}
                   </div>
@@ -812,7 +823,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
-                        onOpenDetail={(l) => setSelectedDetailLink(l)}
+                        onOpenDetail={handleOpenLinkCard}
                       />
                     ))}
                   </div>
@@ -841,7 +852,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
-                        onOpenDetail={(l) => setSelectedDetailLink(l)}
+                        onOpenDetail={handleOpenLinkCard}
                       />
                     ))}
                   </div>
@@ -858,7 +869,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                         onSelect={() => toggleSelectId(link.id)}
                         onOpenActions={onOpenActions}
                         onOpenUrl={onOpenUrl}
-                        onOpenDetail={(l) => setSelectedDetailLink(l)}
+                        onOpenDetail={handleOpenLinkCard}
                       />
                     ))}
                   </div>
@@ -866,7 +877,8 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
               </div>
             )}
           </div>
-        ) : (
+          );
+        })() : (
           /* Search Empty State */
           <div className="flex flex-col items-center justify-center text-center py-12 px-4">
             <TuckyMascot size={64} withShadow />
@@ -1218,6 +1230,11 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
           }
         }}
         onOpenExternal={onOpenUrl}
+        onPlayInDeck={(l) => {
+          const idx = sortedLinks.findIndex((item) => item.id === l.id);
+          setDeckInitialIndex(idx >= 0 ? idx : 0);
+          setShowDeckView(true);
+        }}
       />
 
       {/* Share Collection Modal (Choose what to share) */}

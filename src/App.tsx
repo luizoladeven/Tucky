@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Collection, LinkItem, LinkStatus, LinkWhen, UserSettings, ActiveScreen } from './types';
+import { Collection, LinkItem, LinkStatus, LinkWhen, UserProfile, UserSettings, ActiveScreen } from './types';
 import { api } from './services/api';
 import { MainHeader } from './components/MainHeader';
 import { QuickSaveBar } from './components/QuickSaveBar';
@@ -12,6 +12,7 @@ import { HoldActionsSheet } from './components/HoldActionsSheet';
 import { MoveCollectionSheet } from './components/MoveCollectionSheet';
 import { LibrarySearchView } from './components/LibrarySearchView';
 import { SettingsView } from './components/SettingsView';
+import { ProfileView } from './components/ProfileView';
 import { PremiumModal } from './components/PremiumModal';
 import { UserFeedbackHistory } from './components/UserFeedbackHistory';
 import { GoProFeatureModal } from './components/GoProFeatureModal';
@@ -20,6 +21,10 @@ import { AlertModal } from './components/AlertModal';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import { TuckyMascot } from './components/TuckyMascot';
 import { TuckyCrown } from './components/TuckyCrown';
+import {
+  CoquetteBowAccent,
+  StopMotionLockIcon,
+} from './components/DuotoneIcons';
 import { AnnouncementModal } from './components/AnnouncementModal';
 import { PlansSection } from './components/PlansSection';
 import { LinkDetailModal } from './components/LinkDetailModal';
@@ -29,6 +34,7 @@ import {
   extractUrlFromSharedText,
   getPlanGroupForLink,
   isImageOnlyUrl,
+  isVideoLink,
 } from './utils/shareUtils';
 import { triggerHaptic } from './utils/haptics';
 import { FolderPlus, Plus } from 'lucide-react';
@@ -78,11 +84,11 @@ function TuckyApp() {
   const [links, setLinks] = useState<LinkItem[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [settings, setSettings] = useState<UserSettings>(() => {
-    let initialTheme: 'cozy' | 'light' | 'cozy-dark' | 'cozy-pink' = 'cozy';
+    let initialTheme: 'cozy' | 'light' | 'cozy-pink' = 'cozy-pink';
     try {
       const cached = localStorage.getItem('tucky_theme_cached');
-      if (cached && ['cozy', 'light', 'cozy-dark', 'cozy-pink'].includes(cached)) {
-        initialTheme = cached as any;
+      if (cached && ['cozy', 'light', 'cozy-pink'].includes(cached)) {
+        initialTheme = cached as 'cozy' | 'light' | 'cozy-pink';
       }
     } catch {}
     return {
@@ -97,29 +103,27 @@ function TuckyApp() {
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Sync theme with documentElement and cache
+  // Sync theme with documentElement and cache (applies globally including Landing, Login, App & Admin)
   useEffect(() => {
-    const activeTheme = settings.theme || 'cozy';
-    const effectiveTheme =
-      viewMode === 'landing'
-        ? 'cozy'
-        : viewMode === 'admin'
-        ? activeTheme === 'cozy-dark'
-          ? 'cozy-dark'
-          : 'cozy'
-        : activeTheme;
+    const rawTheme = settings.theme || 'cozy-pink';
+    const effectiveTheme = (rawTheme as string) === 'cozy-dark' ? 'cozy-pink' : rawTheme;
     document.documentElement.setAttribute('data-theme', effectiveTheme);
     try {
-      localStorage.setItem('tucky_theme_cached', activeTheme);
+      localStorage.setItem('tucky_theme_cached', effectiveTheme);
     } catch {}
     if (effectiveTheme === 'cozy-pink') {
-      document.body.style.backgroundColor = '#FFF4F7';
-    } else if (effectiveTheme === 'cozy-dark') {
-      document.body.style.backgroundColor = '#0A0A0A';
+      document.body.style.backgroundColor = '#FADCE8';
     } else if (effectiveTheme === 'light') {
       document.body.style.backgroundColor = '#FAFAFA';
     } else {
       document.body.style.backgroundColor = '#FAF6EE';
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        effectiveTheme === 'cozy-pink' ? '#F26398' : effectiveTheme === 'light' ? '#FFFFFF' : '#FDC835'
+      );
     }
   }, [settings.theme, viewMode]);
 
@@ -136,9 +140,30 @@ function TuckyApp() {
     }
   }, []);
 
-  // Navigation State
+  // Navigation State & User Profile Summary
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('main');
   const [selectedCollection, setSelectedCollection] = useState<Collection | null>(null);
+  const [headerProfile, setHeaderProfile] = useState<Partial<UserProfile> | null>(() => {
+    try {
+      const raw = localStorage.getItem('tucky_auth_user');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed.user || parsed;
+    } catch {
+      return null;
+    }
+  });
+  const homeSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (viewMode !== 'app') return;
+    api
+      .getUserProfile()
+      .then((p) => {
+        if (p) setHeaderProfile(p);
+      })
+      .catch(() => {});
+  }, [viewMode]);
 
   // Modals
   const [isAddCollectionOpen, setIsAddCollectionOpen] = useState(false);
@@ -151,6 +176,9 @@ function TuckyApp() {
   const [pendingSharedPayload, setPendingSharedPayload] = useState<SharedSavePayload | null>(null);
   const [homeDetailLink, setHomeDetailLink] = useState<LinkItem | null>(null);
   const [isWaitingDeckOpen, setIsWaitingDeckOpen] = useState(false);
+  const [homeDeckLinks, setHomeDeckLinks] = useState<LinkItem[]>([]);
+  const [homeDeckInitialIndex, setHomeDeckInitialIndex] = useState(0);
+  const [isHomeDeckOpen, setIsHomeDeckOpen] = useState(false);
 
   const [isHoldActionsOpen, setIsHoldActionsOpen] = useState(false);
   const [holdLink, setHoldLink] = useState<LinkItem | null>(null);
@@ -342,10 +370,12 @@ function TuckyApp() {
         setTags(Array.isArray(state?.tags) ? state.tags : []);
         setNotifications(Array.isArray(fetchedNotifications) ? fetchedNotifications : []);
         if (state.settings) {
-          setSettings(state.settings);
-          if (state.settings.theme) {
+          const normalizedTheme =
+            (state.settings.theme as string) === 'cozy-dark' ? 'cozy-pink' : state.settings.theme;
+          setSettings({ ...state.settings, theme: normalizedTheme });
+          if (normalizedTheme) {
             try {
-              localStorage.setItem('tucky_theme_cached', state.settings.theme);
+              localStorage.setItem('tucky_theme_cached', normalizedTheme);
             } catch {}
           }
           if (state.settings.locale && state.settings.locale !== locale) {
@@ -453,6 +483,7 @@ function TuckyApp() {
         favicon: meta.favicon || link.favicon,
         domain: meta.domain || link.domain,
         isVideo: meta.isVideo,
+        videoUrl: meta.videoUrl || link.videoUrl,
         isSaving: false,
       });
       setLinks((prev) => prev.map((l) => (l.id === link.id ? updated : l)));
@@ -469,6 +500,7 @@ function TuckyApp() {
     name: string;
     color: string;
     icon: string;
+    paperSticker?: string | null;
     id?: string;
     parentId?: string;
   }) => {
@@ -924,13 +956,12 @@ function TuckyApp() {
     }
   };
 
-  const bgClass = settings.theme === 'cozy' 
-    ? 'bg-[#FAF6EE] text-neutral-900' 
-    : settings.theme === 'cozy-dark' 
-    ? 'bg-[#0A0A0A] text-[#F5F5F5]' 
-    : settings.theme === 'cozy-pink'
-    ? 'bg-[#FFF4F7] text-[#432531]'
-    : 'bg-neutral-50 text-neutral-900';
+  const bgClass =
+    settings.theme === 'cozy'
+      ? 'bg-[#FAF6EE] text-neutral-900'
+      : settings.theme === 'cozy-pink'
+      ? 'bg-[#FADCE8] text-[#4A1D2F]'
+      : 'bg-neutral-50 text-neutral-900';
   const isBR = country === 'BR';
 
   // Only root collections are displayed on the main home screen (Item 4)
@@ -958,6 +989,20 @@ function TuckyApp() {
 
   const waitingLinks = useMemo(
     () => links.filter((l) => !l.deletedAt && l.isNew),
+    [links]
+  );
+
+  const openHomeDeckForVideo = useCallback(
+    (targetLink: LinkItem) => {
+      const videoPlaylist = links.filter((l) => !l.deletedAt && isVideoLink(l));
+      const playlist = videoPlaylist.some((l) => l.id === targetLink.id)
+        ? videoPlaylist
+        : [targetLink, ...videoPlaylist];
+      const idx = Math.max(0, playlist.findIndex((l) => l.id === targetLink.id));
+      setHomeDeckLinks(playlist);
+      setHomeDeckInitialIndex(idx);
+      setIsHomeDeckOpen(true);
+    },
     [links]
   );
 
@@ -1206,20 +1251,6 @@ function TuckyApp() {
   if (viewMode === 'admin') {
     return (
         <AdminApp
-          isDarkMode={settings.theme === 'cozy-dark'}
-          onToggleDarkMode={async () => {
-            const nextTheme = settings.theme === 'cozy-dark' ? 'cozy' : 'cozy-dark';
-            setSettings((prev) => ({ ...prev, theme: nextTheme }));
-            try {
-              localStorage.setItem('tucky_theme_cached', nextTheme);
-            } catch {}
-            try {
-              const updated = await api.updateSettings({ theme: nextTheme });
-              setSettings((prev) => ({ ...prev, ...updated }));
-            } catch (err) {
-              console.error('Failed to sync admin theme setting:', err);
-            }
-          }}
           onExitAdmin={() => {
             window.history.pushState({}, '', '/');
             const authData = localStorage.getItem('tucky_auth_user');
@@ -1236,13 +1267,12 @@ function TuckyApp() {
 
   // Fast splash screen if app is already authenticated while loading state (Item 2)
   if (viewMode === 'app' && isLoading) {
-    const splashBg = settings.theme === 'cozy-pink'
-      ? 'bg-[#FFF4F7]'
-      : settings.theme === 'cozy-dark'
-      ? 'bg-[#0A0A0A]'
-      : settings.theme === 'light'
-      ? 'bg-neutral-50'
-      : 'bg-[#FAF6EE]';
+    const splashBg =
+      settings.theme === 'cozy-pink'
+        ? 'bg-[#FADCE8]'
+        : settings.theme === 'light'
+        ? 'bg-neutral-50'
+        : 'bg-[#FAF6EE]';
     return (
       <div className={`min-h-screen w-full ${splashBg} flex flex-col items-center justify-center select-none`}>
         <div className="flex flex-col items-center animate-pulse">
@@ -1280,10 +1310,12 @@ function TuckyApp() {
             setTags(state.tags || []);
             setNotifications(fetchedNotifications || []);
             if (state.settings) {
-              setSettings(state.settings);
-              if (state.settings.theme) {
+              const normalizedTheme =
+                (state.settings.theme as string) === 'cozy-dark' ? 'cozy-pink' : state.settings.theme;
+              setSettings({ ...state.settings, theme: normalizedTheme });
+              if (normalizedTheme) {
                 try {
-                  localStorage.setItem('tucky_theme_cached', state.settings.theme);
+                  localStorage.setItem('tucky_theme_cached', normalizedTheme);
                 } catch {}
               }
             }
@@ -1306,7 +1338,7 @@ function TuckyApp() {
         {/* Onboarding Flow */}
         {isOnboardingOpen && <Onboarding onComplete={completeOnboarding} />}
 
-        {/* SCREEN 1: Main Home Dashboard */}
+        {/* SCREEN 1: Main Home Dashboard (Swipe left opens Profile tab; centered translucent bottom floating bar) */}
         {activeScreen === 'main' && (
           <motion.div
             key="main-screen"
@@ -1314,6 +1346,25 @@ function TuckyApp() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className="flex-1 flex flex-col"
+            onTouchStart={(e) => {
+              const target = e.target as HTMLElement | null;
+              if (target && target.closest('input, textarea, select, [data-no-home-swipe="true"]')) {
+                homeSwipeStartRef.current = null;
+                return;
+              }
+              const touch = e.touches[0];
+              homeSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+            }}
+            onTouchEnd={(e) => {
+              if (!homeSwipeStartRef.current) return;
+              const touch = e.changedTouches[0];
+              const dx = touch.clientX - homeSwipeStartRef.current.x;
+              const dy = touch.clientY - homeSwipeStartRef.current.y;
+              homeSwipeStartRef.current = null;
+              if (dx < -78 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+                setActiveScreen('profile');
+              }
+            }}
           >
             {/* Header */}
             <MainHeader
@@ -1356,11 +1407,13 @@ function TuckyApp() {
               collections={collections}
               onMarkStatus={handleMarkLinkStatus}
               onPostpone={handlePostponeLink}
-              onOpenDetail={(link) => setHomeDetailLink(link)}
+              onOpenDetail={(link) =>
+                isVideoLink(link) ? openHomeDeckForVideo(link) : setHomeDetailLink(link)
+              }
             />
 
             {/* Collections Section */}
-            <div className="flex-1 px-5 pt-2 pb-12">
+            <div className="flex-1 px-4 sm:px-5 pt-2 pb-28">
               <div className="flex items-center justify-between mb-3.5">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-black tracking-tight text-neutral-900">
@@ -1447,19 +1500,22 @@ function TuckyApp() {
                 </div>
               )}
 
-              {/* Pro Promotion banner if Free (Item 10: TuckyCrown in place of emoji) */}
+              {/* Pro Promotion banner if Free */}
               {!settings.isPro && (
                 <div
                   onClick={() => setIsPremiumOpen(true)}
-                  className="tucky-pro-promo-banner mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
+                  className="tucky-pro-promo-banner relative mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] shrink-0 overflow-hidden">
                       <img src="/pwa-192x192.png" alt="Tucky Logo" className="w-full h-full object-contain" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-black text-neutral-900">
-                        {isBR ? 'Desbloquear Tucky Pro' : 'Unlock Tucky Pro'}
+                      <h4 className="flex items-center gap-1.5 text-xs font-black text-neutral-900">
+                        {settings.theme === 'cozy-pink' && (
+                          <CoquetteBowAccent size={14} className="text-[#E04382] shrink-0" />
+                        )}
+                        <span>{isBR ? 'Desbloquear Tucky Pro' : 'Unlock Tucky Pro'}</span>
                       </h4>
                       <p className="text-[10px] font-semibold text-neutral-600">
                         {isBR
@@ -1474,6 +1530,41 @@ function TuckyApp() {
                 </div>
               )}
             </div>
+
+            {/* Centered Horizontal Translucent Bottom Floating Bar (Profile button; expandable for future actions) */}
+            <nav
+              data-no-home-swipe="true"
+              aria-label={isBR ? 'Barra de navegação' : 'Navigation bar'}
+              className="tucky-floating-dock fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-3 rounded-full border-2.5 border-black bg-white/75 backdrop-blur-md px-3.5 py-2 shadow-[0_10px_28px_rgba(0,0,0,0.12),3px_3px_0px_#000000]"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveScreen('profile')}
+                className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-black bg-[#FFE1EE] shadow-[2px_2px_0px_#000000] active:scale-95 transition-transform cursor-pointer overflow-visible"
+                aria-label={isBR ? 'Perfil' : 'Profile'}
+                title={isBR ? 'Perfil' : 'Profile'}
+              >
+                <div className="h-full w-full rounded-full overflow-hidden flex items-center justify-center">
+                  {headerProfile?.avatarUrl ? (
+                    <img
+                      src={headerProfile.avatarUrl}
+                      alt={headerProfile.name || 'Perfil'}
+                      className="h-full w-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="text-sm font-black text-[#4A1D2F]">
+                      {(headerProfile?.name || 'T').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                {Boolean(headerProfile?.isPrivate) && (
+                  <span className="absolute -bottom-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-black bg-white shadow-[1px_1px_0px_#000000]">
+                    <StopMotionLockIcon size={10} />
+                  </span>
+                )}
+              </button>
+            </nav>
           </motion.div>
         )}
 
@@ -1611,6 +1702,8 @@ function TuckyApp() {
               collections={collections}
               links={links}
               onBack={() => setActiveScreen('main')}
+              onOpenProfile={() => setActiveScreen('profile')}
+              profileSummary={headerProfile}
               onUpdateSettings={async (newSet) => {
                 setSettings((prev) => ({ ...prev, ...newSet }));
                 if (newSet.theme) {
@@ -1639,6 +1732,43 @@ function TuckyApp() {
                 window.history.pushState({}, '', '/admin');
                 setViewMode('admin');
               }}
+            />
+          </motion.div>
+        )}
+
+        {/* SCREEN 4B: Dedicated Profile Tab (Swipe Left on Home or Tap Avatar) */}
+        {activeScreen === 'profile' && (
+          <motion.div
+            key="profile-screen"
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
+            <ProfileView
+              settings={settings}
+              collections={collections}
+              links={links}
+              initialProfile={headerProfile}
+              onBack={() => setActiveScreen('main')}
+              onOpenSettings={() => setActiveScreen('settings')}
+              onOpenPremium={() => setIsPremiumOpen(true)}
+              onProfileUpdated={(updated) => {
+                setHeaderProfile(updated);
+                try {
+                  const raw = localStorage.getItem('tucky_auth_user');
+                  if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.user) {
+                      parsed.user = { ...parsed.user, ...updated };
+                      localStorage.setItem('tucky_auth_user', JSON.stringify(parsed));
+                    } else {
+                      localStorage.setItem('tucky_auth_user', JSON.stringify({ ...parsed, ...updated }));
+                    }
+                  }
+                } catch {}
+              }}
+              onShowToast={showToast}
             />
           </motion.div>
         )}
@@ -1739,6 +1869,10 @@ function TuckyApp() {
           }}
           onUpdateLink={handleUpdateLinkById}
           onOpenExternal={handleOpenUrl}
+          onPlayInDeck={(l) => {
+            setHomeDetailLink(null);
+            openHomeDeckForVideo(l);
+          }}
           onOpenPro={() => setIsPremiumOpen(true)}
         />
 
@@ -1760,6 +1894,31 @@ function TuckyApp() {
           onClose={() => setIsWaitingDeckOpen(false)}
           onOpenUrl={handleOpenUrl}
           onOpenDetail={(l) => setHomeDetailLink(l)}
+          onUpdateLink={handleUpdateLinkById}
+        />
+
+        {/* MODAL: Home Fullscreen Video Deck Reader */}
+        <DeckReaderView
+          isOpen={isHomeDeckOpen && homeDeckLinks.length > 0}
+          links={homeDeckLinks}
+          initialIndex={homeDeckInitialIndex}
+          collection={
+            collections.find((c) => c.id === homeDeckLinks[homeDeckInitialIndex]?.collectionId) ||
+            rootCollections[0] || {
+              id: 'videos',
+              name: isBR ? 'Vídeos salvos' : 'Saved videos',
+              color: '#FFA8C5',
+              icon: 'Play',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            }
+          }
+          onClose={() => setIsHomeDeckOpen(false)}
+          onOpenUrl={handleOpenUrl}
+          onOpenDetail={(l) => {
+            setIsHomeDeckOpen(false);
+            setHomeDetailLink(l);
+          }}
           onUpdateLink={handleUpdateLinkById}
         />
 

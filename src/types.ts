@@ -3,6 +3,7 @@ export interface Collection {
   name: string;
   color: string;
   icon: string;
+  paperSticker?: string | null;
   parentId?: string;
   createdAt: string;
   updatedAt: string;
@@ -26,6 +27,8 @@ export interface LinkItem {
   isPinned: boolean;
   isNew?: boolean;
   isVideo?: boolean;
+  videoUrl?: string;
+  paperSticker?: string | null;
   isSaving?: boolean;
   notes?: string;
   intention?: LinkIntention;
@@ -40,6 +43,23 @@ export interface LinkItem {
   updatedAt: string;
 }
 
+export type SocialPlatform =
+  | 'instagram'
+  | 'tiktok'
+  | 'youtube'
+  | 'twitter'
+  | 'pinterest'
+  | 'threads'
+  | 'spotify'
+  | 'website';
+
+export interface SocialLinkItem {
+  id: string;
+  platform: SocialPlatform;
+  url: string;
+  handle?: string;
+}
+
 export type AppLocale = 'pt-BR' | 'en-US';
 
 export type UserRole = 'user' | 'admin' | 'superadmin';
@@ -49,10 +69,14 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
+  username?: string | null;
   role: UserRole;
   status: UserAccountStatus;
   avatarUrl?: string | null;
+  bannerUrl?: string | null;
   bio?: string | null;
+  isPrivate?: boolean;
+  socialLinks?: SocialLinkItem[];
   token?: string;
 }
 
@@ -60,10 +84,16 @@ export interface UserProfile {
   id: string;
   email?: string;
   name?: string;
+  username?: string | null;
   role?: UserRole;
   status?: UserAccountStatus;
   avatarUrl?: string | null;
+  bannerUrl?: string | null;
   bio?: string | null;
+  isPrivate?: boolean;
+  socialLinks?: SocialLinkItem[];
+  completedFizCount?: number;
+  pendingPlansCount?: number;
   createdAt?: string;
   isPro?: boolean;
   isManualPro?: boolean;
@@ -78,7 +108,7 @@ export interface UserSettings {
   reminders: boolean;
   isPro: boolean;
   isManualPro?: boolean;
-  theme: 'light' | 'cozy' | 'cozy-dark' | 'cozy-pink';
+  theme: 'light' | 'cozy' | 'cozy-pink';
   locale?: AppLocale;
   userId?: string;
   country?: 'BR' | 'US';
@@ -105,9 +135,18 @@ export interface UrlMetadata {
   favicon?: string;
   domain: string;
   isVideo?: boolean;
+  videoUrl?: string;
 }
 
-export type ActiveScreen = 'main' | 'collection' | 'search' | 'settings' | 'onboarding' | 'feedback-history' | 'notes';
+export type ActiveScreen =
+  | 'main'
+  | 'profile'
+  | 'collection'
+  | 'search'
+  | 'settings'
+  | 'onboarding'
+  | 'feedback-history'
+  | 'notes';
 
 export type LibraryFilter = 'all' | 'collections' | 'links' | 'pinned' | 'tags';
 

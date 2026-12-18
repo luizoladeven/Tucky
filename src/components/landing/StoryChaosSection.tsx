@@ -79,7 +79,7 @@ export const StoryChaosSection: React.FC<StoryChaosSectionProps> = ({ isBR, onGe
             </div>
             <div className="mt-6 pt-4 border-t-2 border-dashed border-neutral-300 flex items-center justify-between text-xs font-black text-neutral-700">
               <span>{isBR ? 'Sentimento:' : 'Feeling:'}</span>
-              <span className="text-[#35C96B]">✨ {isBR ? 'Inspirado' : 'Inspired'}</span>
+              <span className="text-[#35C96B]">{isBR ? 'Inspirado' : 'Inspired'}</span>
             </div>
           </div>
 

@@ -34,7 +34,7 @@ export const NOTE_TEMPLATES: NoteTemplateDefinition[] = [
       { id: 'st-2', stickerId: 'star-sketch-gold', kind: 'svg', placement: 'title-right', size: 42, rotation: 8 },
     ],
     buildBlocks: (isBR) => [
-      { id: 'b1', type: 'checklist', text: isBR ? 'Aprender algo novo ✨' : 'Learn something gentle today ✨', checked: true },
+      { id: 'b1', type: 'checklist', text: isBR ? 'Aprender algo novo' : 'Learn something gentle today', checked: true },
       { id: 'b2', type: 'checklist', text: isBR ? 'Organizar meus projetos' : 'Organize my creative desk', checked: false },
       { id: 'b3', type: 'checklist', text: isBR ? 'Reservar 20 min só para mim' : 'Take 20 quiet minutes for myself', checked: false },
       {

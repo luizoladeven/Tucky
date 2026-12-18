@@ -193,9 +193,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6EE] flex flex-col justify-between py-6 px-4 sm:px-6 relative overflow-hidden select-none">
-      <div className="absolute -top-20 -left-20 w-64 h-64 bg-[#FDC835]/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -right-24 w-80 h-80 bg-amber-300/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="tucky-login-shell min-h-screen bg-[#FAF6EE] flex flex-col justify-between py-6 px-4 sm:px-6 relative overflow-hidden select-none">
+      <div className="tucky-login-orb-1 absolute -top-20 -left-20 w-64 h-64 bg-[#FDC835]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="tucky-login-orb-2 absolute -bottom-24 -right-24 w-80 h-80 bg-amber-300/20 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-md w-full mx-auto flex items-center justify-between z-10 mb-4">
         {onBackToLanding ? (
@@ -365,12 +365,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
 
             {mode === 'login' && (
               <div className="flex items-center gap-2.5 pt-1">
-                <input id="remember-me" type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-4 w-4 rounded border-2 border-black text-[#FDC835] accent-[#FDC835] cursor-pointer" />
+                <input id="remember-me" type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="tucky-login-checkbox h-4 w-4 rounded border-2 border-black text-[#FDC835] accent-[#FDC835] cursor-pointer" />
                 <label htmlFor="remember-me" className="text-xs font-bold text-neutral-700 cursor-pointer select-none">{isBR ? 'Manter conectado' : 'Keep me signed in'}</label>
               </div>
             )}
 
-            <button type="submit" disabled={isLoading} className="mt-2 w-full flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FDC835] py-3.5 text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#fed65f] transition-all cursor-pointer disabled:opacity-60">
+            <button type="submit" disabled={isLoading} className="tucky-login-cta mt-2 w-full flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FDC835] py-3.5 text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#fed65f] transition-all cursor-pointer disabled:opacity-60">
               {isLoading ? <div className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" /> : (
                 <>
                   {mode === 'login' && <LogIn size={18} strokeWidth={2.5} />}

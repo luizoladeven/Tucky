@@ -78,7 +78,12 @@ export const api = {
     }
   },
 
-  async createCollection(data: { name: string; color: string; icon: string; parentId?: string }): Promise<Collection> {
+  async resolveMedia(url: string): Promise<{ url: string; videoUrl: string | null; imageUrl: string | null; isVideo: boolean; title?: string }> {
+    const res = await fetch(`${API_BASE}/media/resolve?url=${encodeURIComponent(url)}`, { headers: getHeaders() });
+    return parseJsonResponse(res, 'Failed to resolve media');
+  },
+
+  async createCollection(data: { name: string; color: string; icon: string; parentId?: string; paperSticker?: string | null }): Promise<Collection> {
     const res = await fetch(`${API_BASE}/collections`, {
       method: 'POST',
       headers: getHeaders(),
@@ -351,7 +356,15 @@ export const api = {
     return parseJsonResponse<any>(res, 'Falha ao carregar perfil do usuário');
   },
 
-  async updateUserProfile(data: { name?: string; avatarUrl?: string | null; bio?: string | null }): Promise<any> {
+  async updateUserProfile(data: {
+    name?: string;
+    username?: string | null;
+    avatarUrl?: string | null;
+    bannerUrl?: string | null;
+    bio?: string | null;
+    isPrivate?: boolean;
+    socialLinks?: any[];
+  }): Promise<any> {
     const res = await fetch(`${API_BASE}/user/profile`, {
       method: 'PATCH',
       headers: getHeaders(),

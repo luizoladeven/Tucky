@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { UserSettings, Collection, LinkItem } from '../types';
+import { UserProfile, UserSettings, Collection, LinkItem } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import {
   Crown,
@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ExternalLink,
   Loader2,
-  Check,
 } from 'lucide-react';
 import {
   DuotoneArrowLeftIcon,
@@ -30,6 +29,7 @@ import {
   DuotoneHeartIcon,
   DuotoneLogInIcon,
   DuotoneDownloadIcon,
+  StopMotionLockIcon,
 } from './DuotoneIcons';
 import { TuckyMascot } from './TuckyMascot';
 import { GoProFeatureModal } from './GoProFeatureModal';
@@ -37,13 +37,14 @@ import { PWAInstallModal } from './PWAInstallModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useI18n } from '../context/I18nContext';
 import { api, UserEntitlement } from '../services/api';
-import { getPlanGroupForLink } from '../utils/shareUtils';
 
 interface SettingsViewProps {
   settings: UserSettings;
   collections: Collection[];
   links: LinkItem[];
   onBack: () => void;
+  onOpenProfile?: () => void;
+  profileSummary?: Partial<UserProfile> | null;
   onUpdateSettings: (newSettings: Partial<UserSettings>) => void;
   onOpenPremium: () => void;
   onOpenHowTo: () => void;
@@ -63,6 +64,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   collections = [],
   links = [],
   onBack,
+  onOpenProfile,
+  profileSummary,
   onUpdateSettings,
   onOpenPremium,
   onOpenHowTo,
@@ -264,75 +267,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     );
   };
 
-  const [profileName, setProfileName] = useState(authUser?.name || userProfile?.name || '');
-  const [profileBio, setProfileBio] = useState(authUser?.bio || userProfile?.bio || '');
-  const [profileAvatar, setProfileAvatar] = useState<string | null>(authUser?.avatarUrl || userProfile?.avatarUrl || null);
-  const [serverProfileStats, setServerProfileStats] = useState<{
-    completedFizCount?: number;
-    pendingPlansCount?: number;
-  }>({});
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
-
-  const profileStats = useMemo(() => {
-    const activeLinks = links.filter((l) => !l.deletedAt);
-    const liveFiz = activeLinks.filter((l) => l.status === 'fiz').length;
-    const livePlans = activeLinks.filter((l) => getPlanGroupForLink(l) !== null).length;
-    return {
-      fiz: activeLinks.length > 0 ? liveFiz : (serverProfileStats.completedFizCount ?? liveFiz),
-      plans: activeLinks.length > 0 ? livePlans : (serverProfileStats.pendingPlansCount ?? livePlans),
-    };
-  }, [links, serverProfileStats]);
-
-  useEffect(() => {
-    api.getUserProfile()
-      .then((p) => {
-        if (p) {
-          if (p.name) setProfileName(p.name);
-          if (p.bio !== undefined) setProfileBio(p.bio || '');
-          if (p.avatarUrl !== undefined) setProfileAvatar(p.avatarUrl || null);
-          setServerProfileStats({
-            completedFizCount: p.completedFizCount,
-            pendingPlansCount: p.pendingPlansCount,
-          });
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      alert(isBR ? 'A imagem não pode exceder 5MB' : 'Image cannot exceed 5MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const base64 = event.target?.result as string;
-      setProfileAvatar(base64);
-      try {
-        await api.uploadAvatar({ imageBase64: base64 });
-        onShowToast(isBR ? 'Foto de perfil atualizada!' : 'Profile photo updated!');
-      } catch (err: any) {
-        alert(err.message || 'Falha ao enviar foto');
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSaveProfile = async () => {
-    setIsSavingProfile(true);
-    try {
-      await api.updateUserProfile({ name: profileName, bio: profileBio, avatarUrl: profileAvatar });
-      setIsEditingProfile(false);
-      onShowToast(isBR ? 'Perfil atualizado com sucesso!' : 'Profile updated successfully!');
-    } catch (err: any) {
-      alert(err.message || 'Falha ao atualizar perfil');
-    } finally {
-      setIsSavingProfile(false);
-    }
-  };
+  const displayProfileName = profileSummary?.name || authUser?.name || userProfile?.name || '';
+  const displayProfileAvatar = profileSummary?.avatarUrl ?? authUser?.avatarUrl ?? userProfile?.avatarUrl ?? null;
+  const displayProfileHandle = profileSummary?.username
+    ? `@${profileSummary.username.replace(/^@+/, '')}`
+    : '';
+  const isPrivateAccount = Boolean(profileSummary?.isPrivate ?? authUser?.isPrivate);
 
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState('');
@@ -366,12 +306,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const handleSelectTheme = (themeId: 'cozy' | 'cozy-dark' | 'light' | 'cozy-pink') => {
+  const handleSelectTheme = (themeId: 'cozy' | 'light' | 'cozy-pink') => {
     onUpdateSettings({ theme: themeId });
-    const name = themeId === 'cozy' 
-      ? t.cozyPaper 
-      : themeId === 'cozy-dark' 
-      ? (isBR ? 'Cozy Dark' : 'Cozy Dark') 
+    const name = themeId === 'cozy'
+      ? t.cozyPaper
       : themeId === 'cozy-pink'
       ? (isBR ? 'Cozy Pink 🩷' : 'Cozy Pink 🩷')
       : t.cleanLight;
@@ -379,13 +317,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleToggleTheme = () => {
-    const next = settings.theme === 'cozy' 
-      ? 'cozy-dark' 
-      : settings.theme === 'cozy-dark' 
-      ? 'light' 
-      : settings.theme === 'light'
-      ? 'cozy-pink'
-      : 'cozy';
+    const next: 'cozy' | 'light' | 'cozy-pink' =
+      settings.theme === 'cozy'
+        ? 'light'
+        : settings.theme === 'light'
+        ? 'cozy-pink'
+        : 'cozy';
     handleSelectTheme(next);
   };
 
@@ -673,125 +610,52 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
         </div>
 
-        {/* USER PROFILE & AVATAR SECTION */}
-        <div>
-          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
-            {isBR ? 'Meu Perfil' : 'My Profile'}
-          </div>
-          <div className="rounded-3xl border-3 border-black bg-white p-5 shadow-[4px_4px_0px_#000000]">
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-xs font-bold text-neutral-500">
-                {isBR ? 'Gerencie sua foto e nome' : 'Manage your photo and name'}
-              </div>
-              {isEditingProfile ? (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingProfile(false)}
-                    className="rounded-xl border-2 border-black bg-neutral-100 px-3 py-1 text-xs font-black text-neutral-800 cursor-pointer"
-                  >
-                    {isBR ? 'Cancelar' : 'Cancel'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveProfile}
-                    disabled={isSavingProfile}
-                    className="rounded-xl border-2 border-black bg-[#FFE600] px-3 py-1 text-xs font-black text-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
-                  >
-                    {isSavingProfile ? 'Salvando...' : (isBR ? 'Salvar' : 'Save')}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsEditingProfile(true)}
-                  className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
-                >
-                  {isBR ? 'Editar' : 'Edit'}
-                </button>
-              )}
+        {/* DEDICATED PROFILE TAB LINK CARD */}
+        {onOpenProfile && (
+          <div>
+            <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+              {isBR ? 'Seu Espaço Pessoal' : 'Personal Space'}
             </div>
-
-            <div className="flex items-center gap-4">
-              <div
-                className="relative h-16 w-16 rounded-full border-2.5 border-black overflow-hidden shadow-[2px_2px_0px_#000000] bg-neutral-100 shrink-0 select-none"
-                onContextMenu={(e) => e.preventDefault()}
-              >
-                {profileAvatar ? (
-                  <>
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="flex w-full items-center justify-between gap-3 rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 transition-all text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-12 w-12 shrink-0 rounded-full border-2 border-black bg-[#FFE1EE] overflow-hidden flex items-center justify-center font-black text-base text-[#4A1D2F]">
+                  {displayProfileAvatar ? (
                     <img
-                      src={profileAvatar}
-                      alt="Avatar"
-                      draggable={false}
-                      onDragStart={(e) => e.preventDefault()}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="h-full w-full object-cover pointer-events-none select-none [-webkit-touch-callout:none]"
+                      src={displayProfileAvatar}
+                      alt={displayProfileName || 'Avatar'}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
                     />
-                    <div
-                      className="absolute inset-0 z-5 bg-transparent select-none [-webkit-touch-callout:none]"
-                      onContextMenu={(e) => e.preventDefault()}
-                      draggable={false}
-                    />
-                  </>
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center font-black text-lg bg-[#FFE600] text-black">
-                    {(profileName || 'U').charAt(0).toUpperCase()}
-                  </div>
-                )}
-                {isEditingProfile && (
-                  <label className="absolute inset-0 z-20 bg-black/40 flex items-center justify-center text-white text-[10px] font-black cursor-pointer opacity-80 hover:opacity-100">
-                    <DuotoneUploadCloudIcon size={17} />
-                    <input type="file" accept="image/*" className="hidden" onChange={handleAvatarFileChange} />
-                  </label>
-                )}
-              </div>
-
-              <div className="flex-1">
-                {isEditingProfile ? (
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
-                      placeholder={isBR ? 'Seu nome' : 'Your name'}
-                      className="w-full px-3 py-1.5 text-xs font-bold rounded-xl border-2 border-black outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={profileBio}
-                      onChange={(e) => setProfileBio(e.target.value)}
-                      placeholder={isBR ? 'Sua bio (opcional)' : 'Your bio (optional)'}
-                      className="w-full px-3 py-1.5 text-xs font-medium rounded-xl border-2 border-black outline-none"
-                    />
-                  </div>
-                ) : (
-                  <div>
-                    <div className="text-sm font-black text-neutral-900">{profileName || (isBR ? 'Usuário' : 'User')}</div>
-                    {profileBio && <div className="text-xs font-medium text-neutral-600 mt-0.5">{profileBio}</div>}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Profile Intention & Achievement Stats */}
-            <div className="mt-3.5 pt-3 border-t-2 border-black/10 grid grid-cols-2 gap-2">
-              <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
-                <div className="inline-flex items-center justify-center gap-1 text-base font-black text-emerald-700 leading-tight">
-                  <Check size={14} strokeWidth={3} />
-                  <span>{profileStats.fiz}</span>
+                  ) : (
+                    (displayProfileName || 'T').charAt(0).toUpperCase()
+                  )}
                 </div>
-                <div className="text-[10px] font-bold text-neutral-600">{isBR ? 'Fiz' : 'Done'}</div>
-              </div>
-              <div className="rounded-xl border-2 border-black bg-[#FAF6EE] px-2.5 py-2 text-center">
-                <div className="inline-flex items-center justify-center gap-1 text-base font-black text-neutral-900 leading-tight">
-                  <Clock size={13} strokeWidth={2.5} />
-                  <span>{profileStats.plans}</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-black text-neutral-900 truncate">
+                      {displayProfileName || (isBR ? 'Abrir Meu Perfil' : 'Open My Profile')}
+                    </span>
+                    {isPrivateAccount && (
+                      <StopMotionLockIcon size={14} className="text-[#6B1237] shrink-0" />
+                    )}
+                  </div>
+                  <div className="text-[11px] font-semibold text-neutral-500 truncate">
+                    {displayProfileHandle
+                      ? `${displayProfileHandle} · ${isBR ? 'Banner, redes, selos e privacidade' : 'Banner, socials, badges & privacy'}`
+                      : isBR
+                      ? 'Editar banner, bio, redes sociais, selos e privacidade'
+                      : 'Edit banner, bio, socials, badges & privacy'}
+                  </div>
                 </div>
-                <div className="text-[10px] font-bold text-neutral-600">{isBR ? 'Nos planos' : 'Planned'}</div>
               </div>
-            </div>
+              <ChevronRight size={18} className="text-neutral-500 shrink-0" />
+            </button>
           </div>
-        </div>
+        )}
 
         {/* DOWNLOAD / INSTALL SECTION - Friendly wording, no visible technical PWA jargon */}
         {!isPWAInstalled && (
@@ -1102,10 +966,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div>
                   <div className="text-xs font-black text-neutral-900">{t.appearanceMode}</div>
                   <div className="text-[10px] text-neutral-500 font-semibold">
-                    {settings.theme === 'cozy' 
-                      ? t.cozyPaper 
-                      : settings.theme === 'cozy-dark' 
-                      ? (isBR ? 'Dark (Escuro Confortável)' : 'Dark (Cozy Dark)') 
+                    {settings.theme === 'cozy'
+                      ? t.cozyPaper
                       : settings.theme === 'cozy-pink'
                       ? t.cozyPink
                       : (isBR ? 'White (Claro Moderno)' : 'White (Clean Light)')}
@@ -1118,7 +980,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-100 cursor-pointer shrink-0"
                 title={isBR ? 'Alternar tema' : 'Toggle theme'}
               >
-                {settings.theme === 'cozy' ? 'Cozy' : settings.theme === 'cozy-dark' ? 'Dark' : settings.theme === 'cozy-pink' ? 'Pink 🩷' : 'White'}
+                {settings.theme === 'cozy' ? 'Cozy' : settings.theme === 'cozy-pink' ? 'Pink 🩷' : 'White'}
               </button>
             </div>
           </div>

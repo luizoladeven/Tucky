@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogIn, ArrowRight, Sparkles } from 'lucide-react';
+import { LogIn, ArrowRight } from 'lucide-react';
 import { TuckyMascot } from '../TuckyMascot';
 
 interface LandingNavbarProps {

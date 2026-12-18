@@ -120,6 +120,26 @@ export function createImagePlaceholderUrl(): string {
   return `tucky://imagem/${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+export function isVideoLink(link: LinkItem): boolean {
+  const urlLower = (link.url || '').toLowerCase();
+  const domainLower = (link.domain || '').toLowerCase();
+  return Boolean(
+    link.isVideo ||
+    link.videoUrl ||
+    urlLower.includes('/reel/') ||
+    urlLower.includes('/reels/') ||
+    urlLower.includes('/tv/') ||
+    domainLower === 'instagr.am' ||
+    urlLower.includes('instagr.am/') ||
+    urlLower.includes('tiktok.com') ||
+    urlLower.includes('youtube.com') ||
+    urlLower.includes('youtu.be') ||
+    urlLower.includes('vimeo.com') ||
+    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(urlLower) ||
+    domainLower.includes('tiktok.com')
+  );
+}
+
 /**
  * Extrai a URL real mesmo quando vem misturada com texto promocional ou legenda
  * (comum ao compartilhar do Instagram, TikTok, X, YouTube, Shopee, etc.).

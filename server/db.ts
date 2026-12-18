@@ -106,6 +106,7 @@ function mapCollectionRow(r: any) {
     name: r.name,
     color: r.color,
     icon: r.icon,
+    paperSticker: r.paper_sticker || undefined,
     parentId: r.parent_id || undefined,
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
@@ -126,6 +127,8 @@ function mapLinkRow(r: any) {
     isPinned: Boolean(r.is_pinned),
     isNew: r.is_new !== null ? Boolean(r.is_new) : true,
     isVideo: Boolean(r.is_video),
+    videoUrl: r.video_url || undefined,
+    paperSticker: r.paper_sticker || undefined,
     isSaving: Boolean(r.is_saving),
     notes: r.notes || '',
     intention: (r.intention || 'guardar') as 'fazer' | 'comprar' | 'estudar' | 'rever' | 'guardar',
@@ -205,9 +208,10 @@ export class StorageService {
               "SELECT 1 FROM information_schema.tables WHERE table_name = 'users' LIMIT 1"
             );
             if (tableCheck.rows.length > 0) {
-              // Ensure additive Tucky Notes and Link Intention columns exist even on already-provisioned databases
+              // Ensure additive Tucky Notes, Profile, and Link Intention columns exist even on already-provisioned databases
               await this.ensureNotesSchema(client);
               await this.ensureLinkIntentionSchema(client);
+              await this.ensureProfileSchema(client);
               return;
             }
 
@@ -341,6 +345,7 @@ export class StorageService {
               CREATE INDEX IF NOT EXISTS idx_links_deleted_at ON links(deleted_at);
 
               await this.ensureLinkIntentionSchema(client);
+              await this.ensureProfileSchema(client);
 
               CREATE TABLE IF NOT EXISTS domain_blacklist (
                 id TEXT PRIMARY KEY,
@@ -624,7 +629,7 @@ export class StorageService {
       );
       await this.query(
         `INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, is_manual_pro, theme, locale, country)
-         VALUES ($1, true, false, false, false, 'cozy', 'pt-BR', 'BR')
+         VALUES ($1, true, false, false, false, 'cozy-pink', 'pt-BR', 'BR')
          ON CONFLICT (user_id) DO NOTHING`,
         [userId]
       );
@@ -890,7 +895,7 @@ export class StorageService {
       // Initialize default settings for user
       await this.query(
         'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, is_manual_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-        [id, true, false, false, false, 'cozy', 'pt-BR', 'BR']
+        [id, true, false, false, false, 'cozy-pink', 'pt-BR', 'BR']
       );
 
       // Issue cryptographic session token
@@ -949,7 +954,7 @@ export class StorageService {
       );
       await this.query(
         'INSERT INTO settings (user_id, haptic_feedback, reminders, is_pro, theme, locale, country) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [id, true, false, false, 'cozy', 'pt-BR', 'BR']
+        [id, true, false, false, 'cozy-pink', 'pt-BR', 'BR']
       );
 
       const session = await this.createSession(id, options);
@@ -1012,12 +1017,12 @@ export class StorageService {
           : true,
         reminders: Boolean(sets.rows[0].reminders),
         isPro: Boolean(sets.rows[0].is_pro),
-        theme: sets.rows[0].theme || 'cozy',
+        theme: sets.rows[0].theme === 'cozy-pink' || sets.rows[0].theme === 'light' ? sets.rows[0].theme : 'cozy',
         locale: sets.rows[0].locale || 'pt-BR',
         userId: sets.rows[0].user_id,
         country: sets.rows[0].country || 'BR',
       } : {
-        hapticFeedback: true, reminders: false, isPro: false, theme: 'cozy', locale: 'pt-BR', country: 'BR'
+        hapticFeedback: true, reminders: false, isPro: false, theme: 'cozy-pink', locale: 'pt-BR', country: 'BR'
       },
       pagination: {
         nextCursor: linksResult.nextCursor,
@@ -1108,12 +1113,13 @@ export class StorageService {
     }
 
     const id = data.id || `col-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const paperSticker = typeof data.paperSticker === 'string' && data.paperSticker.trim() ? data.paperSticker.trim().slice(0, 64) : null;
     await this.query(
-      `INSERT INTO collections (id, user_id, name, color, icon, parent_id)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [id, userId, data.name.trim(), data.color || '#FDC835', data.icon || 'folder', data.parentId || null]
+      `INSERT INTO collections (id, user_id, name, color, icon, paper_sticker, parent_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [id, userId, data.name.trim(), data.color || '#FDC835', data.icon || 'folder', paperSticker, data.parentId || null]
     );
-    return { id, ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    return { id, ...data, paperSticker: paperSticker || undefined, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   }
 
   async updateCollection(userId: string, id: string, updates: any) {
@@ -1125,6 +1131,10 @@ export class StorageService {
     if (updates.name !== undefined) { setClause.push(`name = $${idx++}`); values.push(updates.name); }
     if (updates.color !== undefined) { setClause.push(`color = $${idx++}`); values.push(updates.color); }
     if (updates.icon !== undefined) { setClause.push(`icon = $${idx++}`); values.push(updates.icon); }
+    if (updates.paperSticker !== undefined) {
+      setClause.push(`paper_sticker = $${idx++}`);
+      values.push(updates.paperSticker ? String(updates.paperSticker).trim().slice(0, 64) : null);
+    }
     if (updates.parentId !== undefined) { setClause.push(`parent_id = $${idx++}`); values.push(updates.parentId); }
     
     setClause.push(`updated_at = NOW()`);
@@ -1278,19 +1288,22 @@ export class StorageService {
       ? (data.completedAt ? new Date(data.completedAt) : new Date())
       : null;
     const isImageItem = Boolean(data.isImageItem) || (typeof data.url === 'string' && data.url.startsWith('tucky://imagem/'));
+    const paperSticker = typeof data.paperSticker === 'string' && data.paperSticker.trim()
+      ? data.paperSticker.trim().slice(0, 64)
+      : null;
 
     const inserted = await this.query(
       `INSERT INTO links (
          id, user_id, url, title, description, image_url, favicon, domain, collection_id,
-         tags, is_pinned, is_new, is_video, is_saving, notes,
+         tags, is_pinned, is_new, is_video, video_url, paper_sticker, is_saving, notes,
          intention, when_bucket, scheduled_date, intention_note, status, completed_at, is_image_item
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
        RETURNING *`,
       [
         id, userId, data.url, data.title, data.description || '', data.imageUrl || null, data.favicon || null,
         data.domain || 'link', targetCollectionId, cleanTags, Boolean(data.isPinned),
-        data.isNew !== undefined ? Boolean(data.isNew) : true, Boolean(data.isVideo), Boolean(data.isSaving), data.notes || '',
+        data.isNew !== undefined ? Boolean(data.isNew) : true, Boolean(data.isVideo), data.videoUrl || null, paperSticker, Boolean(data.isSaving), data.notes || '',
         intention, whenBucket, scheduledDate, intentionNote, status, completedAt, isImageItem
       ]
     );
@@ -1361,6 +1374,12 @@ export class StorageService {
       sanitizedUpdates.completed_at = sanitizedUpdates.completedAt ? new Date(sanitizedUpdates.completedAt) : null;
       delete sanitizedUpdates.completedAt;
     }
+    if (sanitizedUpdates.paperSticker !== undefined) {
+      sanitizedUpdates.paper_sticker = sanitizedUpdates.paperSticker
+        ? String(sanitizedUpdates.paperSticker).trim().slice(0, 64)
+        : null;
+      delete sanitizedUpdates.paperSticker;
+    }
 
     const setClause: string[] = [];
     const values: any[] = [id, userId];
@@ -1368,7 +1387,7 @@ export class StorageService {
 
     const fields = [
       'url', 'title', 'description', 'image_url', 'favicon', 'domain', 'collection_id', 'tags',
-      'is_pinned', 'is_new', 'is_video', 'is_saving', 'notes',
+      'is_pinned', 'is_new', 'is_video', 'video_url', 'paper_sticker', 'is_saving', 'notes',
       'intention', 'when_bucket', 'scheduled_date', 'intention_note', 'status', 'completed_at', 'is_image_item'
     ];
     
@@ -1378,6 +1397,8 @@ export class StorageService {
       isPinned: 'is_pinned',
       isNew: 'is_new',
       isVideo: 'is_video',
+      videoUrl: 'video_url',
+      paperSticker: 'paper_sticker',
       isSaving: 'is_saving',
       isImageItem: 'is_image_item',
     };
@@ -1537,7 +1558,7 @@ export class StorageService {
       hapticFeedback: 'haptic_feedback', reminders: 'reminders', theme: 'theme', locale: 'locale', country: 'country'
     };
 
-    const allowedThemes = ['cozy', 'light', 'cozy-dark', 'zen', 'cozy-pink'];
+    const allowedThemes = ['cozy', 'light', 'cozy-pink'];
 
     for (const key of Object.keys(settings)) {
       const col = mapping[key];
@@ -1574,7 +1595,8 @@ export class StorageService {
   async getUserProfile(userId: string) {
     const [res, statsRes] = await Promise.all([
       this.query(
-        `SELECT u.id, u.email, u.name, u.role, u.status, u.avatar_url, u.bio, u.created_at,
+        `SELECT u.id, u.email, u.name, u.username, u.role, u.status, u.avatar_url, u.banner_url,
+                u.bio, u.is_private, u.social_links, u.created_at,
                 s.is_pro, s.is_manual_pro, s.theme, s.locale, s.country, s.haptic_feedback, s.reminders
          FROM users u
          LEFT JOIN settings s ON u.id = s.user_id
@@ -1593,14 +1615,28 @@ export class StorageService {
     if (res.rows.length === 0) return null;
     const r = res.rows[0];
     const st = statsRes.rows[0] || {};
+    let parsedSocialLinks: any[] = [];
+    if (Array.isArray(r.social_links)) {
+      parsedSocialLinks = r.social_links;
+    } else if (typeof r.social_links === 'string') {
+      try {
+        const parsed = JSON.parse(r.social_links);
+        if (Array.isArray(parsed)) parsedSocialLinks = parsed;
+      } catch {}
+    }
+
     return {
       id: r.id,
       email: r.email,
       name: r.name,
+      username: r.username || null,
       role: r.role,
       status: r.status,
       avatarUrl: r.avatar_url || null,
+      bannerUrl: r.banner_url || null,
       bio: r.bio || null,
+      isPrivate: Boolean(r.is_private),
+      socialLinks: parsedSocialLinks,
       createdAt: new Date(r.created_at).toISOString(),
       isPro: Boolean(r.is_pro),
       isManualPro: Boolean(r.is_manual_pro),
@@ -1617,7 +1653,18 @@ export class StorageService {
     };
   }
 
-  async updateUserProfile(userId: string, data: { name?: string; avatarUrl?: string | null; bio?: string | null }) {
+  async updateUserProfile(
+    userId: string,
+    data: {
+      name?: string;
+      username?: string | null;
+      avatarUrl?: string | null;
+      bannerUrl?: string | null;
+      bio?: string | null;
+      isPrivate?: boolean;
+      socialLinks?: Array<{ id?: string; platform?: string; url?: string; handle?: string }>;
+    }
+  ) {
     const setClauses: string[] = [];
     const values: any[] = [userId];
     let idx = 2;
@@ -1629,14 +1676,69 @@ export class StorageService {
       values.push(cleanName.slice(0, 100));
     }
 
+    if (data.username !== undefined) {
+      const cleanHandle = (data.username || '')
+        .trim()
+        .replace(/^@+/, '')
+        .replace(/[^a-zA-Z0-9._-]/g, '')
+        .toLowerCase()
+        .slice(0, 32);
+      setClauses.push(`username = $${idx++}`);
+      values.push(cleanHandle || null);
+    }
+
     if (data.avatarUrl !== undefined) {
       setClauses.push(`avatar_url = $${idx++}`);
       values.push(data.avatarUrl ? data.avatarUrl.trim() : null);
     }
 
+    if (data.bannerUrl !== undefined) {
+      setClauses.push(`banner_url = $${idx++}`);
+      values.push(data.bannerUrl ? data.bannerUrl.trim() : null);
+    }
+
     if (data.bio !== undefined) {
       setClauses.push(`bio = $${idx++}`);
       values.push(data.bio ? data.bio.trim().slice(0, 500) : null);
+    }
+
+    if (data.isPrivate !== undefined) {
+      setClauses.push(`is_private = $${idx++}`);
+      values.push(Boolean(data.isPrivate));
+    }
+
+    if (data.socialLinks !== undefined && Array.isArray(data.socialLinks)) {
+      const allowedPlatforms = new Set([
+        'instagram',
+        'tiktok',
+        'youtube',
+        'twitter',
+        'pinterest',
+        'threads',
+        'spotify',
+        'website',
+      ]);
+      const cleanLinks = data.socialLinks
+        .slice(0, 10)
+        .map((item, index) => {
+          const platform = allowedPlatforms.has(String(item?.platform || ''))
+            ? String(item.platform)
+            : 'website';
+          let rawUrl = String(item?.url || '').trim();
+          if (!rawUrl) return null;
+          if (!/^https?:\/\//i.test(rawUrl)) {
+            rawUrl = `https://${rawUrl}`;
+          }
+          return {
+            id: String(item?.id || `soc-${Date.now()}-${index}`).slice(0, 64),
+            platform,
+            url: rawUrl.slice(0, 300),
+            handle: item?.handle ? String(item.handle).trim().slice(0, 60) : undefined,
+          };
+        })
+        .filter(Boolean);
+      setClauses.push(`social_links = $${idx++}::jsonb`);
+      values.push(JSON.stringify(cleanLinks));
     }
 
     if (setClauses.length > 0) {
@@ -1873,8 +1975,21 @@ export class StorageService {
     return res.rows.length > 0;
   }
 
+  private async ensureProfileSchema(client: pg.PoolClient) {
+    await client.query(`
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS username TEXT,
+        ADD COLUMN IF NOT EXISTS banner_url TEXT,
+        ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS social_links JSONB NOT NULL DEFAULT '[]'::jsonb;
+    `);
+  }
+
   private async ensureLinkIntentionSchema(client: pg.PoolClient) {
     await client.query(`
+      ALTER TABLE collections
+        ADD COLUMN IF NOT EXISTS paper_sticker TEXT;
+
       ALTER TABLE links
         ADD COLUMN IF NOT EXISTS intention TEXT NOT NULL DEFAULT 'guardar',
         ADD COLUMN IF NOT EXISTS when_bucket TEXT NOT NULL DEFAULT 'sem_pressa',
@@ -1882,7 +1997,13 @@ export class StorageService {
         ADD COLUMN IF NOT EXISTS intention_note TEXT NOT NULL DEFAULT '',
         ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pendente',
         ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ,
-        ADD COLUMN IF NOT EXISTS is_image_item BOOLEAN NOT NULL DEFAULT FALSE;
+        ADD COLUMN IF NOT EXISTS is_image_item BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS video_url TEXT,
+        ADD COLUMN IF NOT EXISTS paper_sticker TEXT;
+
+      UPDATE settings
+      SET theme = 'cozy'
+      WHERE theme IN ('cozy-dark', 'zen');
 
       CREATE INDEX IF NOT EXISTS idx_links_intention ON links(user_id, intention);
       CREATE INDEX IF NOT EXISTS idx_links_status ON links(user_id, status);

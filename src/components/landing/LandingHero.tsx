@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ArrowDown, Sparkles, Bookmark, Heart, ExternalLink, Check, Hash, Search } from 'lucide-react';
+import { ArrowRight, ArrowDown, Bookmark, Heart, ExternalLink, Check, Hash, Search } from 'lucide-react';
 import { TuckyMascot } from '../TuckyMascot';
 import { HighlighterScribble, SmileySticker, StarSticker, StickerBadge } from './LandingStickers';
 
@@ -47,7 +47,6 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           >
             <span className="w-2.5 h-2.5 rounded-full bg-[#35C96B] border border-black animate-pulse" />
             <span>{isBR ? 'O fim do caos nos seus links' : 'The end of lost bookmarks'}</span>
-            <span className="text-[#F53B78]">★</span>
           </motion.div>
         </div>
 

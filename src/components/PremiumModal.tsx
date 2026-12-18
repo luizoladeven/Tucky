@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
   Calendar,
-  Sparkles,
   Link2,
   Folder,
   Layers,
@@ -639,10 +638,10 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between p-4 pt-4.5">
-                    {/* Left block with blue sparkles icon */}
+                    {/* Left block with blue crown icon */}
                     <div className="flex items-center gap-3.5">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-black bg-[#3B82F6] shadow-[2px_2px_0px_#000000]">
-                        <Sparkles size={22} strokeWidth={2.4} className="text-black" />
+                        <Crown size={22} strokeWidth={2.4} className="text-black" />
                       </div>
 
                       {/* Radio & Title */}

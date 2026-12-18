@@ -5,13 +5,14 @@ import {
   Pin,
   Loader2,
   Clipboard,
-  Sparkles,
+  RefreshCw,
   Image as ImageIcon,
   Camera,
   AlertCircle,
   ExternalLink,
   Calendar,
 } from 'lucide-react';
+import { PAPER_2D_ICONS, Paper2DIcon } from './Paper2DIcons';
 import { Collection, LinkIntention, LinkItem, LinkWhen } from '../types';
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
@@ -80,12 +81,15 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
   const [intentionNote, setIntentionNote] = useState('');
 
   const [isImageItem, setIsImageItem] = useState(false);
+  const [isVideo, setIsVideo] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | undefined>(undefined);
   const [isCompressingImage, setIsCompressingImage] = useState(false);
   const [ignoreDuplicateWarning, setIgnoreDuplicateWarning] = useState(false);
 
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [isPinned, setIsPinned] = useState(false);
+  const [paperSticker, setPaperSticker] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [isLoadingMeta, setIsLoadingMeta] = useState(false);
@@ -134,8 +138,11 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       setScheduledDate(initialLink.scheduledDate || '');
       setIntentionNote(initialLink.intentionNote || '');
       setIsImageItem(imgOnly);
+      setIsVideo(Boolean(initialLink.isVideo));
+      setVideoUrl(initialLink.videoUrl);
       setTags(initialLink.tags || []);
       setIsPinned(initialLink.isPinned);
+      setPaperSticker(initialLink.paperSticker || null);
       setNotes(initialLink.notes || '');
     } else if (initialSharedPayload) {
       const { extractedUrl, cleanText, cleanTitle } = extractUrlFromSharedText(
@@ -157,8 +164,11 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       setScheduledDate('');
       setIntentionNote('');
       setIsImageItem(hasSharedImage);
+      setIsVideo(false);
+      setVideoUrl(undefined);
       setTags([]);
       setIsPinned(false);
+      setPaperSticker(null);
       setNotes('');
 
       const { collectionId: suggestedId, reason } = suggestCollectionForSave(collections, {
@@ -190,6 +200,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       setIsImageItem(false);
       setTags([]);
       setIsPinned(false);
+      setPaperSticker(null);
       setNotes('');
 
       const { collectionId: suggestedId, reason } = suggestCollectionForSave(collections, {
@@ -217,6 +228,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       setIsImageItem(false);
       setTags([]);
       setIsPinned(false);
+      setPaperSticker(null);
       setNotes('');
     }
 
@@ -241,6 +253,8 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       if (meta.imageUrl && !preserveImage) setImageUrl(meta.imageUrl);
       if (meta.favicon) setFavicon(meta.favicon);
       if (meta.domain) setDomain(meta.domain);
+      if (meta.isVideo) setIsVideo(true);
+      if (meta.videoUrl) setVideoUrl(meta.videoUrl);
 
       runCollectionSuggestion({
         url: clean,
@@ -384,6 +398,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       collectionId: collectionId || (collections[0]?.id ?? ''),
       tags: finalTags,
       isPinned,
+      paperSticker: paperSticker || null,
       notes: notes.trim(),
       intention,
       when,
@@ -391,6 +406,11 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
       intentionNote: intentionNote.trim(),
       status: initialLink?.status || 'pendente',
       isImageItem: finalIsImage,
+      isVideo:
+        isVideo ||
+        /\.(mp4|webm|mov|m4v)(?:\?|$)/i.test(finalUrl) ||
+        /youtube\.com|youtu\.be|tiktok\.com|instagram\.com\/reel|vimeo\.com/i.test(finalUrl),
+      videoUrl,
     });
     onClose();
   };
@@ -716,7 +736,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                         title={isBR ? 'Atualizar prévia' : 'Fetch metadata'}
                         className="text-neutral-500 hover:text-black cursor-pointer"
                       >
-                        <Sparkles size={15} strokeWidth={2.5} />
+                        <RefreshCw size={15} strokeWidth={2.5} />
                       </button>
                     ) : null}
                   </div>
@@ -834,6 +854,53 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                   </button>
                 </div>
               )}
+
+              {/* Compact 2D Paper Sticker Picker for Links */}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-xs font-black uppercase tracking-wider text-neutral-700">
+                    {isBR ? 'Enfeite 2D (Papel)' : '2D Paper Sticker'}
+                  </label>
+                  {paperSticker && (
+                    <button
+                      type="button"
+                      onClick={() => setPaperSticker(null)}
+                      className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      {isBR ? 'Remover' : 'Remove'}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setPaperSticker(null)}
+                    className={`flex h-10 shrink-0 items-center justify-center rounded-xl border-2 border-black px-2.5 text-[10px] font-black cursor-pointer ${
+                      !paperSticker ? 'bg-[#FDC835] text-black' : 'bg-white text-neutral-600'
+                    }`}
+                  >
+                    {isBR ? 'Nenhum' : 'None'}
+                  </button>
+                  {PAPER_2D_ICONS.map((st) => {
+                    const active = paperSticker === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setPaperSticker(st.id)}
+                        title={isBR ? st.label : st.labelEn}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-black transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#FFE5F1] shadow-[1.5px_1.5px_0px_#000000] scale-105'
+                            : 'bg-white hover:bg-neutral-50'
+                        }`}
+                      >
+                        <Paper2DIcon id={st.id} size={24} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* Submit CTA */}
               <button

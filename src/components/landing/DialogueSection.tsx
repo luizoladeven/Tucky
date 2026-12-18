@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { MessageSquare, ArrowRight, Sparkles, Folder, ExternalLink, Tag } from 'lucide-react';
+import { MessageSquare, ArrowRight, Folder, ExternalLink, Tag } from 'lucide-react';
 import { TuckyMascot } from '../TuckyMascot';
 import { HighlighterScribble, SmileySticker, StickerBadge } from './LandingStickers';
 

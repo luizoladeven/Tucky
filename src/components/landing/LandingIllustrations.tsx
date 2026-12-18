@@ -17,7 +17,6 @@ import {
   MessageCircle,
   Globe,
   Radio,
-  Sparkles,
 } from "lucide-react";
 import { C, brutal, brutalFlat, FONT_HEAD } from "./landingData";
 
@@ -105,7 +104,7 @@ export function HeroDesktopIllustration() {
               </span>
               <ExternalLink size={13} className="text-neutral-400" />
             </div>
-            <div className="w-10 h-10 rounded-xl border-2 border-black bg-[#FFC400] flex items-center justify-center shadow-[2px_2px_0px_#111] shrink-0 font-black">
+            <div className="w-10 h-10 rounded-xl border-2 border-black bg-[var(--landing-accent)] text-[var(--landing-accent-text)] flex items-center justify-center shadow-[2px_2px_0px_#111] shrink-0 font-black">
               <Plus size={20} strokeWidth={3} />
             </div>
           </div>
@@ -194,8 +193,9 @@ export function HeroDesktopIllustration() {
 export function PainScatteredIllustration() {
   return (
     <div
-      className="relative w-full max-w-[320px] mx-auto p-4 bg-[#FAF6EE] overflow-hidden"
+      className="relative w-full max-w-[320px] mx-auto p-4 overflow-hidden"
       style={{
+        background: "var(--landing-bg)",
         border: `3.5px solid ${C.black}`,
         borderRadius: 28,
         boxShadow: `6px 6px 0px ${C.black}`,
@@ -282,7 +282,7 @@ export function SolutionLibraryIllustration() {
       />
 
       <div
-        className="w-full bg-[#FFC400] text-black overflow-hidden"
+        className="w-full bg-[var(--landing-accent)] text-[var(--landing-accent-text)] overflow-hidden"
         style={{
           border: `4px solid ${C.black}`,
           borderRadius: 36,
@@ -297,7 +297,7 @@ export function SolutionLibraryIllustration() {
         </div>
 
         {/* Main Phone Canvas */}
-        <div className="p-3.5 bg-white m-2 rounded-[28px] border-2 border-black">
+        <div className="p-3.5 bg-white text-black m-2 rounded-[28px] border-2 border-black">
           {/* Search bar */}
           <div className="flex items-center justify-between px-3 py-2 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111] mb-3">
             <div className="flex items-center gap-2 text-xs font-bold text-neutral-500">
@@ -308,27 +308,27 @@ export function SolutionLibraryIllustration() {
           </div>
 
           {/* Your Library Stats banner */}
-          <div className="p-3 rounded-2xl bg-[#FFC400] border-2 border-black shadow-[3px_3px_0px_#111] mb-3">
+          <div className="p-3 rounded-2xl bg-[var(--landing-accent)] text-[var(--landing-accent-text)] border-2 border-black shadow-[3px_3px_0px_#111] mb-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-black tracking-wide">YOUR LIBRARY</span>
-              <span className="text-[9px] font-bold bg-white px-2 py-0.5 rounded-md border border-black">View all</span>
+              <span className="text-[9px] font-bold bg-white text-black px-2 py-0.5 rounded-md border border-black">View all</span>
             </div>
             <div className="grid grid-cols-4 gap-1 text-center">
               <div className="p-1">
                 <p className="text-sm font-black">8</p>
-                <p className="text-[9px] font-bold text-neutral-800">Collections</p>
+                <p className="text-[9px] font-bold opacity-85">Collections</p>
               </div>
               <div className="p-1">
                 <p className="text-sm font-black">32</p>
-                <p className="text-[9px] font-bold text-neutral-800">Links</p>
+                <p className="text-[9px] font-bold opacity-85">Links</p>
               </div>
               <div className="p-1">
                 <p className="text-sm font-black">7</p>
-                <p className="text-[9px] font-bold text-neutral-800">Pinned</p>
+                <p className="text-[9px] font-bold opacity-85">Pinned</p>
               </div>
               <div className="p-1">
                 <p className="text-sm font-black">2</p>
-                <p className="text-[9px] font-bold text-neutral-800">Tags</p>
+                <p className="text-[9px] font-bold opacity-85">Tags</p>
               </div>
             </div>
           </div>
@@ -387,8 +387,9 @@ export function SolutionLibraryIllustration() {
 export function WorkflowShareIllustration() {
   return (
     <div
-      className="w-full bg-[#FAF6EE] p-3 text-black"
+      className="w-full p-3 text-black"
       style={{
+        background: "var(--landing-bg)",
         border: `3px solid ${C.black}`,
         borderRadius: 22,
         boxShadow: `4px 4px 0px ${C.black}`,
@@ -459,8 +460,9 @@ export function WorkflowShareIllustration() {
 export function WorkflowOrganizeIllustration() {
   return (
     <div
-      className="w-full bg-[#FAF6EE] p-3 text-black"
+      className="w-full p-3 text-black"
       style={{
+        background: "var(--landing-bg)",
         border: `3px solid ${C.black}`,
         borderRadius: 22,
         boxShadow: `4px 4px 0px ${C.black}`,
@@ -468,11 +470,11 @@ export function WorkflowOrganizeIllustration() {
     >
       {/* 3 Top Folder Tabs */}
       <div className="grid grid-cols-3 gap-1.5 mb-3">
-        <div className="p-2 rounded-xl bg-[#FFC400] border-2 border-black shadow-[2px_2px_0px_#111] flex flex-col justify-between">
+        <div className="p-2 rounded-xl bg-[var(--landing-accent)] text-[var(--landing-accent-text)] border-2 border-black shadow-[2px_2px_0px_#111] flex flex-col justify-between">
           <span className="text-xs">📁</span>
           <div>
             <p className="text-[10px] font-black truncate">Recipes</p>
-            <p className="text-[8px] font-bold text-neutral-700">31 links</p>
+            <p className="text-[8px] font-bold opacity-85">31 links</p>
           </div>
         </div>
 
@@ -531,8 +533,9 @@ export function WorkflowOrganizeIllustration() {
 export function WorkflowSearchIllustration() {
   return (
     <div
-      className="w-full bg-[#FAF6EE] p-3 text-black relative"
+      className="w-full p-3 text-black relative"
       style={{
+        background: "var(--landing-bg)",
         border: `3px solid ${C.black}`,
         borderRadius: 22,
         boxShadow: `4px 4px 0px ${C.black}`,
@@ -623,10 +626,10 @@ export function ProofBulkIllustration() {
           { title: "Dinner Ideas for Week", app: "TikTok", icon: "🥗" },
         ].map((item, i) => (
           <div key={i} className="p-2 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111] relative">
-            <div className="w-4 h-4 rounded-full bg-[#FFC400] border border-black flex items-center justify-center absolute top-1.5 left-1.5 z-10">
+            <div className="w-4 h-4 rounded-full bg-[var(--landing-accent)] text-[var(--landing-accent-text)] border border-black flex items-center justify-center absolute top-1.5 left-1.5 z-10">
               <Check size={9} strokeWidth={3} />
             </div>
-            <div className="h-12 rounded-lg bg-[#FAF6EE] border border-black mb-1.5 flex items-center justify-center text-sm">
+            <div className="h-12 rounded-lg border border-black mb-1.5 flex items-center justify-center text-sm" style={{ background: "var(--landing-bg)" }}>
               {item.icon}
             </div>
             <p className="text-[10px] font-black truncate">{item.title}</p>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Megaphone, X, Calendar, CheckCircle2, Loader2, Sparkles, Tag } from 'lucide-react';
+import { Megaphone, X, Calendar, CheckCircle2, Loader2, Tag } from 'lucide-react';
 import { api } from '../services/api';
 
 interface AnnouncementModalProps {

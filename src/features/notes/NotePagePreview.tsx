@@ -180,7 +180,7 @@ export const NotePagePreview: React.FC<NotePagePreviewProps> = ({
                     <span className="tracking-[0.6em] text-sm opacity-60">• • •</span>
                   ) : block.dividerStyle === 'stars' ? (
                     <span className="tracking-[0.5em] text-xs" style={{ color: accentColor }}>
-                      ✦ ✦ ✦
+                      — — —
                     </span>
                   ) : (
                     <div

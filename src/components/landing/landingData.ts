@@ -17,19 +17,22 @@ import {
 /* ---------------------------------------------------------------------- */
 
 export const C = {
-  cream: "#FCF8ED",
-  yellow: "#FFC400",
-  pink: "#F53B78",
+  cream: "var(--landing-cream)",
+  surface: "var(--landing-surface)",
+  yellow: "var(--landing-accent)",
+  accentText: "var(--landing-accent-text)",
+  proHighlight: "var(--landing-pro-highlight)",
+  pink: "var(--landing-pink)",
   blue: "#4E82FF",
   purple: "#7448F5",
   green: "#35C96B",
-  black: "#111111",
+  black: "var(--landing-ink)",
 };
 
 export const FONT_HEAD = "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif";
 export const FONT_HAND = "'Caveat', cursive";
 
-export function brutal(bg = "#fff", radius = 24, shadow = C.black): CSSProperties {
+export function brutal(bg = "var(--landing-surface)", radius = 24, shadow = C.black): CSSProperties {
   return {
     background: bg,
     border: `3.5px solid ${C.black}`,
@@ -39,7 +42,7 @@ export function brutal(bg = "#fff", radius = 24, shadow = C.black): CSSPropertie
   } as CSSProperties;
 }
 
-export function brutalFlat(bg = "#fff", radius = 20): CSSProperties {
+export function brutalFlat(bg = "var(--landing-surface)", radius = 20): CSSProperties {
   return {
     background: bg,
     border: `3.5px solid ${C.black}`,

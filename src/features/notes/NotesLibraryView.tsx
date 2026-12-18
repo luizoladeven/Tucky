@@ -5,7 +5,6 @@ import {
   Search,
   Pin,
   Trash2,
-  Sparkles,
   ArrowUpDown,
   X,
   BookOpen,
@@ -125,8 +124,8 @@ function chunkBooks<T>(items: T[], size: number): T[][] {
   return rows;
 }
 
-const SPINE_HEIGHTS = [158, 176, 196, 166, 186, 204];
-const SPINE_WIDTHS = [44, 50, 56, 46, 52, 58];
+const SPINE_HEIGHTS = [162, 180, 198, 170, 188, 204];
+const SPINE_WIDTHS = [30, 34, 37, 32, 36, 39];
 
 const CLASSIC_SPINE_PALETTES: Record<string, { bg: string; text: string; foil: string; border: string }> = {
   midnight: { bg: '#1D223D', text: '#F6EFE0', foil: '#F2C96B', border: '#111426' },
@@ -186,8 +185,8 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
   const [confirmDeleteNote, setConfirmDeleteNote] = useState<NoteItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [booksPerShelf, setBooksPerShelf] = useState<number>(() => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 640) return 8;
-    return 5;
+    if (typeof window !== 'undefined' && window.innerWidth >= 640) return 11;
+    return 7;
   });
 
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -228,7 +227,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(min-width: 640px)');
-    const update = () => setBooksPerShelf(mq.matches ? 8 : 5);
+    const update = () => setBooksPerShelf(mq.matches ? 11 : 7);
     update();
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
@@ -305,6 +304,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
     const theme = getTheme(note.themeId);
     const titleFont = getNoteFont(note.fontConfig?.titleFont || theme.defaultTitleFont);
     const coverSticker = findStickerById(note.coverIcon || note.stickers?.[0]?.stickerId);
+    const bannerUrl = resolveNoteBannerUrl(note.banner, banners);
     const { height, width, palette } = getBookSpineSpecs(note);
 
     const spineBg = palette?.bg || (theme.isDarkSurface ? theme.elevatedSurface : theme.accent);
@@ -371,7 +371,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
         {/* Pinned Satin Bookmark Ribbon peeking above spine top */}
         {note.isPinned && (
           <div
-            className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 h-4 w-2.5 rounded-t-sm shadow-sm"
+            className="pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 h-4 w-2 rounded-t-sm shadow-sm"
             style={{
               background: 'linear-gradient(180deg, #FFD859 0%, #FFC629 65%, #D99B06 100%)',
               clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%)',
@@ -380,7 +380,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
           />
         )}
 
-        {/* Closed Upright Classic Library Book Spine (No front cover, no white page block) */}
+        {/* Slim Antique Library Book Spine with User Banner inside Antique Gold Frame */}
         <button
           type="button"
           onPointerDown={(e) => handleBookPointerDown(e, note.id)}
@@ -405,30 +405,54 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
           }`}
           aria-label={note.title || (isBR ? 'Abrir nota' : 'Open note')}
         >
-          {/* Cloth / leather texture + curved cylindrical spine shading */}
+          {/* Antique cloth/leather grain + aged vignette patina + cylindrical shading */}
           <div className="tucky-book-cloth-texture pointer-events-none absolute inset-0 z-10" aria-hidden="true" />
+          <div className="tucky-spine-antique-vignette pointer-events-none absolute inset-0 z-10" aria-hidden="true" />
           <div className="tucky-spine-cylinder pointer-events-none absolute inset-0 z-10" aria-hidden="true" />
 
           {/* Top Headband & Raised Binding Ribs (Nervuras) */}
-          <div className="relative z-20 w-full shrink-0 pt-2.5 px-0">
+          <div className="relative z-20 w-full shrink-0 pt-2 px-0">
             <div className="tucky-spine-rib" />
-            <div className="mx-2 my-1.5 h-[1.5px] rounded-full opacity-80" style={{ backgroundColor: spineFoil }} />
+            <div className="mx-1.5 my-1 h-[1px] rounded-full opacity-80" style={{ backgroundColor: spineFoil }} />
             <div className="tucky-spine-rib" />
           </div>
 
-          {/* Vertical Spine Title + Optional Mini Emblem */}
-          <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col items-center justify-center px-1 py-2 overflow-hidden">
-            {coverSticker && (
-              <div className="mb-1.5 shrink-0 opacity-90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-                {coverSticker.renderSvg(14)}
+          {/* Antique Gold-Framed Banner Strip (Uses the note's chosen banner) */}
+          {bannerUrl ? (
+            <div className="relative z-20 w-full px-1 pt-1 shrink-0">
+              <div className="tucky-spine-banner-frame relative h-8 w-full overflow-hidden rounded-[2px] bg-black/25">
+                <img
+                  src={bannerUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover sepia-[0.22] contrast-[1.05] brightness-[0.92]"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/25" />
               </div>
-            )}
+            </div>
+          ) : coverSticker ? (
+            <div className="relative z-20 pt-1 shrink-0 opacity-90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+              {coverSticker.renderSvg(13)}
+            </div>
+          ) : (
+            <div
+              className="relative z-20 mt-1 h-2 w-2 rotate-45 border opacity-75 shrink-0"
+              style={{ borderColor: spineFoil }}
+              aria-hidden="true"
+            />
+          )}
+
+          {/* Vertical Antique Spine Title */}
+          <div className="relative z-20 flex-1 min-h-0 w-full flex flex-col items-center justify-center px-0.5 py-1.5 overflow-hidden">
             <span
-              className="tucky-spine-title-vertical max-h-full overflow-hidden text-ellipsis whitespace-nowrap text-[11px] sm:text-xs font-bold tracking-wide leading-none"
+              className="tucky-spine-title-vertical max-h-full overflow-hidden text-ellipsis whitespace-nowrap text-[10px] sm:text-[11px] font-bold tracking-wide leading-none"
               style={{
                 fontFamily: titleFont.cssFamily,
                 color: spineText,
-                textShadow: '0 1px 2px rgba(0, 0, 0, 0.35)',
+                textShadow: '0 1px 2px rgba(0, 0, 0, 0.45)',
               }}
             >
               {note.title || (isBR ? 'Sem título' : 'Untitled')}
@@ -436,13 +460,13 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
           </div>
 
           {/* Bottom Raised Binding Ribs (Nervuras) + Library Year Mark */}
-          <div className="relative z-20 w-full shrink-0 pb-2">
+          <div className="relative z-20 w-full shrink-0 pb-1.5">
             <div className="tucky-spine-rib" />
-            <div className="mx-2 my-1.5 h-[1.5px] rounded-full opacity-80" style={{ backgroundColor: spineFoil }} />
+            <div className="mx-1.5 my-1 h-[1px] rounded-full opacity-80" style={{ backgroundColor: spineFoil }} />
             <div className="tucky-spine-rib" />
             {shortYear && (
               <div
-                className="mt-1 text-[8px] font-black tracking-widest opacity-75"
+                className="mt-1 text-[7.5px] font-black tracking-widest opacity-80"
                 style={{ color: spineFoil }}
               >
                 ’{shortYear}
@@ -456,7 +480,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
 
   const renderShelfRow = (rowBooks: NoteItem[], key: string) => (
     <div key={key} className="relative">
-      <div className="relative z-20 flex items-end justify-center sm:justify-start gap-2 sm:gap-2.5 px-1 pb-0">
+      <div className="relative z-20 flex items-end justify-center sm:justify-start gap-1.5 sm:gap-2 px-1 pb-0">
         {rowBooks.map((book, idx) => renderMiniBook(book, idx, rowBooks.length))}
       </div>
       {/* Bookshelf Plank extending slightly past book outer edges */}
@@ -695,12 +719,12 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
         {isLoading && notes.length === 0 ? (
           <div className="space-y-6">
             <div>
-              <div className="flex items-end gap-2 px-1 pb-0">
-                {[172, 192, 162, 184, 170].map((h, n) => (
+              <div className="flex items-end gap-1.5 px-1 pb-0">
+                {[172, 192, 162, 184, 170, 188, 164].map((h, n) => (
                   <div
                     key={n}
                     style={{ height: `${h}px` }}
-                    className="w-12 animate-pulse rounded-t-[5px] bg-black/10"
+                    className="w-8 sm:w-9 animate-pulse rounded-t-[5px] bg-black/10"
                   />
                 ))}
               </div>
@@ -750,7 +774,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
                   onClick={() => setShowTemplatesDrawer(true)}
                   className="flex min-h-[44px] items-center gap-2 rounded-2xl border-2.5 border-black bg-white px-5 py-2.5 text-xs font-black text-neutral-900 shadow-[3px_3px_0px_#000000] hover:bg-neutral-50 cursor-pointer"
                 >
-                  <Sparkles size={16} />
+                  <BookOpen size={16} />
                   <span>{isBR ? 'Explorar modelos' : 'Browse templates'}</span>
                 </button>
               </div>

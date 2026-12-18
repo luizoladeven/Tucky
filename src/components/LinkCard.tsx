@@ -3,7 +3,8 @@ import { LinkItem } from '../types';
 import { Pin, MoreVertical, Check, Play, Loader2, Globe, Image as ImageIcon } from 'lucide-react';
 import { useI18n } from '../context/I18nContext';
 import { triggerHaptic } from '../utils/haptics';
-import { getIntentionOption, getWhenLabel, isImageOnlyUrl } from '../utils/shareUtils';
+import { getIntentionOption, getWhenLabel, isImageOnlyUrl, isVideoLink } from '../utils/shareUtils';
+import { Paper2DIcon, isPaper2DIconId } from './Paper2DIcons';
 
 interface LinkCardProps {
   link: LinkItem;
@@ -117,12 +118,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
     onOpenActions(link);
   };
 
-  const isVideo =
-    link.isVideo ||
-    link.url.includes('/reel/') ||
-    link.url.includes('tiktok.com') ||
-    link.url.includes('youtube.com') ||
-    link.url.includes('youtu.be');
+  const isVideo = isVideoLink(link);
 
   const isImageOnly = Boolean(link.isImageItem) || isImageOnlyUrl(link.url);
   const intentionOpt = getIntentionOption(link.intention);
@@ -287,6 +283,17 @@ export const LinkCard: React.FC<LinkCardProps> = ({
         {link.isPinned && (
           <div className="absolute top-2.5 right-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-lg border-2 border-black bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]">
             <Pin size={12} className="fill-black text-black" />
+          </div>
+        )}
+
+        {/* 2D Paper Sticker Decoration on top-right corner */}
+        {link.paperSticker && isPaper2DIconId(link.paperSticker) && (
+          <div
+            className={`absolute z-20 pointer-events-none select-none ${
+              link.isPinned ? 'top-9 right-1.5' : '-top-2 -right-2'
+            }`}
+          >
+            <Paper2DIcon id={link.paperSticker} size={28} />
           </div>
         )}
 
@@ -478,6 +485,13 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           ))}
         </div>
       </div>
+
+      {/* 2D Paper Sticker Decoration */}
+      {link.paperSticker && isPaper2DIconId(link.paperSticker) && (
+        <div className="shrink-0 pointer-events-none select-none">
+          <Paper2DIcon id={link.paperSticker} size={24} />
+        </div>
+      )}
 
       {/* Actions */}
       {!isSelectMode && (

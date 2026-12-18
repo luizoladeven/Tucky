@@ -137,14 +137,9 @@ export const GoProFeatureModal: React.FC<GoProFeatureModalProps> = ({
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
             className="relative w-full max-w-sm max-h-[95vh] overflow-y-auto rounded-3xl border-3 border-black bg-white p-4 sm:p-5 shadow-[6px_6px_0px_#000000] select-none text-neutral-900 z-10"
           >
-            {/* Mascot Illustration with Star and Sparkles */}
+            {/* Mascot Illustration */}
             <div className="flex justify-center mb-1">
               <div className="relative flex items-center justify-center w-20 h-20">
-                <span className="absolute -top-1 left-2 text-amber-400 text-xs animate-pulse">✦</span>
-                <span className="absolute top-0 right-3 text-amber-500 text-xs animate-pulse">★</span>
-                <span className="absolute bottom-2 -left-1 text-amber-400 text-xs">✨</span>
-                <span className="absolute top-4 -right-1 text-amber-400 text-xs">✨</span>
-
                 <svg
                   viewBox="0 0 100 100"
                   className="w-18 h-18 overflow-visible filter drop-shadow-sm"

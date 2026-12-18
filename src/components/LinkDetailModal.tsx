@@ -13,19 +13,20 @@ import {
   Pencil,
   Check,
   X,
-  Sparkles,
   Crop,
   Clock,
   Calendar,
 } from 'lucide-react';
 import { LinkIntention, LinkItem, LinkStatus, LinkWhen } from '../types';
 import { useI18n } from '../context/I18nContext';
+import { PAPER_2D_ICONS, Paper2DIcon } from './Paper2DIcons';
 import {
   INTENTION_OPTIONS,
   WHEN_OPTIONS,
   extractUrlFromSharedText,
   getLocalIsoDate,
   isImageOnlyUrl,
+  isVideoLink,
 } from '../utils/shareUtils';
 
 interface LinkDetailModalProps {
@@ -39,6 +40,7 @@ interface LinkDetailModalProps {
   onRefreshMetadata: (link: LinkItem) => Promise<void>;
   onUpdateLink: (id: string, updates: Partial<LinkItem>) => Promise<void>;
   onOpenExternal: (url: string) => void;
+  onPlayInDeck?: (link: LinkItem) => void;
   onOpenPro?: () => void;
 }
 
@@ -53,6 +55,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
   onRefreshMetadata,
   onUpdateLink,
   onOpenExternal,
+  onPlayInDeck,
   onOpenPro,
 }) => {
   const { t, country } = useI18n();
@@ -163,13 +166,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
     }
   };
 
-  const isVideo =
-    link.isVideo ||
-    link.url.includes('/reel/') ||
-    link.url.includes('tiktok.com') ||
-    link.url.includes('youtube.com') ||
-    link.url.includes('youtu.be') ||
-    link.domain.includes('instagram.com');
+  const isVideo = isVideoLink(link);
 
   return (
     <AnimatePresence>
@@ -299,9 +296,16 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                 {isVideo && (
                   <button
                     type="button"
-                    onClick={() => onOpenExternal(link.url)}
+                    onClick={() => {
+                      if (onPlayInDeck) {
+                        onClose();
+                        onPlayInDeck(link);
+                      } else {
+                        onOpenExternal(link.url);
+                      }
+                    }}
                     className="tucky-media-overlay-btn absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/85 text-black shadow-lg border-2 border-black/80 hover:scale-105 active:scale-95 transition-transform cursor-pointer"
-                    title="Reproduzir vídeo original"
+                    title="Reproduzir vídeo em tela cheia"
                   >
                     <Play size={26} className="fill-black ml-1 text-black" />
                   </button>
@@ -603,6 +607,53 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                       <span>Add</span>
                     </button>
                   )}
+                </div>
+              </div>
+
+              {/* 2D Paper Sticker Picker */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-neutral-900">
+                    {country === 'BR' ? 'Enfeite 2D (Papel)' : '2D Paper Sticker'}
+                  </span>
+                  {link.paperSticker && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateLink(link.id, { paperSticker: null })}
+                      className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      {country === 'BR' ? 'Remover' : 'Remove'}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateLink(link.id, { paperSticker: null })}
+                    className={`flex h-10 shrink-0 items-center justify-center rounded-xl border-2 border-black px-2.5 text-[10px] font-black cursor-pointer ${
+                      !link.paperSticker ? 'bg-[#FDC835] text-black' : 'bg-white text-neutral-600'
+                    }`}
+                  >
+                    {country === 'BR' ? 'Sem' : 'None'}
+                  </button>
+                  {PAPER_2D_ICONS.map((st) => {
+                    const active = link.paperSticker === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => onUpdateLink(link.id, { paperSticker: st.id })}
+                        title={country === 'BR' ? st.label : st.labelEn}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-black transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#FFE5F1] shadow-[1.5px_1.5px_0px_#000000] scale-105'
+                            : 'bg-white hover:bg-neutral-50'
+                        }`}
+                      >
+                        <Paper2DIcon id={st.id} size={24} />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

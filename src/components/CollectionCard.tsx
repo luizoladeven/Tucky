@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Collection } from '../types';
-import { IconRenderer } from './IconRenderer';
+import { IconRenderer, isDarkSwatch } from './IconRenderer';
+import { Paper2DIcon, isPaper2DIconId } from './Paper2DIcons';
 import { useI18n } from '../context/I18nContext';
 
 interface CollectionCardProps {
@@ -169,7 +170,9 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
         {/* Top row: Icon container + count */}
         <div className="flex items-start justify-between">
           <div
-            className="tucky-swatch flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_#000000] text-black"
+            className={`tucky-swatch flex h-11 w-11 items-center justify-center rounded-xl border-2 border-black shadow-[2px_2px_0px_#000000] ${
+              isDarkSwatch(collection.color) ? 'text-white' : 'text-black'
+            }`}
             style={{ backgroundColor: collection.color }}
           >
             <IconRenderer icon={collection.icon} size={22} />
@@ -187,11 +190,16 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
           </div>
         </div>
 
-        {/* Bottom row: Collection Name */}
-        <div className="mt-3">
+        {/* Bottom row: Collection Name & optional 2D Paper Sticker */}
+        <div className="mt-3 flex items-end justify-between gap-2">
           <h3 className="text-base font-black leading-snug tracking-tight text-neutral-900 group-hover:text-black line-clamp-2">
             {collection.name}
           </h3>
+          {collection.paperSticker && isPaper2DIconId(collection.paperSticker) && (
+            <div className="shrink-0 -mb-1 -mr-1 pointer-events-none select-none">
+              <Paper2DIcon id={collection.paperSticker} size={28} />
+            </div>
+          )}
         </div>
       </div>
     </motion.div>

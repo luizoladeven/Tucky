@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Sparkles, ArrowRight, ShieldCheck, Heart, Coffee } from 'lucide-react';
+import { Check, ArrowRight, ShieldCheck, Heart, Coffee } from 'lucide-react';
 import { TuckyMascot } from '../TuckyMascot';
 import { HighlighterScribble, SmileySticker, StarSticker, StickerBadge } from './LandingStickers';
 

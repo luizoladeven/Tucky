@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Printer, X, Check, Sparkles } from 'lucide-react';
+import { Download, Printer, X, Check } from 'lucide-react';
 import { NoteItem } from '../../types';
 import { getNoteFont } from './notesThemes';
 import { resolveNoteBannerUrl } from './notesBanners';
@@ -252,7 +252,7 @@ export const NoteExportModal: React.FC<NoteExportModalProps> = ({
           if (b.stickerCaption) {
             ctx.fillStyle = accentColor;
             ctx.font = `700 22px 'Caveat', cursive`;
-            ctx.fillText(`✦ ${b.stickerCaption}`, padding + 12, cursorY + 14);
+            ctx.fillText(b.stickerCaption, padding + 12, cursorY + 14);
           }
           cursorY += 54;
           continue;
@@ -477,7 +477,6 @@ export const NoteExportModal: React.FC<NoteExportModalProps> = ({
 
               {includeBranding && (
                 <div className="mt-4 flex items-center gap-1.5 text-[10px] font-semibold tracking-wide" style={{ color: theme.textMuted }}>
-                  <Sparkles size={11} />
                   <span>
                     Tucky Notes — {isBR ? 'Muito mais que notas. Seu cantinho.' : 'Not just notes. Your little space.'}
                   </span>

@@ -14,8 +14,7 @@ import {
   ChevronLeft,
   Loader2,
   Edit3,
-  Image as ImageIcon,
-  Sparkles
+  Image as ImageIcon
 } from 'lucide-react';
 import { adminApi } from '../adminApi';
 

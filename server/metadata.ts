@@ -6,6 +6,164 @@ export interface UrlMetadata {
   favicon?: string;
   domain: string;
   isVideo?: boolean;
+  videoUrl?: string;
+}
+
+const PRIVATE_HOST_RE =
+  /^(localhost|127\.|10\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[::1\]|::1)/i;
+
+export function isSafeExternalHttpUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || PRIVATE_HOST_RE.test(host) || host.endsWith('.local') || host.endsWith('.internal')) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function decodeEscapedMediaUrl(raw: string): string {
+  return raw
+    .replace(/\\u0026/gi, '&')
+    .replace(/\\u002F/gi, '/')
+    .replace(/\\\//g, '/')
+    .replace(/&amp;/g, '&')
+    .trim();
+}
+
+function extractInstagramShortcode(targetUrl: string): { kind: 'reel' | 'p' | 'tv'; code: string } | null {
+  try {
+    const u = new URL(targetUrl);
+    const match = u.pathname.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+    if (!match) return null;
+    const rawKind = match[1].toLowerCase();
+    const kind: 'reel' | 'p' | 'tv' = rawKind === 'p' ? 'p' : rawKind === 'tv' ? 'tv' : 'reel';
+    return { kind, code: match[2] };
+  } catch {
+    return null;
+  }
+}
+
+async function extractInstagramMedia(
+  targetUrl: string
+): Promise<{ videoUrl?: string; imageUrl?: string; title?: string; description?: string; isVideo?: boolean } | null> {
+  const info = extractInstagramShortcode(targetUrl);
+  if (!info) return null;
+
+  const candidatePages =
+    info.kind === 'p'
+      ? [
+          `https://www.instagram.com/p/${encodeURIComponent(info.code)}/embed/captioned/`,
+          `https://www.instagram.com/reel/${encodeURIComponent(info.code)}/embed/captioned/`,
+        ]
+      : [
+          `https://www.instagram.com/reel/${encodeURIComponent(info.code)}/embed/captioned/`,
+          `https://www.instagram.com/p/${encodeURIComponent(info.code)}/embed/captioned/`,
+        ];
+
+  const headers = {
+    'User-Agent':
+      'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'en-US,en;q=0.9,pt-BR;q=0.8',
+    Referer: 'https://www.instagram.com/',
+  };
+
+  let bestImage: string | undefined;
+  let bestTitle: string | undefined;
+  let bestDesc: string | undefined;
+
+  for (const pageUrl of candidatePages) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(pageUrl, { signal: controller.signal, headers });
+      clearTimeout(timeoutId);
+      if (!res.ok) continue;
+
+      const html = await res.text();
+
+      const videoPatterns = [
+        /"video_url"\s*:\s*"(https?:[^"]+)"/i,
+        /"playback_url"\s*:\s*"(https?:[^"]+)"/i,
+        /"contentUrl"\s*:\s*"(https?:[^"]+\.mp4[^"]*)"/i,
+        /<video[^>]+src=["'](https?:[^"']+)["']/i,
+        /<meta[^>]+property=["']og:video(?::secure_url)?["'][^>]+content=["'](https?:[^"']+)["']/i,
+      ];
+
+      let foundVideo: string | undefined;
+      for (const re of videoPatterns) {
+        const m = html.match(re);
+        if (m?.[1]) {
+          const decoded = decodeEscapedMediaUrl(m[1]);
+          if (/^https?:\/\//i.test(decoded) && isSafeExternalHttpUrl(decoded)) {
+            foundVideo = decoded;
+            break;
+          }
+        }
+      }
+
+      if (!bestImage) {
+        const imgMatch =
+          html.match(/"display_url"\s*:\s*"(https?:[^"]+)"/i) ||
+          html.match(/"thumbnail_src"\s*:\s*"(https?:[^"]+)"/i) ||
+          html.match(/<img[^>]+class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]+src=["'](https?:[^"']+)["']/i) ||
+          html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["'](https?:[^"']+)["']/i);
+        if (imgMatch?.[1]) {
+          const decodedImg = decodeEscapedMediaUrl(imgMatch[1]);
+          if (/^https?:\/\//i.test(decodedImg)) {
+            bestImage = decodedImg;
+          }
+        }
+      }
+
+      if (!bestTitle) {
+        const authorMatch =
+          html.match(/"username"\s*:\s*"([^"]+)"/i) ||
+          html.match(/class=["'][^"']*UsernameText[^"']*["'][^>]*>([^<]+)</i);
+        if (authorMatch?.[1]) {
+          bestTitle = `${decodeHtmlEntities(authorMatch[1].trim())} on Instagram`;
+        }
+      }
+
+      if (!bestDesc) {
+        const captionMatch =
+          html.match(/class=["'][^"']*Caption["'][^>]*>[\s\S]*?<a[^>]*>[^<]*<\/a>([\s\S]*?)<div/i) ||
+          html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i);
+        if (captionMatch?.[1]) {
+          const cleanText = decodeHtmlEntities(captionMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+          if (cleanText.length > 2) bestDesc = cleanText;
+        }
+      }
+
+      if (foundVideo) {
+        return {
+          videoUrl: foundVideo,
+          imageUrl: bestImage,
+          title: bestTitle,
+          description: bestDesc,
+          isVideo: true,
+        };
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  if (bestImage || bestTitle || bestDesc) {
+    return {
+      imageUrl: bestImage,
+      title: bestTitle,
+      description: bestDesc,
+      isVideo: info.kind === 'reel' || info.kind === 'tv',
+    };
+  }
+  return null;
 }
 
 // Fallback curated illustrations or photos for common domains
@@ -127,11 +285,30 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
   let imageUrl: string | undefined = undefined;
   let favicon: string = defaultFavicon;
   let isVideo = false;
+  let videoUrl: string | undefined = undefined;
+
+  if (!isSafeExternalHttpUrl(normalizedUrl)) {
+    return {
+      url: normalizedUrl,
+      title: title.slice(0, 160),
+      description: description.slice(0, 320),
+      favicon,
+      domain,
+      isVideo: false,
+    };
+  }
+
+  if (/\.(mp4|webm|mov|m4v)(?:\?|$)/i.test(normalizedUrl)) {
+    isVideo = true;
+    videoUrl = normalizedUrl;
+  }
 
   // Determine if domain is typically video
   if (
     normalizedUrl.includes('/reel/') ||
     normalizedUrl.includes('/reels/') ||
+    normalizedUrl.includes('/tv/') ||
+    domain === 'instagr.am' ||
     normalizedUrl.includes('tiktok.com') ||
     normalizedUrl.includes('youtube.com') ||
     normalizedUrl.includes('youtu.be') ||
@@ -205,6 +382,21 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
 
         if (d.video?.url || isVideo) {
           isVideo = true;
+          if (typeof d.video?.url === 'string' && d.video.url.startsWith('http')) {
+            videoUrl = d.video.url;
+          }
+        }
+
+        // For Instagram links, always try direct embed stream extraction if Microlink didn't return a video URL
+        if ((domain.includes('instagram.com') || domain === 'instagr.am') && !videoUrl) {
+          const igMedia = await extractInstagramMedia(cleanUrlForScrape);
+          if (igMedia?.videoUrl) {
+            videoUrl = igMedia.videoUrl;
+            isVideo = true;
+          }
+          if ((!imageUrl || imageUrl.includes('unsplash.com')) && igMedia?.imageUrl) {
+            imageUrl = igMedia.imageUrl;
+          }
         }
 
         // Return immediately if we got real metadata
@@ -217,12 +409,34 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
             favicon,
             domain,
             isVideo,
+            videoUrl,
           };
         }
       }
     }
   } catch (err) {
     // Continue to next tiers
+  }
+
+  // Tier 1.5: Dedicated Instagram embed video/image extraction
+  if ((domain.includes('instagram.com') || domain === 'instagr.am') && !videoUrl) {
+    const igMedia = await extractInstagramMedia(cleanUrlForScrape);
+    if (igMedia) {
+      if (igMedia.videoUrl) {
+        videoUrl = igMedia.videoUrl;
+        isVideo = true;
+      }
+      if (igMedia.isVideo) isVideo = true;
+      if (igMedia.imageUrl && (!imageUrl || imageUrl.includes('unsplash.com'))) {
+        imageUrl = igMedia.imageUrl;
+      }
+      if (igMedia.title && title.includes('Instagram Post')) {
+        title = igMedia.title;
+      }
+      if (igMedia.description && description.startsWith('Bookmark saved')) {
+        description = igMedia.description;
+      }
+    }
   }
 
   // Tier 2: YouTube / TikTok specialized oEmbed
@@ -343,6 +557,17 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
           favicon = rawFavicon;
         }
       }
+      // Extract og:video
+      const ogVideoMatch =
+        html.match(/<meta\s+property=["']og:video(?::secure_url|:url)?["']\s+content=["']([^"']+)["']/i) ||
+        html.match(/<meta\s+content=["']([^"']+)["']\s+property=["']og:video(?::secure_url|:url)?["']/i);
+      if (ogVideoMatch && ogVideoMatch[1]) {
+        const rawVideo = ogVideoMatch[1].trim();
+        if (rawVideo.startsWith('http')) {
+          videoUrl = rawVideo;
+          isVideo = true;
+        }
+      }
     }
   } catch (err) {
     // Graceful fallback
@@ -361,6 +586,7 @@ export async function fetchUrlMetadata(rawUrl: string): Promise<UrlMetadata> {
     favicon,
     domain,
     isVideo,
+    videoUrl,
   };
 }
 
