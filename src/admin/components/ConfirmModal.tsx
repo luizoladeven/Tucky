@@ -57,8 +57,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         };
       case 'warning':
         return {
-          iconBg: 'bg-amber-100 text-amber-700',
-          btnBg: 'bg-[#FFE600] hover:bg-[#FDD835] text-black',
+          iconBg: 'bg-pink-100 text-pink-700',
+          btnBg: 'bg-[#F26398] hover:bg-[#F26398] text-white',
           border: 'border-black',
         };
       case 'primary':
@@ -104,8 +104,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         {children && <div className="mb-4">{children}</div>}
 
         {warningNote && (
-          <div className="mb-4 rounded-xl border-2 border-amber-500 bg-amber-50 p-3 text-xs font-semibold text-amber-900 flex items-start gap-2">
-            <AlertTriangle size={16} className="shrink-0 text-amber-600 mt-0.5" />
+          <div className="mb-4 rounded-xl border-2 border-pink-500 bg-pink-50 p-3 text-xs font-semibold text-pink-900 flex items-start gap-2">
+            <AlertTriangle size={16} className="shrink-0 text-pink-600 mt-0.5" />
             <span>{warningNote}</span>
           </div>
         )}

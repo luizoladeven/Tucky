@@ -38,7 +38,7 @@ export const MainHeader: React.FC<MainHeaderProps> = ({
         {onOpenLanding && (
           <button
             onClick={onOpenLanding}
-            className="flex h-11 sm:h-12 items-center gap-1.5 rounded-2xl border-2.5 border-black bg-[#FDC835] px-3.5 text-xs font-black uppercase tracking-wider text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-[#ffcf40] cursor-pointer"
+            className="flex h-11 sm:h-12 items-center gap-1.5 rounded-2xl border-2.5 border-black bg-[#F26398] px-3.5 text-xs font-black uppercase tracking-wider text-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] transition-all hover:bg-[#E04B83] cursor-pointer"
             title="Landing Page / Site Oficial"
           >
             <DuotoneGlobeIcon size={17} />

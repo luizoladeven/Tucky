@@ -5,7 +5,7 @@ export const StickerBadge: React.FC<{
   color?: string;
   rotate?: number;
   className?: string;
-}> = ({ children, color = '#FFC400', rotate = 0, className = '' }) => {
+}> = ({ children, color = '#F26398', rotate = 0, className = '' }) => {
   return (
     <span
       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-black font-black text-xs shadow-[2px_2px_0px_#111111] select-none ${className}`}
@@ -92,7 +92,7 @@ export const StarSticker: React.FC<{
   size?: number;
   rotate?: number;
   className?: string;
-}> = ({ color = '#FFC400', size = 32, rotate = 0, className = '' }) => {
+}> = ({ color = '#F26398', size = 32, rotate = 0, className = '' }) => {
   return (
     <div
       className={`inline-flex items-center justify-center select-none ${className}`}

@@ -141,7 +141,7 @@ export const QuickSaveBar: React.FC<QuickSaveBarProps> = ({
         <button
           type="submit"
           disabled={isLoading}
-          className="flex h-[50px] w-[50px] sm:h-[52px] sm:w-[52px] shrink-0 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] text-black shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3e] transition-all disabled:opacity-70 cursor-pointer"
+          className="flex h-[50px] w-[50px] sm:h-[52px] sm:w-[52px] shrink-0 items-center justify-center rounded-2xl border-2.5 border-black bg-[#F26398] text-white shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#E04B83] transition-all disabled:opacity-70 cursor-pointer"
           aria-label={t.save}
           title={t.save}
         >

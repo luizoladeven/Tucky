@@ -111,7 +111,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'open':
-        return <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-black text-amber-800 border border-amber-300">Aberto</span>;
+        return <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-[10px] font-black text-pink-800 border border-pink-300">Aberto</span>;
       case 'in_progress':
         return <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-black text-blue-800 border border-blue-300">Em Andamento</span>;
       case 'resolved':
@@ -129,7 +129,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
-            <MessageSquare size={24} className="text-[#FFE600] fill-black stroke-black" />
+            <MessageSquare size={24} className="text-[#F26398] fill-black stroke-black" />
             Feedbacks & Suporte dos Usuários
             {unreadTotal > 0 && (
               <span className="rounded-full bg-red-500 px-2.5 py-0.5 text-xs font-black text-white">
@@ -162,7 +162,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
               </div>
               <button
                 type="submit"
-                className="rounded-xl border-2 border-black bg-[#FFE600] px-3.5 py-2 text-xs font-black text-black shadow-[2px_2px_0px_#000000]"
+                className="rounded-xl border-2 border-black bg-[#F26398] px-3.5 py-2 text-xs font-black text-white shadow-[2px_2px_0px_#000000]"
               >
                 Buscar
               </button>
@@ -173,7 +173,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                 onClick={() => setStatusFilter('')}
                 className={`rounded-xl px-3 py-1.5 text-[11px] font-black border-2 transition-all ${
                   statusFilter === ''
-                    ? 'tucky-admin-seg-active border-black bg-black text-white shadow-[2px_2px_0px_#FFE600]'
+                    ? 'tucky-admin-seg-active border-black bg-black text-white shadow-[2px_2px_0px_#F26398]'
                     : 'border-black/20 bg-neutral-50 text-neutral-600 hover:border-black'
                 }`}
               >
@@ -183,7 +183,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                 onClick={() => setStatusFilter('open')}
                 className={`rounded-xl px-3 py-1.5 text-[11px] font-black border-2 transition-all ${
                   statusFilter === 'open'
-                    ? 'border-black bg-amber-400 text-black shadow-[2px_2px_0px_#000000]'
+                    ? 'border-black bg-pink-400 text-black shadow-[2px_2px_0px_#000000]'
                     : 'border-black/20 bg-neutral-50 text-neutral-600 hover:border-black'
                 }`}
               >
@@ -250,7 +250,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                     key={f.id}
                     onClick={() => setSelectedId(f.id)}
                     className={`p-4 cursor-pointer transition-all hover:bg-neutral-50 relative ${
-                      isSelected ? 'tucky-admin-feedback-selected bg-amber-50/80 border-l-4 border-l-black' : ''
+                      isSelected ? 'tucky-admin-feedback-selected bg-pink-50/80 border-l-4 border-l-black' : ''
                     } ${f.hasUnread ? 'bg-blue-50/40' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-1">
@@ -304,7 +304,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
               ) : details ? (
                 <>
                   {/* Header */}
-                  <div className="p-4 border-b-2 border-black flex items-center justify-between bg-[#FAF6EE] rounded-t-2xl">
+                  <div className="p-4 border-b-2 border-black flex items-center justify-between bg-[#FADCE8] rounded-t-2xl">
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => setSelectedId(null)}
@@ -335,7 +335,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                           </div>
                           <div
                             className={`max-w-[80%] rounded-2xl border-2 border-black p-3.5 text-xs font-medium shadow-[2px_2px_0px_#000000] ${
-                              isAdmin ? 'bg-[#FFE600] text-black rounded-tr-xs' : 'bg-white text-neutral-900 rounded-tl-xs'
+                              isAdmin ? 'bg-[#F26398] text-white rounded-tr-xs' : 'bg-white text-neutral-900 rounded-tl-xs'
                             }`}
                           >
                             <p className="whitespace-pre-wrap">{m.message}</p>
@@ -357,7 +357,7 @@ export function FeedbacksView({ onUpdateUnreadCount }: FeedbacksViewProps) {
                     <button
                       type="submit"
                       disabled={isSending || !replyText.trim()}
-                      className="rounded-xl border-2 border-black bg-[#FFE600] px-5 py-3 text-xs font-black text-black shadow-[2px_2px_0px_#000000] disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="rounded-xl border-2 border-black bg-[#F26398] px-5 py-3 text-xs font-black text-white shadow-[2px_2px_0px_#000000] disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Send size={16} />
                       <span>Responder</span>

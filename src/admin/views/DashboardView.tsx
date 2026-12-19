@@ -115,7 +115,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
           </div>
 
           {/* Pro Users */}
-          <div className="tucky-admin-kpi-pro rounded-2xl border-2 border-black bg-[#FFE600] p-3.5 shadow-[3px_3px_0px_#000000]">
+          <div className="tucky-admin-kpi-pro rounded-2xl border-2 border-black bg-[#F26398] p-3.5 shadow-[3px_3px_0px_#000000]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-black text-black">Usuários Pro</span>
               <div className="tucky-admin-kpi-pro-icon flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-white">
@@ -142,8 +142,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
           <div className="rounded-2xl border-2 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-extrabold text-neutral-600">Coleções</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-amber-100">
-                <Folder size={14} className="text-amber-800" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-pink-100">
+                <Folder size={14} className="text-pink-800" />
               </div>
             </div>
             <div className="text-2xl font-black text-neutral-900">{data.content.totalCollections}</div>
@@ -174,17 +174,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 rounded-2xl border-2 border-black/10 bg-[#FAF6EE]">
+            <div className="flex items-center justify-between p-3 rounded-2xl border-2 border-black/10 bg-[#FADCE8]">
               <div>
                 <div className="text-xs font-black text-neutral-900">Últimas 24 Horas</div>
                 <div className="text-[10px] text-neutral-500 font-medium">Novas contas criadas hoje</div>
               </div>
-              <span className="rounded-xl border-2 border-black bg-[#FFE600] px-3 py-1 text-sm font-black text-black shadow-[1px_1px_0px_#000000]">
+              <span className="rounded-xl border-2 border-black bg-[#F26398] px-3 py-1 text-sm font-black text-white shadow-[1px_1px_0px_#000000]">
                 +{data.users.new24h}
               </span>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-2xl border-2 border-black/10 bg-[#FAF6EE]">
+            <div className="flex items-center justify-between p-3 rounded-2xl border-2 border-black/10 bg-[#FADCE8]">
               <div>
                 <div className="text-xs font-black text-neutral-900">Últimos 7 Dias</div>
                 <div className="text-[10px] text-neutral-500 font-medium">Cadastros nesta semana</div>
@@ -194,7 +194,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
               </span>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-2xl border-2 border-black/10 bg-[#FAF6EE]">
+            <div className="flex items-center justify-between p-3 rounded-2xl border-2 border-black/10 bg-[#FADCE8]">
               <div>
                 <div className="text-xs font-black text-neutral-900">Últimos 30 Dias</div>
                 <div className="text-[10px] text-neutral-500 font-medium">Crescimento mensal</div>
@@ -208,7 +208,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
           <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs font-semibold text-neutral-600">
             <span>Contas Bloqueadas:</span>
             <div className="flex gap-2">
-              <span className="text-amber-700 font-bold">{data.users.suspended} suspensas</span>
+              <span className="text-pink-700 font-bold">{data.users.suspended} suspensas</span>
               <span>•</span>
               <span className="text-rose-700 font-bold">{data.users.banned} banidas</span>
             </div>
@@ -236,7 +236,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                 />
                 <div
                   style={{ width: `${Math.max(2, proPercent)}%` }}
-                  className="bg-[#FFE600] border-l-2 border-black transition-all duration-500"
+                  className="bg-[#F26398] border-l-2 border-black transition-all duration-500"
                 />
               </div>
             </div>
@@ -249,12 +249,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                 <div className="text-[10px] text-neutral-600 font-medium">Uso pessoal</div>
               </div>
 
-              <div className="tucky-admin-pro-mini p-3 rounded-2xl border-2 border-black bg-[#FFE600]/30 text-left">
-                <div className="text-[10px] font-black text-amber-900 uppercase flex items-center gap-1">
-                  <Crown size={12} className="fill-amber-900" /> Pro
+              <div className="tucky-admin-pro-mini p-3 rounded-2xl border-2 border-black bg-[#F26398]/30 text-left">
+                <div className="text-[10px] font-black text-pink-900 uppercase flex items-center gap-1">
+                  <Crown size={12} className="fill-pink-900" /> Pro
                 </div>
                 <div className="text-xl font-black text-neutral-900 mt-0.5">{data.plans.pro}</div>
-                <div className="text-[10px] text-amber-900 font-medium">Recursos ilimitados</div>
+                <div className="text-[10px] text-pink-900 font-medium">Recursos ilimitados</div>
               </div>
             </div>
 
@@ -283,7 +283,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
 
             <div className="flex items-center justify-between py-2 border-b border-neutral-100">
               <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-amber-500" />
+                <div className="h-2 w-2 rounded-full bg-pink-500" />
                 <span className="text-xs font-bold text-neutral-800">Pastas de Coleções</span>
               </div>
               <span className="text-xs font-black text-neutral-900">{data.content.totalCollections}</span>
@@ -373,10 +373,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                       className={`w-full max-w-[28px] rounded-t-md border-t-2 border-x-2 border-black transition-all ${
                         isPositive
                           ? activeChartMetric === 'users'
-                            ? 'bg-[#FFE600] group-hover:bg-[#FDD835]'
+                            ? 'bg-[#F26398] group-hover:bg-[#F26398]'
                             : activeChartMetric === 'links'
                             ? 'bg-blue-400 group-hover:bg-blue-500'
-                            : 'bg-amber-400 group-hover:bg-amber-500'
+                            : 'bg-pink-400 group-hover:bg-pink-500'
                           : 'bg-neutral-200'
                       }`}
                     />
@@ -431,7 +431,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateToUsers 
                     <div className="h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
                       <div
                         style={{ width: `${Math.max(percent, 5)}%` }}
-                        className="h-full rounded-full bg-[#FFE600] border-r border-black"
+                        className="h-full rounded-full bg-[#F26398] border-r border-black"
                       />
                     </div>
                   </div>

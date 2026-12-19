@@ -107,7 +107,7 @@ export const BillingView: React.FC = () => {
         );
       case 'past_due':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-600 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+          <span className="inline-flex items-center gap-1 rounded-full border border-pink-600 bg-pink-100 px-2.5 py-0.5 text-xs font-bold text-pink-800">
             <AlertTriangle size={12} className="stroke-[2.5]" />
             Atrasado
           </span>
@@ -134,7 +134,7 @@ export const BillingView: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-black tracking-tight text-neutral-900 flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000]">
               <CreditCard className="text-black stroke-[2.5]" size={18} />
             </div>
             Assinaturas & Faturamento
@@ -161,7 +161,7 @@ export const BillingView: React.FC = () => {
           <div className="rounded-2xl border-3 border-black bg-white p-5 shadow-[3px_3px_0px_#000000]">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-neutral-500">MRR Estimado</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-[#FFE600]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-[#F26398]">
                 <TrendingUp size={16} className="text-black stroke-[2.5]" />
               </div>
             </div>
@@ -211,8 +211,8 @@ export const BillingView: React.FC = () => {
           <div className="rounded-2xl border-3 border-black bg-white p-5 shadow-[3px_3px_0px_#000000]">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-neutral-500">Inadimplentes / Cancelados</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-amber-300">
-                <AlertTriangle size={16} className="text-amber-950 stroke-[2.5]" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-pink-300">
+                <AlertTriangle size={16} className="text-pink-950 stroke-[2.5]" />
               </div>
             </div>
             <div className="mt-3 text-2xl font-black text-neutral-900">
@@ -236,7 +236,7 @@ export const BillingView: React.FC = () => {
               placeholder="Buscar por e-mail, nome, ID do usuário ou ID Assinatura..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] pl-9 pr-4 py-2 text-xs font-bold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#FFE600]"
+              className="w-full rounded-xl border-2 border-black bg-[#FADCE8] pl-9 pr-4 py-2 text-xs font-bold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#F26398]"
             />
           </div>
 
@@ -294,7 +294,7 @@ export const BillingView: React.FC = () => {
         <div className="overflow-hidden rounded-2xl border-3 border-black bg-white shadow-[3px_3px_0px_#000000]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b-2 border-black bg-[#FAF6EE] text-[11px] font-black uppercase text-neutral-600">
+              <thead className="border-b-2 border-black bg-[#FADCE8] text-[11px] font-black uppercase text-neutral-600">
                 <tr>
                   <th className="px-4 py-3">Usuário</th>
                   <th className="px-4 py-3">Plano</th>
@@ -316,7 +316,7 @@ export const BillingView: React.FC = () => {
                       {/* User Info */}
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-black bg-[#FFE600] font-black text-neutral-900 shadow-[1px_1px_0px_#000000]">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-black bg-[#F26398] font-black text-white shadow-[1px_1px_0px_#000000]">
                             {sub.userName.charAt(0).toUpperCase()}
                           </div>
                           <div>
@@ -332,7 +332,7 @@ export const BillingView: React.FC = () => {
                         <div className="flex flex-col items-start gap-1">
                           <span
                             className={`inline-flex items-center rounded-md border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                              sub.plan === 'annual' ? 'bg-[#FFE600] text-black' : 'bg-neutral-100 text-neutral-800'
+                              sub.plan === 'annual' ? 'bg-[#F26398] text-white' : 'bg-neutral-100 text-neutral-800'
                             }`}
                           >
                             {sub.plan === 'annual' ? '👑 Anual' : '⚡ Mensal'}
@@ -348,7 +348,7 @@ export const BillingView: React.FC = () => {
                       <td className="px-4 py-3.5">
                         {getStatusBadge(sub.status)}
                         {sub.cancelAtPeriodEnd && (
-                          <div className="mt-1 text-[10px] font-bold text-amber-700">
+                          <div className="mt-1 text-[10px] font-bold text-pink-700">
                             Cancela no fim do período
                           </div>
                         )}
@@ -400,7 +400,7 @@ export const BillingView: React.FC = () => {
           </div>
 
           {/* Table Footer */}
-          <div className="flex items-center justify-between border-t-2 border-black bg-[#FAF6EE] px-4 py-3 text-xs font-bold text-neutral-600">
+          <div className="flex items-center justify-between border-t-2 border-black bg-[#FADCE8] px-4 py-3 text-xs font-bold text-neutral-600">
             <span>
               Total de registros: <span className="font-black text-neutral-900">{data.total}</span>
             </span>

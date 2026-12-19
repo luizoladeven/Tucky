@@ -465,7 +465,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
             <button
               type="button"
               onClick={() => onCreateBlankNote()}
-              className="flex h-11 items-center gap-1.5 rounded-2xl border-2 border-black bg-[#FFC629] px-3.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#FFD54A] cursor-pointer whitespace-nowrap shrink-0"
+              className="flex h-11 items-center gap-1.5 rounded-2xl border-2 border-black bg-[#F26398] px-3.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#E04B83] cursor-pointer whitespace-nowrap shrink-0"
               aria-label={isBR ? 'Escrever nota' : 'New note'}
             >
               <Plus size={17} strokeWidth={2.8} />
@@ -609,7 +609,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
             <button
               type="button"
               onClick={onRetry}
-              className="mt-3 rounded-xl border-2 border-black bg-[#FFC629] px-4 py-2 text-xs font-black text-black cursor-pointer"
+              className="mt-3 rounded-xl border-2 border-black bg-[#F26398] px-4 py-2 text-xs font-black text-white cursor-pointer"
             >
               {isBR ? 'Tentar novamente' : 'Retry'}
             </button>
@@ -645,7 +645,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
               <button
                 type="button"
                 onClick={() => onCreateBlankNote()}
-                className="flex min-h-[44px] items-center gap-2 rounded-2xl border-2 border-black bg-[#FFC629] px-5 py-2.5 text-xs font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
+                className="flex min-h-[44px] items-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] px-5 py-2.5 text-xs font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
               >
                 <Plus size={16} strokeWidth={2.8} />
                 <span>{isBR ? 'Escrever primeira página' : 'Write first page'}</span>
@@ -674,7 +674,7 @@ export const NotesLibraryView: React.FC<NotesLibraryViewProps> = ({
           onClick={() => setShowTemplatesDrawer(false)}
         >
           <div
-            className="tucky-notes-surface flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FAF6EE] sm:rounded-3xl"
+            className="tucky-notes-surface flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FADCE8] sm:rounded-3xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto my-2 h-1.5 w-10 rounded-full bg-black/20 sm:hidden" />

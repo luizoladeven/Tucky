@@ -32,7 +32,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           <SmileySticker color="#F53B78" size={48} rotate={12} expression="happy" />
         </div>
         <div className="hidden sm:block absolute top-28 left-6 pointer-events-none">
-          <StarSticker color="#FFC400" size={36} rotate={-15} />
+          <StarSticker color="#F26398" size={36} rotate={-15} />
         </div>
         <div className="hidden md:block absolute top-1/2 right-4 pointer-events-none">
           <SmileySticker color="#35C96B" size={42} rotate={-8} expression="wink" />
@@ -65,7 +65,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   <br />
                   <span className="relative inline-block mt-1">
                     Menos onde salvou.
-                    <HighlighterScribble color="#FFC400" />
+                    <HighlighterScribble color="#F26398" />
                   </span>
                 </>
               ) : (
@@ -74,7 +74,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   <br />
                   <span className="relative inline-block mt-1">
                     Except where you saved it.
-                    <HighlighterScribble color="#FFC400" />
+                    <HighlighterScribble color="#F26398" />
                   </span>
                 </>
               )}
@@ -100,7 +100,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
             >
               <button
                 onClick={onGetStarted}
-                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl border-3 border-black bg-[#FFC400] text-base md:text-lg font-black text-neutral-900 shadow-[4px_4px_0px_#111111] hover:bg-[#ffd23d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer group"
+                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl border-3 border-black bg-[#F26398] text-base md:text-lg font-black text-white shadow-[4px_4px_0px_#111111] hover:bg-[#E04B83] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer group"
               >
                 <span>{isBR ? 'Começar grátis' : 'Start for free'}</span>
                 <ArrowRight
@@ -147,14 +147,14 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 {/* Card header with mascot and search simulation */}
                 <div className="flex items-center justify-between pb-3 border-b-2 border-black">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl border-2 border-black bg-[#FFC400] flex items-center justify-center shadow-[1px_1px_0px_#111111]">
+                    <div className="w-8 h-8 rounded-xl border-2 border-black bg-[#F26398] flex items-center justify-center shadow-[1px_1px_0px_#111111]">
                       <TuckyMascot size={20} expression="happy" />
                     </div>
                     <span className="font-black text-sm tracking-tight">Tucky Vault</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-full border border-black bg-[#F53B78]" />
-                    <span className="w-3 h-3 rounded-full border border-black bg-[#FFC400]" />
+                    <span className="w-3 h-3 rounded-full border border-black bg-[#F26398]" />
                     <span className="w-3 h-3 rounded-full border border-black bg-[#35C96B]" />
                   </div>
                 </div>
@@ -171,7 +171,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 {/* Collection folder cards stack */}
                 <div className="mt-3 space-y-2.5">
                   {/* Item 1: Receitas / Design tools */}
-                  <div className="rounded-2xl border-2 border-black p-3 bg-[#FCF8ED] shadow-[2px_2px_0px_#111111] flex items-start gap-3 hover:-translate-y-0.5 transition-transform">
+                  <div className="rounded-2xl border-2 border-black p-3 bg-[#FADCE8] shadow-[2px_2px_0px_#111111] flex items-start gap-3 hover:-translate-y-0.5 transition-transform">
                     <div className="w-10 h-10 rounded-xl border-2 border-black bg-[#F53B78] flex items-center justify-center text-white shrink-0 shadow-[1px_1px_0px_#111111]">
                       <Bookmark size={18} strokeWidth={2.5} />
                     </div>
@@ -188,7 +188,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                         instagram.com/reel/C8a9f...
                       </span>
                       <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full border border-black bg-[#FFC400]">
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full border border-black bg-[#F26398]">
                           #receitas
                         </span>
                         <span className="text-[10px] font-bold text-neutral-500">
@@ -199,7 +199,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   </div>
 
                   {/* Item 2: Dev / Tech */}
-                  <div className="rounded-2xl border-2 border-black p-3 bg-[#FCF8ED] shadow-[2px_2px_0px_#111111] flex items-start gap-3 hover:-translate-y-0.5 transition-transform">
+                  <div className="rounded-2xl border-2 border-black p-3 bg-[#FADCE8] shadow-[2px_2px_0px_#111111] flex items-start gap-3 hover:-translate-y-0.5 transition-transform">
                     <div className="w-10 h-10 rounded-xl border-2 border-black bg-[#4E82FF] flex items-center justify-center text-white shrink-0 shadow-[1px_1px_0px_#111111]">
                       <ExternalLink size={18} strokeWidth={2.5} />
                     </div>
@@ -230,7 +230,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 {/* Floating mascot dialogue tag at bottom corner */}
                 <div className="mt-3 flex items-center gap-2 pt-2 border-t-2 border-neutral-200">
                   <TuckyMascot size={28} expression="happy" />
-                  <div className="text-[11px] font-black text-neutral-800 bg-[#FFC400]/40 px-2.5 py-1 rounded-lg border border-black/20">
+                  <div className="text-[11px] font-black text-neutral-800 bg-[#F26398]/40 px-2.5 py-1 rounded-lg border border-black/20">
                     {isBR ? '“Achei em 0.02 segundos!”' : '“Found it in 0.02 seconds!”'}
                   </div>
                 </div>

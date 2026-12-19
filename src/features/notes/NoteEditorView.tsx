@@ -699,7 +699,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                   setIsPreviewMode(false);
                   setStudioTab(null);
                 }}
-                className="flex h-9 items-center gap-1.5 rounded-full bg-[#FFC629] px-4 text-xs font-black text-black shadow-sm hover:bg-[#FFD54A] transition-colors cursor-pointer"
+                className="flex h-9 items-center gap-1.5 rounded-full bg-[#F26398] px-4 text-xs font-black text-white shadow-sm hover:bg-[#E04B83] transition-colors cursor-pointer"
               >
                 <Edit3 size={14} strokeWidth={2.5} />
                 <span>{isBR ? 'Editar' : 'Edit'}</span>
@@ -741,7 +741,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                 <button
                   type="button"
                   onClick={onManualSave}
-                  className="flex h-9 items-center gap-1 rounded-full bg-[#FFC629] px-3.5 text-xs font-black text-black shadow-sm hover:bg-[#FFD54A] cursor-pointer"
+                  className="flex h-9 items-center gap-1 rounded-full bg-[#F26398] px-3.5 text-xs font-black text-white shadow-sm hover:bg-[#E04B83] cursor-pointer"
                 >
                   {saveState === 'saving' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} strokeWidth={3} />}
                   <span>{isBR ? 'Salvar' : 'Save'}</span>
@@ -1521,13 +1521,13 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                         <div
                           className="relative h-14 w-16 overflow-hidden rounded-xl border-2 transition-all"
                           style={{
-                            borderColor: selected ? '#FFC629' : theme.border,
+                            borderColor: selected ? '#F26398' : theme.border,
                             backgroundColor: tItem.cardSurface,
                           }}
                         >
                           {thumbUrl && <img src={thumbUrl} alt={tItem.name} className="h-full w-full object-cover" />}
                           {selected && (
-                            <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#FFC629] text-black">
+                            <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F26398] text-white">
                               <Check size={10} strokeWidth={3.5} />
                             </span>
                           )}
@@ -1556,7 +1556,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                           onClick={() => setFontTarget(tMode)}
                           className="rounded-md px-1.5 py-0.5 font-bold cursor-pointer"
                           style={{
-                            backgroundColor: fontTarget === tMode ? '#FFC629' : theme.elevatedSurface,
+                            backgroundColor: fontTarget === tMode ? '#F26398' : theme.elevatedSurface,
                             color: fontTarget === tMode ? '#0A0A0A' : theme.textSecondary,
                           }}
                         >
@@ -1576,7 +1576,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                           onClick={() => handleSelectFont(f.id)}
                           className="flex h-10 min-w-[46px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 cursor-pointer"
                           style={{
-                            borderColor: isSel ? '#FFC629' : theme.border,
+                            borderColor: isSel ? '#F26398' : theme.border,
                             backgroundColor: isSel ? theme.elevatedSurface : 'transparent',
                             color: theme.textPrimary,
                           }}
@@ -1736,7 +1736,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                       className="rounded-lg border px-2 py-1 text-[10px] font-bold uppercase cursor-pointer"
                       style={{
                         borderColor: theme.border,
-                        backgroundColor: (note.fontConfig?.sizeScale || 'md') === sz ? '#FFC629' : 'transparent',
+                        backgroundColor: (note.fontConfig?.sizeScale || 'md') === sz ? '#F26398' : 'transparent',
                         color: (note.fontConfig?.sizeScale || 'md') === sz ? '#0A0A0A' : theme.textSecondary,
                       }}
                     >
@@ -1751,7 +1751,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                       className="rounded-lg border p-1.5 cursor-pointer"
                       style={{
                         borderColor: theme.border,
-                        backgroundColor: globalAlign === al ? '#FFC629' : 'transparent',
+                        backgroundColor: globalAlign === al ? '#F26398' : 'transparent',
                         color: globalAlign === al ? '#0A0A0A' : theme.textSecondary,
                       }}
                     >
@@ -1803,7 +1803,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                 {giphyConfigured && (
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#FFC629] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
+                    className="rounded-xl bg-[#F26398] px-3 py-1.5 text-xs font-black text-white cursor-pointer"
                   >
                     {isBR ? 'Buscar' : 'Go'}
                   </button>
@@ -1825,7 +1825,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                     onClick={() => setGifTabMode(m.id)}
                     className="rounded-lg px-2.5 py-1 shrink-0 cursor-pointer"
                     style={{
-                      backgroundColor: gifTabMode === m.id ? '#FFC629' : theme.elevatedSurface,
+                      backgroundColor: gifTabMode === m.id ? '#F26398' : theme.elevatedSurface,
                       color: gifTabMode === m.id ? '#0A0A0A' : theme.textSecondary,
                     }}
                   >
@@ -1843,7 +1843,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                       onClick={() => setGifCategory(cat)}
                       className="rounded-full border px-2.5 py-0.5 uppercase font-bold cursor-pointer"
                       style={{
-                        borderColor: gifCategory === cat ? '#FFC629' : theme.border,
+                        borderColor: gifCategory === cat ? '#F26398' : theme.border,
                         color: theme.textPrimary,
                       }}
                     >
@@ -1971,7 +1971,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                     {isActive && (
                       <span
                         className="absolute top-0 left-3 right-3 h-0.5 rounded-full"
-                        style={{ backgroundColor: '#FFC629' }}
+                        style={{ backgroundColor: '#F26398' }}
                       />
                     )}
                   </button>
@@ -1985,7 +1985,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
       {/* MODAL: BANNER PICKER & CUSTOM UPLOAD */}
       {isBannerModalOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4" onClick={() => setIsBannerModalOpen(false)}>
-          <div className="tucky-notes-surface flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FAF6EE] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+          <div className="tucky-notes-surface flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FADCE8] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5">
               <h3 className="text-base font-black text-neutral-900">
                 {isBR ? 'Escolher Banner da Nota' : 'Choose Note Banner'}
@@ -2047,7 +2047,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                   type="button"
                   onClick={() => setBannerCategory(cat.id)}
                   className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold cursor-pointer ${
-                    bannerCategory === cat.id ? 'border-black bg-[#FFC629] text-black' : 'border-black/15 bg-white text-neutral-700'
+                    bannerCategory === cat.id ? 'border-black bg-[#F26398] text-white' : 'border-black/15 bg-white text-neutral-700'
                   }`}
                 >
                   {cat.label}
@@ -2069,7 +2069,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                       type="button"
                       onClick={() => setPreviewBanner({ type: 'preset', presetId: preset.id, overlayTag: previewBanner?.overlayTag })}
                       className={`overflow-hidden rounded-2xl border-2 text-left cursor-pointer ${
-                        selected ? 'border-[#FFC629] ring-2 ring-[#FFC629]/40' : 'border-black/15'
+                        selected ? 'border-[#F26398] ring-2 ring-[#F26398]/40' : 'border-black/15'
                       }`}
                     >
                       <img src={preset.src} alt={preset.labelEn} className="h-24 w-full object-cover" />
@@ -2096,7 +2096,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                   onChangeNote((prev) => ({ ...prev, banner: previewBanner?.type === 'none' ? null : previewBanner }));
                   setIsBannerModalOpen(false);
                 }}
-                className="rounded-xl border-2 border-black bg-[#FFC629] px-5 py-2 text-xs font-black text-black cursor-pointer"
+                className="rounded-xl border-2 border-black bg-[#F26398] px-5 py-2 text-xs font-black text-white cursor-pointer"
               >
                 {isBR ? 'Aplicar Banner' : 'Apply Banner'}
               </button>
@@ -2108,7 +2108,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
       {/* MODAL: ALL 8 THEMES */}
       {isAllThemesOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4" onClick={() => setIsAllThemesOpen(false)}>
-          <div className="tucky-notes-surface flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FAF6EE] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+          <div className="tucky-notes-surface flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FADCE8] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5">
               <h3 className="text-base font-black text-neutral-900">{isBR ? 'Todos os Temas' : 'All Note Themes'}</h3>
               <button type="button" onClick={() => setIsAllThemesOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-xl border border-black/15 bg-white text-neutral-800 cursor-pointer">
@@ -2131,11 +2131,11 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                       setIsAllThemesOpen(false);
                     }}
                     className={`tucky-note-themed overflow-hidden rounded-2xl border-2 text-left cursor-pointer ${
-                      selected ? 'ring-2 ring-[#FFC629]' : ''
+                      selected ? 'ring-2 ring-[#F26398]' : ''
                     }`}
                     style={{
                       backgroundColor: tItem.cardSurface,
-                      borderColor: selected ? '#FFC629' : tItem.border,
+                      borderColor: selected ? '#F26398' : tItem.border,
                       color: tItem.textPrimary,
                       ['--note-text-primary' as any]: tItem.textPrimary,
                     }}
@@ -2161,7 +2161,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
       {/* MODAL: ALL STICKERS & 16 CATEGORIES */}
       {isAllStickersOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4" onClick={() => setIsAllStickersOpen(false)}>
-          <div className="tucky-notes-surface flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FAF6EE] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+          <div className="tucky-notes-surface flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FADCE8] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5">
               <h3 className="text-base font-black text-neutral-900">
                 {isBR ? 'Biblioteca de Adesivos e Ícones' : 'Stickers & Icons Library'}
@@ -2201,7 +2201,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                     type="button"
                     onClick={() => setStickerCategory(cat.id)}
                     className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold cursor-pointer ${
-                      stickerCategory === cat.id ? 'border-black bg-[#FFC629] text-black' : 'border-black/15 bg-white text-neutral-700'
+                      stickerCategory === cat.id ? 'border-black bg-[#F26398] text-white' : 'border-black/15 bg-white text-neutral-700'
                     }`}
                   >
                     {isBR ? cat.labelPt : cat.labelEn}
@@ -2232,7 +2232,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
       {/* MODAL: EMBED URL OR SAVED TUCKY LINK */}
       {isLinkModalOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4" onClick={() => setIsLinkModalOpen(false)}>
-          <div className="tucky-notes-surface flex max-h-[84vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FAF6EE] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+          <div className="tucky-notes-surface flex max-h-[84vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-2 border-black bg-[#FADCE8] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5">
               <h3 className="text-base font-black text-neutral-900">
                 {isBR ? 'Incorporar Link na Nota' : 'Embed Link Card'}
@@ -2257,7 +2257,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                 <button
                   type="submit"
                   disabled={isFetchingLink}
-                  className="rounded-xl border-2 border-black bg-[#FFC629] px-4 py-2 text-xs font-black text-black cursor-pointer"
+                  className="rounded-xl border-2 border-black bg-[#F26398] px-4 py-2 text-xs font-black text-white cursor-pointer"
                 >
                   {isFetchingLink ? '...' : (isBR ? 'Adicionar' : 'Add')}
                 </button>
@@ -2293,7 +2293,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                       {lnk.imageUrl ? (
                         <img src={lnk.imageUrl} alt={lnk.title} className="h-11 w-14 shrink-0 rounded-xl object-cover" />
                       ) : (
-                        <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                        <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-xl bg-pink-100 text-pink-700">
                           <Link2 size={16} />
                         </div>
                       )}
@@ -2342,7 +2342,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
                         type="button"
                         onClick={() => onChangeNote((prev) => ({ ...prev, mood: active ? '' : label }))}
                         className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
-                          active ? 'border-black bg-[#FFC629] text-black' : 'border-black/15 bg-neutral-50 text-neutral-800'
+                          active ? 'border-black bg-[#F26398] text-white' : 'border-black/15 bg-neutral-50 text-neutral-800'
                         }`}
                       >
                         <span>{m.emoji}</span>
@@ -2357,7 +2357,7 @@ export const NoteEditorView: React.FC<NoteEditorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsDateMoodOpen(false)}
-                className="rounded-xl border-2 border-black bg-[#FFC629] px-5 py-2 text-xs font-black text-black cursor-pointer"
+                className="rounded-xl border-2 border-black bg-[#F26398] px-5 py-2 text-xs font-black text-white cursor-pointer"
               >
                 {isBR ? 'Pronto' : 'Done'}
               </button>

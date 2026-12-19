@@ -269,7 +269,7 @@ export const CollectionHoldMenu: React.FC<CollectionHoldMenuProps> = ({
                 onMouseLeave={() => setHoveredAction((prev) => (prev === 'edit' ? null : prev))}
                 className={`absolute -top-5 right-11 z-20 flex h-11 w-11 items-center justify-center rounded-full border-2.5 border-black transition-colors cursor-pointer ${
                   hoveredAction === 'edit'
-                    ? 'bg-[#FDC835] text-black shadow-[4px_4px_0px_#000000] ring-4 ring-[#FDC835]/40'
+                    ? 'bg-[#F26398] text-white shadow-[4px_4px_0px_#000000] ring-4 ring-[#F26398]/40'
                     : 'bg-white text-black shadow-[3px_3px_0px_#000000] hover:bg-neutral-50'
                 }`}
                 title={t.editCollection}
@@ -293,7 +293,7 @@ export const CollectionHoldMenu: React.FC<CollectionHoldMenuProps> = ({
                 onMouseLeave={() => setHoveredAction((prev) => (prev === 'share' ? null : prev))}
                 className={`absolute -top-1 -right-5 z-20 flex h-11 w-11 items-center justify-center rounded-full border-2.5 border-black transition-colors cursor-pointer ${
                   hoveredAction === 'share'
-                    ? 'bg-[#FDC835] text-black shadow-[4px_4px_0px_#000000] ring-4 ring-[#FDC835]/40'
+                    ? 'bg-[#F26398] text-white shadow-[4px_4px_0px_#000000] ring-4 ring-[#F26398]/40'
                     : 'bg-white text-black shadow-[3px_3px_0px_#000000] hover:bg-neutral-50'
                 }`}
                 title={t.shareCollection}
@@ -352,7 +352,7 @@ export const CollectionHoldMenu: React.FC<CollectionHoldMenuProps> = ({
                     animate={{ opacity: 1, scale: 1.05, y: 0 }}
                     exit={{ opacity: 0, scale: 0.85 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-                    className="text-2xl font-black tracking-widest text-[#FDC835] uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+                    className="text-2xl font-black tracking-widest text-[#F26398] uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
                   >
                     {t.shareUpper}
                   </motion.div>
@@ -364,7 +364,7 @@ export const CollectionHoldMenu: React.FC<CollectionHoldMenuProps> = ({
                     animate={{ opacity: 1, scale: 1.05, y: 0 }}
                     exit={{ opacity: 0, scale: 0.85 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-                    className="text-2xl font-black tracking-widest text-[#FDC835] uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+                    className="text-2xl font-black tracking-widest text-[#F26398] uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
                   >
                     {t.editUpper}
                   </motion.div>
@@ -403,7 +403,7 @@ export const CollectionHoldMenu: React.FC<CollectionHoldMenuProps> = ({
             </p>
             <button
               onClick={onClose}
-              className="mt-6 w-full rounded-2xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-black shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed34c] transition-all cursor-pointer"
+              className="mt-6 w-full rounded-2xl border-2.5 border-black bg-[#F26398] py-3 text-xs font-black text-white shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#E04B83] transition-all cursor-pointer"
             >
               {t.ok}
             </button>

@@ -184,11 +184,11 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-        <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl border-3 border-black bg-[#FAF6EE] shadow-[8px_8px_0px_#000000] overflow-hidden">
+        <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl border-3 border-black bg-[#FADCE8] shadow-[8px_8px_0px_#000000] overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between border-b-3 border-black bg-white px-6 py-4 shrink-0">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000]">
                 <User size={20} className="text-black" />
               </div>
               <div>
@@ -239,7 +239,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                       <div className="flex items-center gap-2">
                         <h3 className="text-lg font-black text-neutral-900">{data.user.name}</h3>
                         {data.plan.isPro && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-black bg-[#FFE600] px-2 py-0.5 text-[10px] font-black text-black">
+                          <span className="inline-flex items-center gap-1 rounded-md border border-black bg-[#F26398] px-2 py-0.5 text-[10px] font-black text-white">
                             <Crown size={11} className="fill-black" /> PRO
                           </span>
                         )}
@@ -258,7 +258,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           data.user.role === 'superadmin'
                             ? 'bg-purple-100 text-purple-900'
                             : data.user.role === 'admin'
-                            ? 'bg-amber-100 text-amber-900'
+                            ? 'bg-pink-100 text-pink-900'
                             : 'bg-neutral-100 text-neutral-800'
                         }`}
                       >
@@ -271,7 +271,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           data.user.status === 'active'
                             ? 'bg-emerald-100 text-emerald-900'
                             : data.user.status === 'suspended'
-                            ? 'bg-amber-100 text-amber-900'
+                            ? 'bg-pink-100 text-pink-900'
                             : 'bg-rose-100 text-rose-900'
                         }`}
                       >
@@ -317,16 +317,16 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {/* Action A: Plan Upgrade / Downgrade */}
-                    <div className="rounded-2xl border-2 border-black bg-[#FAF6EE] p-3.5 flex flex-col justify-between">
+                    <div className="rounded-2xl border-2 border-black bg-[#FADCE8] p-3.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-black text-neutral-900">Plano de Acesso</span>
-                          <Crown size={16} className="text-amber-600" />
+                          <Crown size={16} className="text-pink-600" />
                         </div>
                         <p className="text-[11px] text-neutral-500 font-medium mb-1">
                           Status: <strong className="text-neutral-900">{data.plan.isPro ? 'PRO' : 'FREE'}</strong>
                         </p>
-                        <p className="text-[10px] font-bold text-neutral-700 bg-amber-100/80 px-2 py-0.5 rounded border border-black/20 inline-block">
+                        <p className="text-[10px] font-bold text-neutral-700 bg-pink-100/80 px-2 py-0.5 rounded border border-black/20 inline-block">
                           Origem: {Boolean(data.plan.isManualPro) && data.plan.isPro ? 'Pro manual + Assinatura' : Boolean(data.plan.isManualPro) ? 'Pro manual' : data.plan.isPro ? 'Assinatura' : 'Gratuito'}
                         </p>
                       </div>
@@ -337,7 +337,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           className={`w-full rounded-xl border-2 border-black py-2 text-xs font-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer transition-all ${
                             data.plan.isPro
                               ? 'bg-white hover:bg-neutral-100 text-neutral-900'
-                              : 'bg-[#FFE600] hover:bg-[#FDD835] text-black'
+                              : 'bg-[#F26398] hover:bg-[#F26398] text-white'
                           }`}
                         >
                           {data.plan.isPro ? 'Mudar para Free' : 'Promover a Pro 👑'}
@@ -354,7 +354,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                     </div>
 
                     {/* Action B: Account Status */}
-                    <div className="rounded-2xl border-2 border-black bg-[#FAF6EE] p-3.5 flex flex-col justify-between">
+                    <div className="rounded-2xl border-2 border-black bg-[#FADCE8] p-3.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-black text-neutral-900">Status da Conta</span>
@@ -381,7 +381,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                           <button
                             onClick={() => handleOpenStatusConfirm('suspended')}
                             disabled={isSelf}
-                            className="flex-1 rounded-xl border-2 border-black bg-amber-400 py-1.5 text-[11px] font-black text-black shadow-[1px_1px_0px_#000000] cursor-pointer hover:bg-amber-500 disabled:opacity-40"
+                            className="flex-1 rounded-xl border-2 border-black bg-pink-400 py-1.5 text-[11px] font-black text-black shadow-[1px_1px_0px_#000000] cursor-pointer hover:bg-pink-500 disabled:opacity-40"
                           >
                             Suspender
                           </button>
@@ -399,7 +399,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                     </div>
 
                     {/* Action C: Role Change (Superadmin only!) */}
-                    <div className="rounded-2xl border-2 border-black bg-[#FAF6EE] p-3.5 flex flex-col justify-between">
+                    <div className="rounded-2xl border-2 border-black bg-[#FADCE8] p-3.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-black text-neutral-900">Função (Role)</span>
@@ -431,7 +431,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                             onClick={() => handleOpenRoleConfirm('admin')}
                             disabled={data.user.role === 'admin'}
                             className={`tucky-admin-role-btn flex-1 rounded-xl border-2 border-black py-1.5 text-[10px] font-black shadow-[1px_1px_0px_#000000] cursor-pointer ${
-                              data.user.role === 'admin' ? 'bg-neutral-200 opacity-50' : 'tucky-admin-btn-amber bg-amber-300 hover:bg-amber-400'
+                              data.user.role === 'admin' ? 'bg-neutral-200 opacity-50' : 'tucky-admin-btn-amber bg-pink-300 hover:bg-pink-400'
                             }`}
                           >
                             Admin
@@ -545,7 +545,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                       </div>
 
                       {data.sessions.latestSession ? (
-                        <div className="rounded-2xl border-2 border-black/10 bg-[#FAF6EE] p-3 space-y-1.5">
+                        <div className="rounded-2xl border-2 border-black/10 bg-[#FADCE8] p-3 space-y-1.5">
                           <div className="font-bold text-neutral-800 text-[11px]">Última sessão registrada:</div>
                           <div className="text-[10px] text-neutral-600 font-mono">
                             IP: {data.sessions.latestSession.ipAddress || 'Não registrado'}
@@ -616,7 +616,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                       {data.recentAuditLogs.map((log) => (
                         <div
                           key={log.id}
-                          className="rounded-xl border border-neutral-200 bg-[#FAF6EE] p-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                          className="rounded-xl border border-neutral-200 bg-[#FADCE8] p-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                         >
                           <div>
                             <div className="flex items-center gap-2">

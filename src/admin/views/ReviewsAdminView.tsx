@@ -128,7 +128,7 @@ export const ReviewsAdminView: React.FC = () => {
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-black bg-amber-100 text-amber-900 text-[10px] font-black">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-black bg-pink-100 text-pink-900 text-[10px] font-black">
             <Clock size={12} /> Pendente
           </span>
         );
@@ -160,7 +160,7 @@ export const ReviewsAdminView: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="rounded-xl border-2 border-black bg-[#FFE600] px-3.5 py-2 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
+            className="rounded-xl border-2 border-black bg-[#F26398] px-3.5 py-2 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
           >
             Buscar
           </button>
@@ -194,7 +194,7 @@ export const ReviewsAdminView: React.FC = () => {
               onClick={() => setPlacementFilter(p)}
               className={`rounded-xl px-3 py-1.5 text-xs font-black border-2 transition-all cursor-pointer ${
                 placementFilter === p
-                  ? 'tucky-admin-seg-active border-black bg-amber-400 text-black shadow-[2px_2px_0px_#000000]'
+                  ? 'tucky-admin-seg-active border-black bg-pink-400 text-black shadow-[2px_2px_0px_#000000]'
                   : 'border-black/20 bg-white text-neutral-700 hover:bg-neutral-100'
               }`}
             >
@@ -231,7 +231,7 @@ export const ReviewsAdminView: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full border-2 border-black overflow-hidden bg-amber-100 flex items-center justify-center font-black text-sm shrink-0">
+                    <div className="h-10 w-10 rounded-full border-2 border-black overflow-hidden bg-pink-100 flex items-center justify-center font-black text-sm shrink-0">
                       {rev.userAvatar ? (
                         <img src={rev.userAvatar} alt="" className="h-full w-full object-cover" />
                       ) : (
@@ -247,9 +247,9 @@ export const ReviewsAdminView: React.FC = () => {
                 </div>
 
                 {/* Rating stars */}
-                <div className="flex items-center gap-1 mb-2 text-amber-500">
+                <div className="flex items-center gap-1 mb-2 text-pink-500">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <span key={i} className={`text-sm ${i < rev.rating ? 'text-amber-500' : 'text-neutral-300'}`}>
+                    <span key={i} className={`text-sm ${i < rev.rating ? 'text-pink-500' : 'text-neutral-300'}`}>
                       ♥
                     </span>
                   ))}
@@ -290,10 +290,10 @@ export const ReviewsAdminView: React.FC = () => {
       {/* Moderation Modal */}
       {isDetailModalOpen && selectedReview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-3xl border-3 border-black bg-[#FAF6EE] p-6 shadow-[8px_8px_0px_#000000] overflow-y-auto max-h-[90vh]">
+          <div className="w-full max-w-lg rounded-3xl border-3 border-black bg-[#FADCE8] p-6 shadow-[8px_8px_0px_#000000] overflow-y-auto max-h-[90vh]">
             <div className="flex items-center justify-between pb-4 border-b-2 border-black/10 mb-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000]">
                   <Star size={20} className="text-black" />
                 </div>
                 <div>
@@ -325,9 +325,9 @@ export const ReviewsAdminView: React.FC = () => {
                     <p className="text-[10px] text-neutral-500">{selectedReview.userEmail}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 text-amber-500 mb-2">
+                <div className="flex items-center gap-1 text-pink-500 mb-2">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <span key={i} className={`text-sm ${i < selectedReview.rating ? 'text-amber-500' : 'text-neutral-300'}`}>
+                    <span key={i} className={`text-sm ${i < selectedReview.rating ? 'text-pink-500' : 'text-neutral-300'}`}>
                       ♥
                     </span>
                   ))}
@@ -353,7 +353,7 @@ export const ReviewsAdminView: React.FC = () => {
                             ? 'bg-emerald-400 text-black shadow-[2px_2px_0px_#000000]'
                             : st === 'REJECTED'
                             ? 'bg-rose-400 text-black shadow-[2px_2px_0px_#000000]'
-                            : 'bg-amber-400 text-black shadow-[2px_2px_0px_#000000]'
+                            : 'bg-pink-400 text-black shadow-[2px_2px_0px_#000000]'
                           : 'bg-white text-neutral-700 hover:bg-neutral-100'
                       }`}
                     >
@@ -372,7 +372,7 @@ export const ReviewsAdminView: React.FC = () => {
                     type="checkbox"
                     checked={editLanding}
                     onChange={(e) => setEditLanding(e.target.checked)}
-                    className="h-5 w-5 rounded border-2 border-black accent-amber-400 cursor-pointer"
+                    className="h-5 w-5 rounded border-2 border-black accent-pink-400 cursor-pointer"
                   />
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-xl border-2 border-black bg-white">
@@ -381,7 +381,7 @@ export const ReviewsAdminView: React.FC = () => {
                     type="checkbox"
                     checked={editPlans}
                     onChange={(e) => setEditPlans(e.target.checked)}
-                    className="h-5 w-5 rounded border-2 border-black accent-amber-400 cursor-pointer"
+                    className="h-5 w-5 rounded border-2 border-black accent-pink-400 cursor-pointer"
                   />
                 </div>
               </div>
@@ -411,7 +411,7 @@ export const ReviewsAdminView: React.FC = () => {
                   type="button"
                   onClick={handleSaveModeration}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-[#FFE600] text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer disabled:opacity-60"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-[#F26398] text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer disabled:opacity-60"
                 >
                   {isSaving && <Loader2 size={14} className="animate-spin" />}
                   <span>Salvar Moderação</span>

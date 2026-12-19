@@ -51,7 +51,7 @@ export const SHELF_THEMES: ShelfThemeDefinition[] = [
     subtitleEn: 'Warm traditional oak shelf',
     previewWall: '#F4ECE0',
     previewPlank: '#C4935B',
-    previewAccent: '#FFC629',
+    previewAccent: '#F26398',
     hasIvy: false,
     hasSakura: false,
     hasFairyLights: false,

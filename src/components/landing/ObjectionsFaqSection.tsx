@@ -20,7 +20,7 @@ export const ObjectionsFaqSection: React.FC<ObjectionsFaqSectionProps> = ({ isBR
         ? 'Quantos deles você reabriu nos últimos 6 meses? Seja sincero. Os favoritos de navegador são onde os links vão para morrer: pastas cinzas escondidas, sem thumbnails, sem tags e sem vida. O Tucky é onde os seus links vivem, ganham prévias e são encontrados em segundos.'
         : 'Be honest: how many of them have you opened in the last 6 months? Browser bookmarks are where links go to die: hidden grey menus, zero thumbnails, zero tags. Tucky is where links live, get instant previews, and are found in seconds.',
       badge: 'Favoritos vs Tucky',
-      color: '#FFC400',
+      color: '#F26398',
     },
     {
       q: isBR
@@ -55,7 +55,7 @@ export const ObjectionsFaqSection: React.FC<ObjectionsFaqSectionProps> = ({ isBR
   ];
 
   return (
-    <section id="objections" className="py-20 md:py-32 bg-[#FCF8ED] border-b-3 border-black relative overflow-hidden">
+    <section id="objections" className="py-20 md:py-32 bg-[#FADCE8] border-b-3 border-black relative overflow-hidden">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-14">
@@ -72,7 +72,7 @@ export const ObjectionsFaqSection: React.FC<ObjectionsFaqSectionProps> = ({ isBR
                 Tudo o que você queria saber{' '}
                 <span className="relative inline-block text-[#F53B78]">
                   antes de começar.
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             ) : (
@@ -80,7 +80,7 @@ export const ObjectionsFaqSection: React.FC<ObjectionsFaqSectionProps> = ({ isBR
                 Everything you wondered{' '}
                 <span className="relative inline-block text-[#F53B78]">
                   before jumping in.
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             )}
@@ -114,7 +114,7 @@ export const ObjectionsFaqSection: React.FC<ObjectionsFaqSectionProps> = ({ isBR
                   </div>
                   <div
                     className={`w-8 h-8 rounded-xl border-2 border-black flex items-center justify-center shrink-0 transition-transform ${
-                      isOpen ? 'rotate-180 bg-[#FFC400]' : 'bg-neutral-100'
+                      isOpen ? 'rotate-180 bg-[#F26398]' : 'bg-neutral-100'
                     }`}
                   >
                     <ChevronDown size={18} strokeWidth={3} />

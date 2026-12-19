@@ -321,8 +321,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
   const comparisonRows = [
     {
       id: 'saved-links',
-      icon: <Link2 size={16} className="text-amber-700" strokeWidth={2.4} />,
-      iconBg: 'bg-[#FEF08A]',
+      icon: <Link2 size={16} className="text-pink-700" strokeWidth={2.4} />,
+      iconBg: 'bg-[#FFD2E4]',
       name: t.tableRowSavedLinks,
       free: t.tableRowSavedLinksFree,
       pro: t.tableRowSavedLinksPro,
@@ -420,13 +420,13 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0.8 }}
             transition={{ type: 'spring', damping: 30, stiffness: 340 }}
-            className="relative w-full max-w-lg h-full sm:h-[92vh] sm:rounded-3xl border-0 sm:border-3 border-black bg-white flex flex-col shadow-[8px_8px_0px_#000000] overflow-hidden"
+            className="tucky-plans-pink-surface relative w-full max-w-lg h-full sm:h-[92vh] sm:rounded-3xl border-0 sm:border-3 border-black bg-white flex flex-col shadow-[8px_8px_0px_#000000] overflow-hidden"
           >
             {/* Modal Content */}
             {embeddedClientSecret ? (
-              <div className="flex-1 flex flex-col h-full bg-white overflow-hidden">
+              <div className="flex-1 flex flex-col h-full bg-[#FFF8FB] overflow-hidden">
                 {/* Embedded Checkout Header */}
-                <div className="flex items-center justify-between p-4 border-b-2.5 border-black bg-[#FFFDF5]">
+                <div className="flex items-center justify-between p-4 border-b-2.5 border-black bg-[#FFF5F9]">
                   <button
                     type="button"
                     onClick={handleBackFromEmbedded}
@@ -455,7 +455,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                 </div>
 
                 {/* Embedded Checkout Body */}
-                <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#FAF8F5]">
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#FFF2F7]">
                   {isSuccessPaid ? (
                     <div className="text-center py-12 px-4 space-y-4 max-w-sm mx-auto">
                       <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl border-3 border-black bg-[#22C55E] text-white shadow-[4px_4px_0px_#000]">
@@ -472,7 +472,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                       <button
                         type="button"
                         onClick={onClose}
-                        className="w-full rounded-2xl border-2.5 border-black bg-[#FDC835] py-3 text-sm font-black text-black shadow-[3px_3px_0px_#000] cursor-pointer hover:bg-[#ffcf3d]"
+                        className="w-full rounded-2xl border-2.5 border-black bg-[#F26398] py-3 text-sm font-black text-white shadow-[3px_3px_0px_#000] cursor-pointer hover:bg-[#E04B83] transition-colors"
                       >
                         {isBR ? 'Começar a Usar Pro' : 'Start Using Pro'}
                       </button>
@@ -510,14 +510,19 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
 
                 {/* Scrollable Content */}
                 <div className="flex-1 overflow-y-auto pb-44 overscroll-contain">
-                  {/* TOP HERO SECTION */}
-                  <div className="relative pt-6 px-5 pb-2 flex flex-col items-center text-center">
-                    {/* 3D Mascot Hero with Crown & Chain at the top */}
-                    <div className="w-full max-w-[210px] sm:max-w-[250px] mb-2 mx-auto flex items-center justify-center">
+                  {/* TOP HERO SECTION — Coquette Pink Aura & Official Logo */}
+                  <div className="tucky-plans-pink-hero relative pt-8 px-5 pb-5 flex flex-col items-center text-center overflow-hidden">
+                    <span className="tucky-gold-glint tucky-gold-glint-1 pointer-events-none absolute left-[12%] top-10 text-[#F26398]/85 text-sm" aria-hidden="true">✦</span>
+                    <span className="tucky-gold-glint tucky-gold-glint-2 pointer-events-none absolute right-[14%] top-12 text-[#F5C542] text-xs" aria-hidden="true">✦</span>
+                    <span className="tucky-gold-glint tucky-gold-glint-3 pointer-events-none absolute left-[22%] top-32 text-[#F99BC0] text-xs" aria-hidden="true">★</span>
+                    <span className="tucky-gold-glint tucky-gold-glint-4 pointer-events-none absolute right-[20%] top-36 text-[#F26398]/80 text-[11px]" aria-hidden="true">✦</span>
+
+                    {/* Official Tucky Logo Hero with Pink Halo */}
+                    <div className="tucky-plans-logo-halo relative w-36 h-36 sm:w-40 sm:h-40 mb-3 mx-auto flex items-center justify-center rounded-full">
                       <img
-                        src="/premium-hero.webp"
-                        alt="Tucky Pro 3D Mascot"
-                        className="w-full h-auto object-contain pointer-events-none select-none"
+                        src="/assets/aistudio/file_00000000a944820eaca1b2a1fb40b6bb_77434b5b.png"
+                        alt="Tucky Pro"
+                        className="relative z-10 w-28 h-28 sm:w-32 sm:h-32 object-contain pointer-events-none select-none animate-float-subtle drop-shadow-[0_10px_22px_rgba(242,99,152,0.45)]"
                         loading="eager"
                         decoding="async"
                         draggable={false}
@@ -525,20 +530,20 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                     </div>
 
                     {/* Main Headline */}
-                    <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-neutral-900 leading-tight">
+                    <h1 className="relative z-10 text-3xl sm:text-4xl font-black tracking-tight text-neutral-900 leading-tight">
                       {t.proV2ReadyTitle}
                     </h1>
 
                     {/* Subtitle */}
-                    <p className="text-sm font-semibold text-neutral-600 max-w-sm mt-2 leading-relaxed">
+                    <p className="relative z-10 text-sm font-semibold text-neutral-600 max-w-sm mt-2 leading-relaxed">
                       {t.proV2ReadySubtitle}
                     </p>
 
                     {/* Active Subscription Status Badge if Pro */}
                     {isPro && (
-                      <div className="mt-3.5 flex items-center gap-2 rounded-2xl border-2 border-black bg-[#FDC835] px-4 py-2 shadow-[2px_2px_0px_#000000]">
-                        <Crown size={18} className="fill-black text-black" />
-                        <span className="text-xs font-black text-black uppercase tracking-wider">
+                      <div className="relative z-10 mt-3.5 flex items-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] px-4 py-2 shadow-[2px_2px_0px_#000000]">
+                        <Crown size={18} className="fill-white text-white" />
+                        <span className="text-xs font-black text-white uppercase tracking-wider">
                           {t.activeSubscription}
                         </span>
                       </div>
@@ -546,12 +551,12 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   </div>
 
                   {/* PRICING PLANS SELECTOR */}
-                  <div className="px-5 mt-6 space-y-4">
+                  <div className="px-5 mt-5 space-y-4">
                     {/* Country & Currency Selector */}
-                    <div className="flex items-center justify-between gap-2 bg-[#FFFDF5] p-3 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000]">
+                    <div className="flex items-center justify-between gap-2 bg-[#FFF5F9] p-3 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000]">
                       <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#CBE4FF]">
-                          <Globe size={15} strokeWidth={2.4} className="text-black" />
+                        <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#FFE4EF]">
+                          <Globe size={15} strokeWidth={2.4} className="text-[#4A1D2F]" />
                         </div>
                         <span className="text-xs font-black text-neutral-900">
                           {isBR ? 'País & Moeda' : 'Country & Currency'}
@@ -577,8 +582,8 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   onClick={() => setSelectedPlan('monthly')}
                   className={`tucky-plan-card relative rounded-[22px] border-2.5 border-black transition-all cursor-pointer ${
                     selectedPlan === 'monthly'
-                      ? 'is-selected bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-black'
-                      : 'bg-[#FAF8F5] shadow-[2px_2px_0px_#000000] opacity-80 hover:opacity-100'
+                      ? 'is-selected bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-[#F26398]'
+                      : 'bg-[#FFF2F7] shadow-[2px_2px_0px_#000000] opacity-85 hover:opacity-100'
                   }`}
                 >
                   {/* Badge over top-left */}
@@ -628,12 +633,12 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   onClick={() => setSelectedPlan('yearly')}
                   className={`tucky-plan-card relative rounded-[22px] border-2.5 border-black transition-all cursor-pointer ${
                     selectedPlan === 'yearly'
-                      ? 'is-selected bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-black'
-                      : 'bg-[#FAF8F5] shadow-[2px_2px_0px_#000000] opacity-80 hover:opacity-100'
+                      ? 'is-selected bg-white shadow-[4px_4px_0px_#000000] ring-2 ring-[#F26398]'
+                      : 'bg-[#FFF2F7] shadow-[2px_2px_0px_#000000] opacity-85 hover:opacity-100'
                   }`}
                 >
                   {/* Badge over top-left */}
-                  <div className="absolute -top-3.5 left-5 rounded-md border-2 border-black bg-[#FDC835] px-2.5 py-0.5 text-[10px] font-black tracking-wider text-black shadow-[1.5px_1.5px_0px_#000000] uppercase">
+                  <div className="absolute -top-3.5 left-5 rounded-md border-2 border-black bg-[#F26398] px-2.5 py-0.5 text-[10px] font-black tracking-wider text-white shadow-[1.5px_1.5px_0px_#000000] uppercase">
                     {t.yearlyBadge}
                   </div>
 
@@ -699,10 +704,10 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                     <div className="p-3.5 bg-white border-r-2 border-black text-xs font-black text-neutral-900">
                       {t.featureColHeader}
                     </div>
-                    <div className="tucky-table-free-head p-3.5 bg-[#CBE4FF] border-r-2 border-black text-center text-xs font-black text-neutral-900">
+                    <div className="tucky-table-free-head p-3.5 bg-[#FFE4EF] border-r-2 border-black text-center text-xs font-black text-neutral-900">
                       {t.freeColHeader}
                     </div>
-                    <div className="tucky-table-pro-head p-3.5 bg-[#FFE588] text-center text-xs font-black text-neutral-900">
+                    <div className="tucky-table-pro-head p-3.5 bg-gradient-to-r from-[#FF7BB0] to-[#F26398] text-center text-xs font-black text-white">
                       {t.proColHeader}
                     </div>
                   </div>
@@ -739,7 +744,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                       </div>
 
                       {/* Pro Value */}
-                      <div className="tucky-table-pro-col p-2.5 flex items-center justify-center text-center bg-[#FFFDF5] min-h-[50px]">
+                      <div className="tucky-table-pro-col p-2.5 flex items-center justify-center text-center bg-[#FFF5F9] min-h-[50px]">
                         {row.proIsCheck ? (
                           <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#22C55E] text-white border border-black shadow-[1px_1px_0px_#000]">
                             <Check size={12} strokeWidth={3.2} />
@@ -824,7 +829,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                                 {item.bio || (isBR ? 'Usuário Verificado' : 'Verified User')}
                               </div>
                               {/* Stars */}
-                              <div className="flex items-center text-[#F59E0B] text-xs mt-0.5 tracking-wider">
+                              <div className="flex items-center text-[#E04B83] text-xs mt-0.5 tracking-wider">
                                 {'★'.repeat(item.rating || 5)}
                               </div>
                             </div>
@@ -851,7 +856,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
             </div>
 
             {/* FIXED BOTTOM STICKY BAR */}
-            <div className="absolute bottom-0 left-0 right-0 z-30 border-t-2.5 border-black bg-white/95 backdrop-blur-md px-5 pt-3 pb-5 shadow-[0px_-4px_12px_rgba(0,0,0,0.05)]">
+            <div className="absolute bottom-0 left-0 right-0 z-30 border-t-2.5 border-black bg-[#FFF8FB]/95 backdrop-blur-md px-5 pt-3 pb-5 shadow-[0px_-4px_12px_rgba(242,99,152,0.12)]">
               {/* Error notice if checkout fails */}
               {checkoutError && (
                 <div className="mb-2.5 flex items-center gap-2 rounded-xl border-2 border-rose-600 bg-rose-50 p-2.5 text-xs font-bold text-rose-800">
@@ -870,7 +875,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
               <div className="flex items-center justify-center gap-1.5 mb-2.5 text-xs font-black text-neutral-900">
                 {isPro ? (
                   <>
-                    <Crown size={14} className="fill-[#FDC835] text-black" />
+                    <Crown size={14} className="fill-[#F26398] text-black" />
                     <span>{isBR ? 'Assinatura Tucky Pro Ativa' : 'Tucky Pro Subscription Active'}</span>
                   </>
                 ) : (
@@ -889,7 +894,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   type="button"
                   disabled={isPortalLoading}
                   onClick={handleOpenCustomerPortal}
-                  className="tucky-manage-btn w-full rounded-2xl border-3 border-black bg-[#FEF1C9] py-4 px-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffefa8] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="tucky-manage-btn w-full rounded-2xl border-3 border-black bg-[#FFE3EF] py-4 px-4 text-base font-black text-[#4A1D2F] shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#FFD1E4] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {isPortalLoading ? (
                     <>
@@ -908,7 +913,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   type="button"
                   disabled={isCheckoutLoading}
                   onClick={handleStartCheckout}
-                  className="w-full rounded-2xl border-3 border-black bg-[#FDC835] py-4 px-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3d] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full rounded-2xl border-3 border-black bg-gradient-to-r from-[#FF7BB0] via-[#F26398] to-[#E94B87] py-4 px-4 text-base font-black text-white shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] hover:brightness-105 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {isCheckoutLoading ? (
                     <>
@@ -990,7 +995,7 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
                   </p>
                   <button
                     onClick={() => setInfoModal(null)}
-                    className="w-full mt-4 rounded-xl border-2 border-black bg-[#FDC835] py-2 text-xs font-black text-black shadow-[2px_2px_0px_#000000] cursor-pointer"
+                    className="w-full mt-4 rounded-xl border-2 border-black bg-[#F26398] py-2 text-xs font-black text-white shadow-[2px_2px_0px_#000000] cursor-pointer"
                   >
                     {t.ok}
                   </button>

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { UserProfile, UserSettings, Collection, LinkItem } from '../types';
+import { UserProfile, UserSettings, Collection, LinkItem, BlockedUserRecord, UserReportRecord } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import {
   Crown,
@@ -9,6 +9,10 @@ import {
   CheckCircle2,
   ExternalLink,
   Loader2,
+  ShieldBan,
+  Flag,
+  UserCheck,
+  X,
 } from 'lucide-react';
 import {
   DuotoneArrowLeftIcon,
@@ -107,9 +111,49 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return () => window.removeEventListener('appinstalled', handleAppInstalled);
   }, [isInstalled]);
 
-  const [activeModal, setActiveModal] = useState<'feedback' | 'privacy' | 'terms' | null>(null);
+  const [activeModal, setActiveModal] = useState<'feedback' | 'privacy' | 'terms' | 'moderation' | null>(null);
+  const [moderationTab, setModerationTab] = useState<'blocked' | 'reports'>('blocked');
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUserRecord[]>([]);
+  const [myReports, setMyReports] = useState<UserReportRecord[]>([]);
+  const [isLoadingModeration, setIsLoadingModeration] = useState(false);
+  const [unblockingUserId, setUnblockingUserId] = useState<string | null>(null);
   const [isGoProModalOpen, setIsGoProModalOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
+
+  const openModerationModal = async (initialTab: 'blocked' | 'reports' = 'blocked') => {
+    setModerationTab(initialTab);
+    setActiveModal('moderation');
+    setIsLoadingModeration(true);
+    try {
+      const res = await api.getModerationHistory();
+      setBlockedUsers(Array.isArray(res?.blockedUsers) ? res.blockedUsers : []);
+      setMyReports(Array.isArray(res?.reports) ? res.reports : []);
+    } catch {
+      onShowToast(
+        isBR ? 'Não foi possível carregar bloqueios e denúncias.' : 'Could not load moderation history.'
+      );
+    } finally {
+      setIsLoadingModeration(false);
+    }
+  };
+
+  const handleUnblockUser = async (targetUser: BlockedUserRecord) => {
+    if (unblockingUserId) return;
+    setUnblockingUserId(targetUser.userId);
+    try {
+      await api.unblockUser(targetUser.userId);
+      setBlockedUsers((prev) => prev.filter((u) => u.userId !== targetUser.userId));
+      onShowToast(
+        isBR ? `${targetUser.name} foi desbloqueado.` : `${targetUser.name} has been unblocked.`
+      );
+    } catch {
+      onShowToast(
+        isBR ? 'Falha ao desbloquear usuário.' : 'Failed to unblock user.'
+      );
+    } finally {
+      setUnblockingUserId(null);
+    }
+  };
 
   const unreadFeedbackCount = useMemo(() => {
     const list = Array.isArray(notifications) ? notifications : [];
@@ -437,7 +481,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div className="flex-1 flex flex-col pb-20 select-none">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b-2.5 border-black bg-[#FADCE8] px-5 py-3.5">
         <button
           onClick={onBack}
           className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-white text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
@@ -453,7 +497,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       <div className="px-5 py-4 space-y-6">
         {/* TOP MEMBERSHIP CARD matching Screenshot 1 */}
-        <div className="tucky-membership-card rounded-3xl border-3 border-black bg-[#FDC835] p-5 shadow-[4px_4px_0px_#000000]">
+        <div className="tucky-membership-card rounded-3xl border-3 border-black bg-[#F26398] p-5 shadow-[4px_4px_0px_#000000]">
           {/* Top Row: Mascot + Plan Name + Badge */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -477,7 +521,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {settings.isPro ? t.proActive : t.freePlan}
               </div>
               {settings.isPro && entitlement?.cancelAtPeriodEnd && (
-                <span className="tucky-membership-cancel-tag text-[10px] font-bold text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded border border-black">
+                <span className="tucky-membership-cancel-tag text-[10px] font-bold text-pink-900 bg-pink-200/90 px-2 py-0.5 rounded border border-black">
                   {isBR ? 'Cancela no fim do ciclo' : 'Cancels at period end'}
                 </span>
               )}
@@ -569,7 +613,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <div className="tucky-usage-track h-2.5 w-full rounded-full border border-black bg-neutral-100 overflow-hidden">
                 <div
-                  className="tucky-usage-fill-collections h-full bg-[#FDC835] transition-all duration-300"
+                  className="tucky-usage-fill-collections h-full bg-[#F26398] transition-all duration-300"
                   style={{
                     width: settings.isPro
                       ? '100%'
@@ -666,7 +710,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="rounded-2xl border-3 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000] shrink-0">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000] shrink-0">
                     <DuotoneDownloadIcon size={22} className="text-black" />
                   </div>
                   <div>
@@ -694,7 +738,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={handleInstallPwaClick}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border-2.5 border-black bg-[#FDC835] py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed35b] transition-all cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border-2.5 border-black bg-[#F26398] py-3 text-xs font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#E04B83] transition-all cursor-pointer"
                 >
                   <DuotoneDownloadIcon size={18} />
                   <span>
@@ -720,7 +764,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#FFE600] shadow-[1px_1px_0px_#000000] shrink-0">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-black bg-[#F26398] shadow-[1px_1px_0px_#000000] shrink-0">
                   <DuotoneHeartIcon size={15} className="text-black" />
                 </div>
                 <h4 className="text-xs font-black text-neutral-900">
@@ -738,7 +782,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       type="button"
                       onClick={() => setReviewRating(val)}
                       className={`text-base leading-none transition-transform active:scale-125 cursor-pointer ${
-                        isActive ? 'text-amber-500 scale-105' : 'text-neutral-300'
+                        isActive ? 'text-pink-500 scale-105' : 'text-neutral-300'
                       }`}
                     >
                       ♥
@@ -749,7 +793,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {existingReview && (
-              <div className="mb-2 px-2 py-1 rounded-lg border border-black bg-amber-50 flex items-center justify-between text-[9px] font-bold text-amber-900">
+              <div className="mb-2 px-2 py-1 rounded-lg border border-black bg-pink-50 flex items-center justify-between text-[9px] font-bold text-pink-900">
                 <span>
                   Status: {existingReview.status === 'APPROVED' ? (isBR ? 'Aprovada 💛' : 'Approved 💛') : existingReview.status === 'REJECTED' ? (isBR ? 'Rejeitada' : 'Rejected') : (isBR ? 'Pendente ⏳' : 'Pending ⏳')}
                 </span>
@@ -771,7 +815,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="submit"
                 disabled={isSubmittingReview || !reviewText.trim()}
-                className="flex items-center justify-center gap-1 shrink-0 rounded-xl border-1.5 border-black bg-[#FFE600] px-3 py-1.5 text-[11px] font-black text-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed34c] transition-all cursor-pointer disabled:opacity-60"
+                className="flex items-center justify-center gap-1 shrink-0 rounded-xl border-1.5 border-black bg-[#F26398] px-3 py-1.5 text-[11px] font-black text-white shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#E04B83] transition-all cursor-pointer disabled:opacity-60"
               >
                 {isSubmittingReview && <Loader2 size={12} className="animate-spin" />}
                 <span>{existingReview ? (isBR ? 'Atualizar' : 'Update') : (isBR ? 'Enviar' : 'Submit')}</span>
@@ -823,16 +867,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             {/* ADMIN ACCESS CARD (ONLY VISIBLE TO VERIFIED ADMIN / SUPERADMIN) */}
             {isAdminOrSuper && (
-              <div className="tucky-admin-card rounded-2xl border-2.5 border-black bg-[#FFE600] p-3.5 shadow-[3px_3px_0px_#000000]">
+              <div className="tucky-admin-card rounded-2xl border-2.5 border-black bg-[#F26398] p-3.5 shadow-[3px_3px_0px_#000000]">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0 pr-2">
-                    <div className="tucky-admin-icon flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-black text-[#FFE600] shrink-0">
+                    <div className="tucky-admin-icon flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-black text-[#F26398] shrink-0">
                       <DuotoneShieldIcon size={18} />
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-black text-black flex items-center gap-1.5">
                         Tucky Admin
-                        <span className="tucky-admin-badge rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFE600] uppercase">
+                        <span className="tucky-admin-badge rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#F26398] uppercase">
                           {authUser?.role}
                         </span>
                       </div>
@@ -880,7 +924,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }}
                   className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2 text-xs font-black transition-all cursor-pointer ${
                     locale === 'pt-BR'
-                      ? 'bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
+                      ? 'bg-[#F26398] text-white shadow-[1.5px_1.5px_0px_#000000]'
                       : 'bg-neutral-100 text-neutral-700 hover:bg-white'
                   }`}
                 >
@@ -896,7 +940,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }}
                   className={`flex items-center justify-center gap-1.5 rounded-xl border-2 border-black py-2 text-xs font-black transition-all cursor-pointer ${
                     locale === 'en-US'
-                      ? 'bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]'
+                      ? 'bg-[#F26398] text-white shadow-[1.5px_1.5px_0px_#000000]'
                       : 'bg-neutral-100 text-neutral-700 hover:bg-white'
                   }`}
                 >
@@ -908,7 +952,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Haptic Feedback */}
             <div className="flex items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
               <div className="flex items-center gap-3">
-                <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100 text-neutral-900">
+                <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-pink-100 text-neutral-900">
                   <DuotoneSmartphoneIcon size={18} />
                 </div>
                 <div>
@@ -919,7 +963,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={handleToggleHaptic}
                 className={`tucky-toggle-track relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
-                  settings.hapticFeedback ? 'bg-[#FDC835] is-on' : 'bg-neutral-200'
+                  settings.hapticFeedback ? 'bg-[#F26398] is-on' : 'bg-neutral-200'
                 }`}
               >
                 <span
@@ -946,7 +990,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={handleToggleReminders}
                 className={`tucky-toggle-track relative h-7 w-12 rounded-full border-2 border-black transition-colors ${
-                  settings.reminders ? 'bg-[#FDC835] is-on' : 'bg-neutral-200'
+                  settings.reminders ? 'bg-[#F26398] is-on' : 'bg-neutral-200'
                 }`}
               >
                 <span
@@ -977,7 +1021,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={handleToggleTheme}
-                className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-100 cursor-pointer shrink-0"
+                className="rounded-xl border-2 border-black bg-[#FADCE8] px-3 py-1.5 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-100 cursor-pointer shrink-0"
                 title={isBR ? 'Alternar tema' : 'Toggle theme'}
               >
                 {settings.theme === 'cozy' ? 'Cozy' : settings.theme === 'cozy-pink' ? 'Pink 🩷' : 'White'}
@@ -1006,7 +1050,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {!settings.isPro && (
-                  <Crown size={20} className="text-[#FDC835] fill-[#FDC835]" />
+                  <Crown size={20} className="text-[#F26398] fill-[#F26398]" />
                 )}
                 <ChevronRight size={20} className="text-neutral-500 stroke-[2.5]" />
               </div>
@@ -1026,7 +1070,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {!settings.isPro && (
-                  <Crown size={20} className="text-[#FDC835] fill-[#FDC835]" />
+                  <Crown size={20} className="text-[#F26398] fill-[#F26398]" />
                 )}
                 <ChevronRight size={20} className="text-neutral-500 stroke-[2.5]" />
               </div>
@@ -1085,7 +1129,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50"
             >
               <div className="flex items-center gap-3">
-                <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-amber-100 text-neutral-900">
+                <div className="tucky-icon-chip tucky-icon-amber flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-pink-100 text-neutral-900">
                   <DuotoneHelpCircleIcon size={18} />
                 </div>
                 <div className="text-left">
@@ -1108,12 +1152,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="text-xs font-black text-neutral-900 flex items-center gap-2 flex-wrap">
                     {t.sendFeedback}
                     {unreadFeedbackCount > 0 && (
-                      <span className="tucky-feedback-badge inline-flex items-center px-1.5 py-0.5 rounded-lg text-[9px] font-black bg-[#FFECCC] text-[#7A4B00] border border-amber-400 uppercase tracking-wider">
+                      <span className="tucky-feedback-badge inline-flex items-center px-1.5 py-0.5 rounded-lg text-[9px] font-black bg-[#FFECCC] text-[#7A4B00] border border-pink-400 uppercase tracking-wider">
                         {unreadFeedbackCount} {locale === 'pt-BR' ? (unreadFeedbackCount === 1 ? 'resposta nova' : 'respostas novas') : (unreadFeedbackCount === 1 ? 'new reply' : 'new replies')}
                       </span>
                     )}
                   </div>
                   <div className="text-[10px] text-neutral-500 font-semibold">{t.sendFeedbackDesc}</div>
+                </div>
+              </div>
+              <ChevronRight size={16} className="text-neutral-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openModerationModal('blocked')}
+              className="flex w-full items-center justify-between rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-neutral-50 cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="tucky-icon-chip tucky-icon-rose flex h-10 w-10 items-center justify-center rounded-xl border border-black bg-rose-100 text-rose-700 shrink-0">
+                  <ShieldBan size={18} strokeWidth={2.3} />
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-black text-neutral-900">
+                    {isBR ? 'Bloqueados e denúncias' : 'Blocked & reports'}
+                  </div>
+                  <div className="text-[10px] text-neutral-500 font-semibold">
+                    {isBR ? 'Gerencie usuários bloqueados e acompanhe denúncias' : 'Manage blocked users and view submitted reports'}
+                  </div>
                 </div>
               </div>
               <ChevronRight size={16} className="text-neutral-400" />
@@ -1213,7 +1278,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
               <button
                 onClick={handleSendFeedback}
-                className="flex-1 rounded-xl border-2 border-black bg-[#FDC835] py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000]"
+                className="flex-1 rounded-xl border-2 border-black bg-[#F26398] py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000]"
               >
                 {isBR ? 'Enviar' : 'Send'}
               </button>
@@ -1254,7 +1319,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <button
               onClick={() => setActiveModal(null)}
-              className="mt-4 w-full rounded-xl border-2 border-black bg-[#FDC835] py-2.5 text-xs font-bold text-black"
+              className="mt-4 w-full rounded-xl border-2 border-black bg-[#F26398] py-2.5 text-xs font-bold text-white"
             >
               {t.close}
             </button>
@@ -1281,10 +1346,186 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <button
               onClick={() => setActiveModal(null)}
-              className="mt-4 w-full rounded-xl border-2 border-black bg-[#FDC835] py-2.5 text-xs font-bold text-black"
+              className="mt-4 w-full rounded-xl border-2 border-black bg-[#F26398] py-2.5 text-xs font-bold text-white"
             >
               {t.close}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Moderation Mini-Tab Modal: Blocked Users & My Reports */}
+      {activeModal === 'moderation' && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[84vh] flex flex-col rounded-3xl border-3 border-[#4A1D2F] bg-[#FFF8FB] shadow-[6px_6px_0px_#4A1D2F] overflow-hidden"
+          >
+            <div className="flex items-center justify-between border-b-2 border-[#4A1D2F]/15 bg-[#FFE3EF] px-4 py-3.5">
+              <div className="flex items-center gap-2">
+                <ShieldBan size={18} className="text-[#4A1D2F]" strokeWidth={2.5} />
+                <h3 className="text-sm font-black text-[#4A1D2F]">
+                  {isBR ? 'Bloqueados e denúncias' : 'Blocked & reports'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#4A1D2F] bg-white text-[#4A1D2F] cursor-pointer"
+                aria-label={t.close}
+              >
+                <X size={16} strokeWidth={2.6} />
+              </button>
+            </div>
+
+            {/* Sub-Tabs */}
+            <div className="grid grid-cols-2 gap-1.5 p-3 pb-2">
+              <button
+                type="button"
+                onClick={() => setModerationTab('blocked')}
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 text-xs font-black transition-all cursor-pointer ${
+                  moderationTab === 'blocked'
+                    ? 'border-[#4A1D2F] bg-[#F26398] text-white shadow-[2px_2px_0px_#4A1D2F]'
+                    : 'border-[#4A1D2F]/20 bg-white text-[#7C475C]'
+                }`}
+              >
+                <ShieldBan size={14} />
+                <span>
+                  {isBR ? `Bloqueados (${blockedUsers.length})` : `Blocked (${blockedUsers.length})`}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModerationTab('reports')}
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 text-xs font-black transition-all cursor-pointer ${
+                  moderationTab === 'reports'
+                    ? 'border-[#4A1D2F] bg-[#F26398] text-white shadow-[2px_2px_0px_#4A1D2F]'
+                    : 'border-[#4A1D2F]/20 bg-white text-[#7C475C]'
+                }`}
+              >
+                <Flag size={14} />
+                <span>
+                  {isBR ? `Denúncias (${myReports.length})` : `Reports (${myReports.length})`}
+                </span>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-3 pb-4 pt-1 space-y-2.5">
+              {isLoadingModeration ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 size={22} className="animate-spin text-[#F26398]" />
+                </div>
+              ) : moderationTab === 'blocked' ? (
+                blockedUsers.length === 0 ? (
+                  <div className="rounded-2xl border-2 border-dashed border-[#4A1D2F]/20 bg-white p-6 text-center space-y-1">
+                    <UserCheck size={24} className="mx-auto text-[#F26398]" />
+                    <p className="text-xs font-black text-[#4A1D2F]">
+                      {isBR ? 'Nenhum usuário bloqueado' : 'No blocked users'}
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#7C475C]">
+                      {isBR
+                        ? 'Quando você bloquear alguém, ele aparecerá aqui para desbloquear se mudar de ideia.'
+                        : 'Anyone you block will appear here so you can unblock them anytime.'}
+                    </p>
+                  </div>
+                ) : (
+                  blockedUsers.map((u) => (
+                    <div
+                      key={u.userId}
+                      className="flex items-center justify-between gap-2.5 rounded-2xl border-2 border-[#4A1D2F] bg-white p-3 shadow-[2px_2px_0px_#4A1D2F]"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-10 w-10 rounded-full border-2 border-[#4A1D2F] bg-[#FFE3EF] overflow-hidden flex items-center justify-center shrink-0">
+                          {u.avatarUrl ? (
+                            <img
+                              src={u.avatarUrl}
+                              alt={u.name}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-sm font-black text-[#4A1D2F]">
+                              {(u.name || 'U').charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-black text-[#4A1D2F]">{u.name}</div>
+                          <div className="truncate text-[10.5px] font-bold text-[#7C475C]">
+                            {u.username ? `@${u.username.replace(/^@+/, '')}` : ''}
+                            {u.username ? ' · ' : ''}
+                            {new Date(u.blockedAt).toLocaleDateString(isBR ? 'pt-BR' : 'en-US')}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={unblockingUserId === u.userId}
+                        onClick={() => handleUnblockUser(u)}
+                        className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border-2 border-[#4A1D2F] bg-[#FFE3EF] px-3 py-1.5 text-[11px] font-black text-[#4A1D2F] hover:bg-[#F26398] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {unblockingUserId === u.userId ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <UserCheck size={13} />
+                        )}
+                        <span>{isBR ? 'Desbloquear' : 'Unblock'}</span>
+                      </button>
+                    </div>
+                  ))
+                )
+              ) : myReports.length === 0 ? (
+                <div className="rounded-2xl border-2 border-dashed border-[#4A1D2F]/20 bg-white p-6 text-center space-y-1">
+                  <Flag size={24} className="mx-auto text-[#F26398]" />
+                  <p className="text-xs font-black text-[#4A1D2F]">
+                    {isBR ? 'Nenhuma denúncia enviada' : 'No reports submitted'}
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#7C475C]">
+                    {isBR
+                      ? 'Suas denúncias de segurança no Feed ficarão registradas aqui.'
+                      : 'Safety reports you submit on the Feed will appear here.'}
+                  </p>
+                </div>
+              ) : (
+                myReports.map((rpt) => {
+                  const typeLabel =
+                    rpt.targetType === 'post'
+                      ? isBR ? 'Publicação' : 'Post'
+                      : rpt.targetType === 'comment'
+                      ? isBR ? 'Comentário' : 'Comment'
+                      : isBR ? 'Usuário' : 'User';
+                  const statusLabel =
+                    rpt.status === 'resolved'
+                      ? isBR ? 'Revisada' : 'Reviewed'
+                      : rpt.status === 'dismissed'
+                      ? isBR ? 'Arquivada' : 'Closed'
+                      : isBR ? 'Em análise' : 'Pending';
+                  return (
+                    <div
+                      key={rpt.id}
+                      className="rounded-2xl border-2 border-[#4A1D2F] bg-white p-3 shadow-[2px_2px_0px_#4A1D2F] space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-md border border-[#4A1D2F]/30 bg-[#FFE3EF] px-2 py-0.5 text-[10px] font-black text-[#4A1D2F] uppercase">
+                          {typeLabel}
+                        </span>
+                        <span className="text-[10px] font-black text-[#E04382] uppercase">
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold text-[#4A1D2F] leading-snug">{rpt.reason}</p>
+                      <div className="text-[10px] font-semibold text-[#7C475C]">
+                        {new Date(rpt.createdAt).toLocaleDateString(isBR ? 'pt-BR' : 'en-US')}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       )}

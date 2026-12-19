@@ -193,9 +193,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
   };
 
   return (
-    <div className="tucky-login-shell min-h-screen bg-[#FAF6EE] flex flex-col justify-between py-6 px-4 sm:px-6 relative overflow-hidden select-none">
-      <div className="tucky-login-orb-1 absolute -top-20 -left-20 w-64 h-64 bg-[#FDC835]/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="tucky-login-orb-2 absolute -bottom-24 -right-24 w-80 h-80 bg-amber-300/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="tucky-login-shell min-h-screen bg-[#FADCE8] flex flex-col justify-between py-6 px-4 sm:px-6 relative overflow-hidden select-none">
+      <div className="tucky-login-orb-1 absolute -top-20 -left-20 w-64 h-64 bg-[#F26398]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="tucky-login-orb-2 absolute -bottom-24 -right-24 w-80 h-80 bg-pink-300/20 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-md w-full mx-auto flex items-center justify-between z-10 mb-4">
         {onBackToLanding ? (
@@ -213,7 +213,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
               href={window.location.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 rounded-2xl border-2 border-black bg-[#FDC835] px-3 py-2 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-amber-400 cursor-pointer"
+              className="flex items-center gap-1.5 rounded-2xl border-2 border-black bg-[#F26398] px-3 py-2 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-pink-400 cursor-pointer"
               title={isBR ? 'Abrir app em nova aba' : 'Open in new tab'}
             >
               <ExternalLink size={14} strokeWidth={2.4} />
@@ -240,8 +240,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
         >
           <div className="flex flex-col items-center text-center mb-6">
             <div className="relative mb-3.5">
-              <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] shadow-[3px_3px_0px_#000000]">
-                <TuckyMascot size={52} expression="happy" />
+              <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FFF8FB] p-1.5 shadow-[3px_3px_0px_#000000]">
+                <TuckyMascot size={62} expression="happy" />
               </div>
             </div>
 
@@ -264,7 +264,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
                 type="button"
                 onClick={() => { setMode('login'); setError(null); setSuccessMessage(null); }}
                 className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-black transition-all cursor-pointer ${
-                  mode === 'login' ? 'border-1.5 border-black bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]' : 'text-neutral-600 hover:text-black hover:bg-neutral-200/50'
+                  mode === 'login' ? 'border-1.5 border-black bg-[#F26398] text-white shadow-[1.5px_1.5px_0px_#000000]' : 'text-neutral-600 hover:text-black hover:bg-neutral-200/50'
                 }`}
               >
                 <LogIn size={14} strokeWidth={2.5} />
@@ -275,7 +275,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
                 type="button"
                 onClick={() => { setMode('register'); setError(null); setSuccessMessage(null); }}
                 className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-black transition-all cursor-pointer ${
-                  mode === 'register' ? 'border-1.5 border-black bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]' : 'text-neutral-600 hover:text-black hover:bg-neutral-200/50'
+                  mode === 'register' ? 'border-1.5 border-black bg-[#F26398] text-white shadow-[1.5px_1.5px_0px_#000000]' : 'text-neutral-600 hover:text-black hover:bg-neutral-200/50'
                 }`}
               >
                 <UserPlus size={14} strokeWidth={2.5} />
@@ -320,7 +320,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
                 <label className="block text-[11px] font-black uppercase tracking-wider text-neutral-800 mb-1.5">{isBR ? 'Nome' : 'Name'}</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400"><User size={16} /></div>
-                  <input type="text" required placeholder={isBR ? 'Seu nome completo' : 'Your full name'} value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-3.5 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FDC835] transition-all" />
+                  <input type="text" required placeholder={isBR ? 'Seu nome completo' : 'Your full name'} value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-3.5 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F26398] transition-all" />
                 </div>
               </div>
             )}
@@ -329,7 +329,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
               <label className="block text-[11px] font-black uppercase tracking-wider text-neutral-800 mb-1.5">{isBR ? 'E-mail' : 'Email Address'}</label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400"><Mail size={16} /></div>
-                <input type="email" required placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-3.5 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FDC835] transition-all" />
+                <input type="email" required placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-3.5 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F26398] transition-all" />
               </div>
             </div>
 
@@ -338,14 +338,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[11px] font-black uppercase tracking-wider text-neutral-800">{isBR ? 'Senha' : 'Password'}</label>
                   {mode === 'login' && (
-                    <button type="button" onClick={() => { setMode('forgot'); setError(null); setSuccessMessage(null); }} className="tucky-forgot-link text-[11px] font-black text-amber-700 hover:text-amber-900 hover:underline transition-colors cursor-pointer">
+                    <button type="button" onClick={() => { setMode('forgot'); setError(null); setSuccessMessage(null); }} className="tucky-forgot-link text-[11px] font-black text-pink-700 hover:text-pink-900 hover:underline transition-colors cursor-pointer">
                       {isBR ? 'Esqueceu a senha?' : 'Forgot password?'}
                     </button>
                   )}
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400"><Lock size={16} /></div>
-                  <input type={showPassword ? 'text' : 'password'} required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-10 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FDC835] transition-all" />
+                  <input type={showPassword ? 'text' : 'password'} required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-10 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F26398] transition-all" />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-900 transition-colors cursor-pointer">
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -358,19 +358,19 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onBackToLanding
                 <label className="block text-[11px] font-black uppercase tracking-wider text-neutral-800 mb-1.5">{isBR ? 'Confirmar Senha' : 'Confirm Password'}</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400"><Lock size={16} /></div>
-                  <input type={showPassword ? 'text' : 'password'} required placeholder="••••••••" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-3.5 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FDC835] transition-all" />
+                  <input type={showPassword ? 'text' : 'password'} required placeholder="••••••••" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full rounded-2xl border-2 border-black bg-neutral-50/70 pl-10 pr-3.5 py-3 text-xs font-semibold text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F26398] transition-all" />
                 </div>
               </div>
             )}
 
             {mode === 'login' && (
               <div className="flex items-center gap-2.5 pt-1">
-                <input id="remember-me" type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="tucky-login-checkbox h-4 w-4 rounded border-2 border-black text-[#FDC835] accent-[#FDC835] cursor-pointer" />
+                <input id="remember-me" type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="tucky-login-checkbox h-4 w-4 rounded border-2 border-black text-[#F26398] accent-[#F26398] cursor-pointer" />
                 <label htmlFor="remember-me" className="text-xs font-bold text-neutral-700 cursor-pointer select-none">{isBR ? 'Manter conectado' : 'Keep me signed in'}</label>
               </div>
             )}
 
-            <button type="submit" disabled={isLoading} className="tucky-login-cta mt-2 w-full flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FDC835] py-3.5 text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#fed65f] transition-all cursor-pointer disabled:opacity-60">
+            <button type="submit" disabled={isLoading} className="tucky-login-cta mt-2 w-full flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#F26398] py-3.5 text-sm font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#fed65f] transition-all cursor-pointer disabled:opacity-60">
               {isLoading ? <div className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" /> : (
                 <>
                   {mode === 'login' && <LogIn size={18} strokeWidth={2.5} />}

@@ -203,7 +203,7 @@ export const AnnouncementsView: React.FC = () => {
       case 'IMPORTANT':
         return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300">IMPORTANTE</span>;
       case 'OFFER':
-        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">OFERTA PRO</span>;
+        return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-pink-100 text-pink-800 border border-pink-300">OFERTA PRO</span>;
       case 'MAINTENANCE':
         return <span className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-orange-100 text-orange-800 border border-orange-300">MANUTENÇÃO</span>;
       case 'TIP':
@@ -218,7 +218,7 @@ export const AnnouncementsView: React.FC = () => {
       case 'PUBLISHED':
         return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300"><CheckCircle2 size={12} /> PUBLICADO</span>;
       case 'DRAFT':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300"><Clock size={12} /> RASCUNHO</span>;
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-pink-100 text-pink-800 border border-pink-300"><Clock size={12} /> RASCUNHO</span>;
       case 'ARCHIVED':
         return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-neutral-200 text-neutral-700 border border-neutral-400"><Archive size={12} /> ARQUIVADO</span>;
       default:
@@ -243,7 +243,7 @@ export const AnnouncementsView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-3xl border-3 border-black shadow-[4px_4px_0px_#000000]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000]">
               <Megaphone size={16} className="text-black stroke-[2.5]" />
             </div>
             <h2 className="text-lg font-black tracking-tight text-neutral-900">Central de Comunicados</h2>
@@ -255,7 +255,7 @@ export const AnnouncementsView: React.FC = () => {
 
         <button
           onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#FFE600] px-5 py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] hover:bg-[#FDD835] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl border-2.5 border-black bg-[#F26398] px-5 py-3 text-xs font-black text-white shadow-[3px_3px_0px_#000000] hover:bg-[#F26398] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
         >
           <Plus size={16} strokeWidth={3} />
           Novo Comunicado
@@ -274,7 +274,7 @@ export const AnnouncementsView: React.FC = () => {
               setOffset(0);
             }}
             placeholder="Buscar por título ou mensagem..."
-            className="w-full rounded-2xl border-2 border-black bg-[#FAF6EE] pl-10 pr-4 py-2.5 text-xs font-bold text-neutral-900 focus:outline-none focus:bg-white"
+            className="w-full rounded-2xl border-2 border-black bg-[#FADCE8] pl-10 pr-4 py-2.5 text-xs font-bold text-neutral-900 focus:outline-none focus:bg-white"
           />
         </div>
 
@@ -286,7 +286,7 @@ export const AnnouncementsView: React.FC = () => {
               setStatusFilter(e.target.value);
               setOffset(0);
             }}
-            className="rounded-2xl border-2 border-black bg-[#FAF6EE] px-3 py-2 text-xs font-black text-neutral-800 focus:outline-none"
+            className="rounded-2xl border-2 border-black bg-[#FADCE8] px-3 py-2 text-xs font-black text-neutral-800 focus:outline-none"
           >
             <option value="ALL">Status: Todos</option>
             <option value="DRAFT">Rascunho</option>
@@ -301,7 +301,7 @@ export const AnnouncementsView: React.FC = () => {
               setTypeFilter(e.target.value);
               setOffset(0);
             }}
-            className="rounded-2xl border-2 border-black bg-[#FAF6EE] px-3 py-2 text-xs font-black text-neutral-800 focus:outline-none"
+            className="rounded-2xl border-2 border-black bg-[#FADCE8] px-3 py-2 text-xs font-black text-neutral-800 focus:outline-none"
           >
             <option value="ALL">Tipo: Todos</option>
             <option value="FEATURE">Nova Feature</option>
@@ -319,7 +319,7 @@ export const AnnouncementsView: React.FC = () => {
               setAudienceFilter(e.target.value);
               setOffset(0);
             }}
-            className="rounded-2xl border-2 border-black bg-[#FAF6EE] px-3 py-2 text-xs font-black text-neutral-800 focus:outline-none"
+            className="rounded-2xl border-2 border-black bg-[#FADCE8] px-3 py-2 text-xs font-black text-neutral-800 focus:outline-none"
           >
             <option value="ALL">Público: Todos</option>
             <option value="ALL">Todos os Usuários</option>
@@ -347,7 +347,7 @@ export const AnnouncementsView: React.FC = () => {
           </p>
           <button
             onClick={handleOpenCreate}
-            className="mt-4 inline-flex items-center gap-2 rounded-2xl border-2 border-black bg-[#FFE600] px-4 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000]"
+            className="mt-4 inline-flex items-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] px-4 py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000]"
           >
             <Plus size={14} strokeWidth={3} />
             Criar Comunicado
@@ -393,7 +393,7 @@ export const AnnouncementsView: React.FC = () => {
                 </div>
 
                 {/* Metrics Pill Grid */}
-                <div className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-[#FAF6EE] p-4 rounded-2xl border-2 border-black">
+                <div className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-[#FADCE8] p-4 rounded-2xl border-2 border-black">
                   <div className="text-center sm:text-left px-2">
                     <div className="text-[10px] font-extrabold uppercase text-neutral-500 tracking-wider">Alcance</div>
                     <div className="text-sm font-black text-neutral-900">{metrics.reached}</div>
@@ -437,7 +437,7 @@ export const AnnouncementsView: React.FC = () => {
                         <button
                           onClick={() => setPublishingId(item.id)}
                           title="Publicar Comunicado"
-                          className="px-3 py-2 rounded-xl border-2 border-black bg-[#FFE600] text-black font-black text-xs shadow-[2px_2px_0px_#000000] hover:bg-[#FDD835] cursor-pointer"
+                          className="px-3 py-2 rounded-xl border-2 border-black bg-[#F26398] text-white font-black text-xs shadow-[2px_2px_0px_#000000] hover:bg-[#F26398] cursor-pointer"
                         >
                           Publicar
                         </button>
@@ -487,10 +487,10 @@ export const AnnouncementsView: React.FC = () => {
       {/* CREATE / EDIT MODAL */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-xl rounded-3xl border-3 border-black bg-[#FAF6EE] p-6 shadow-[8px_8px_0px_#000000] max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-xl rounded-3xl border-3 border-black bg-[#FADCE8] p-6 shadow-[8px_8px_0px_#000000] max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b-2 border-black/10 mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000]">
                   <Megaphone size={18} className="text-black stroke-[2.5]" />
                 </div>
                 <h3 className="text-base font-black text-neutral-900">
@@ -601,7 +601,7 @@ export const AnnouncementsView: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#FFE600] py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] hover:bg-[#FDD835] disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] py-3 text-xs font-black text-white shadow-[3px_3px_0px_#000000] hover:bg-[#F26398] disabled:opacity-50"
                 >
                   {isSubmitting && <Loader2 size={16} className="animate-spin" />}
                   Salvar Rascunho
@@ -645,7 +645,7 @@ export const AnnouncementsView: React.FC = () => {
 
               <div>
                 <h4 className="text-lg font-black text-neutral-900">{selectedDetailsAnnouncement.title}</h4>
-                <div className="mt-2 p-4 rounded-2xl border-2 border-black bg-[#FAF6EE] text-xs font-medium text-neutral-800 leading-relaxed whitespace-pre-wrap">
+                <div className="mt-2 p-4 rounded-2xl border-2 border-black bg-[#FADCE8] text-xs font-medium text-neutral-800 leading-relaxed whitespace-pre-wrap">
                   {selectedDetailsAnnouncement.message}
                 </div>
               </div>
@@ -654,25 +654,25 @@ export const AnnouncementsView: React.FC = () => {
               <div>
                 <h5 className="text-xs font-black uppercase text-neutral-500 tracking-wider mb-3">Métricas de Engajamento</h5>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="bg-[#FAF6EE] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
+                  <div className="bg-[#FADCE8] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
                     <div className="text-[10px] font-extrabold text-neutral-500 uppercase">Alcançados</div>
                     <div className="text-lg font-black text-neutral-900 mt-1">
                       {selectedDetailsAnnouncement.metrics?.reached || 0}
                     </div>
                   </div>
-                  <div className="bg-[#FAF6EE] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
+                  <div className="bg-[#FADCE8] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
                     <div className="text-[10px] font-extrabold text-neutral-500 uppercase">Visualizados</div>
                     <div className="text-lg font-black text-emerald-700 mt-1">
                       {selectedDetailsAnnouncement.metrics?.viewed || 0}
                     </div>
                   </div>
-                  <div className="bg-[#FAF6EE] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
+                  <div className="bg-[#FADCE8] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
                     <div className="text-[10px] font-extrabold text-neutral-500 uppercase">Não Visualizados</div>
                     <div className="text-lg font-black text-rose-700 mt-1">
                       {selectedDetailsAnnouncement.metrics?.notViewed || 0}
                     </div>
                   </div>
-                  <div className="bg-[#FAF6EE] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
+                  <div className="bg-[#FADCE8] p-4 rounded-2xl border-2 border-black shadow-[2px_2px_0px_#000000] text-center">
                     <div className="text-[10px] font-extrabold text-neutral-500 uppercase">Taxa Visualização</div>
                     <div className="text-lg font-black text-purple-700 mt-1">
                       {selectedDetailsAnnouncement.metrics?.viewRate || 0}%
@@ -695,7 +695,7 @@ export const AnnouncementsView: React.FC = () => {
               </button>
               <button
                 onClick={() => setSelectedDetailsAnnouncement(null)}
-                className="rounded-2xl border-2 border-black bg-[#FFE600] px-5 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000]"
+                className="rounded-2xl border-2 border-black bg-[#F26398] px-5 py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000]"
               >
                 Fechar
               </button>
@@ -738,7 +738,7 @@ export const AnnouncementsView: React.FC = () => {
               <div className="border-2 border-black rounded-2xl overflow-hidden shadow-[2px_2px_0px_#000000]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#FAF6EE] border-b-2 border-black font-black text-neutral-900">
+                    <tr className="bg-[#FADCE8] border-b-2 border-black font-black text-neutral-900">
                       <th className="p-3">Usuário</th>
                       <th className="p-3">E-mail</th>
                       <th className="p-3">Status</th>
@@ -774,7 +774,7 @@ export const AnnouncementsView: React.FC = () => {
             <div className="flex justify-end pt-4 border-t-2 border-black/10">
               <button
                 onClick={() => setRecipientsModalAnnouncementId(null)}
-                className="rounded-2xl border-2 border-black bg-[#FFE600] px-5 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000]"
+                className="rounded-2xl border-2 border-black bg-[#F26398] px-5 py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000]"
               >
                 Fechar
               </button>
@@ -787,7 +787,7 @@ export const AnnouncementsView: React.FC = () => {
       {publishingId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-3xl border-3 border-black bg-white p-6 shadow-[8px_8px_0px_#000000] text-center space-y-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000] mx-auto">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000] mx-auto">
               <Send size={22} className="text-black" />
             </div>
             <h3 className="text-base font-black text-neutral-900">Publicar Comunicado?</h3>
@@ -805,7 +805,7 @@ export const AnnouncementsView: React.FC = () => {
               <button
                 onClick={() => handlePublish(publishingId)}
                 disabled={isActionLoading}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#FFE600] py-3 text-xs font-black text-black shadow-[2px_2px_0px_#000000] hover:bg-[#FDD835]"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] py-3 text-xs font-black text-white shadow-[2px_2px_0px_#000000] hover:bg-[#F26398]"
               >
                 {isActionLoading && <Loader2 size={16} className="animate-spin" />}
                 Confirmar Publicação

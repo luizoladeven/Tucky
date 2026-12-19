@@ -83,7 +83,7 @@ export const AVAILABLE_COLORS = [
   '#FFC4A3', // Peach Gloss
   '#A8E6CF', // Matcha Mint
   // Vibrant Classics (Row 2)
-  '#FDC835', // Yellow
+  '#F26398', // Yellow
   '#FF5E8A', // Hot Pink
   '#A682FF', // Purple
   '#4D96FF', // Blue

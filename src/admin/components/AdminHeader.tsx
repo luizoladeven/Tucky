@@ -88,7 +88,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const subtitle = tabInfo.subtitle;
 
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between border-b-2 border-black/10 bg-[#FAF6EE]/90 backdrop-blur-md px-4 sm:px-8 py-3.5 select-none">
+    <header className="sticky top-0 z-20 flex items-center justify-between border-b-2 border-black/10 bg-[#FADCE8]/90 backdrop-blur-md px-4 sm:px-8 py-3.5 select-none">
       <div className="flex items-center gap-3">
         <button
           type="button"

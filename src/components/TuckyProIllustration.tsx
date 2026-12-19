@@ -24,7 +24,7 @@ export const TuckyProIllustration: React.FC<TuckyProIllustrationProps> = ({
       {/* Mascot Bookmark */}
       <path
         d="M150 50 H250 V300 L200 350 L150 300 Z"
-        fill="#FFC400"
+        fill="#F26398"
         stroke="#1A1A1A"
         strokeWidth="6"
       />

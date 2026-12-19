@@ -446,8 +446,8 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
           transform: `translate3d(0, ${headerShiftY}px, 0)`,
           pointerEvents: headerOpacity < 0.08 ? 'none' : 'auto',
           background: isSelectMode
-            ? 'color-mix(in srgb, var(--theme-bg-main, #FAF6EE) 90%, transparent)'
-            : 'linear-gradient(180deg, color-mix(in srgb, var(--theme-bg-main, #FAF6EE) 78%, transparent) 0%, color-mix(in srgb, var(--theme-bg-main, #FAF6EE) 34%, transparent) 68%, transparent 100%)',
+            ? 'color-mix(in srgb, var(--theme-bg-main, #FADCE8) 90%, transparent)'
+            : 'linear-gradient(180deg, color-mix(in srgb, var(--theme-bg-main, #FADCE8) 78%, transparent) 0%, color-mix(in srgb, var(--theme-bg-main, #FADCE8) 34%, transparent) 68%, transparent 100%)',
           backdropFilter: headerOpacity > 0.15 ? 'blur(10px)' : 'none',
           WebkitBackdropFilter: headerOpacity > 0.15 ? 'blur(10px)' : 'none',
           willChange: 'opacity, transform',
@@ -546,7 +546,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                     onAddLink();
                   }
                 }}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-[#FDC835] shadow-[2px_2px_0px_#000000] active:shadow-none cursor-pointer transition-colors hover:bg-[#fed34c]"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl border-2.5 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000] active:shadow-none cursor-pointer transition-colors hover:bg-[#E04B83]"
                 aria-label={sortedLinks.length > 0 ? (isBR ? 'Modo Cartões' : 'Deck Mode') : 'Add Link'}
                 title={sortedLinks.length > 0 ? (isBR ? 'Modo Cartões' : 'Deck Mode') : 'Add Link'}
               >
@@ -585,7 +585,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                 <span className="text-[11px] font-black uppercase tracking-wider text-neutral-800">
                   {isBR ? 'Subcoleções' : 'Sub-collections'}
                 </span>
-                <span className="rounded-full border border-black bg-[#FDC835] px-2 py-0.5 text-[10px] font-black text-black">
+                <span className="rounded-full border border-black bg-[#F26398] px-2 py-0.5 text-[10px] font-black text-white">
                   {subcollections.length}/{isPro ? 24 : 3}
                 </span>
               </div>
@@ -649,7 +649,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                       onCreateSubcollection(collection);
                     }
                   }}
-                  className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl border-2 border-dashed border-black/40 bg-neutral-50 hover:bg-amber-50 hover:border-black text-neutral-700 hover:text-black transition-all cursor-pointer text-xs font-black"
+                  className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl border-2 border-dashed border-black/40 bg-neutral-50 hover:bg-pink-50 hover:border-black text-neutral-700 hover:text-black transition-all cursor-pointer text-xs font-black"
                 >
                   <Plus size={15} strokeWidth={2.5} />
                   <span>
@@ -696,7 +696,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                 <button
                   onClick={() => setViewMode('grid')}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    viewMode === 'grid' ? 'bg-[#FDC835] text-black font-bold' : 'text-neutral-400'
+                    viewMode === 'grid' ? 'bg-[#F26398] text-white font-bold' : 'text-neutral-400'
                   }`}
                 >
                   <LayoutGrid size={15} />
@@ -704,7 +704,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                 <button
                   onClick={() => setViewMode('list')}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    viewMode === 'list' ? 'bg-[#FDC835] text-black font-bold' : 'text-neutral-400'
+                    viewMode === 'list' ? 'bg-[#F26398] text-white font-bold' : 'text-neutral-400'
                   }`}
                 >
                   <List size={15} />
@@ -810,7 +810,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
             </p>
             <button
               onClick={() => setShowHowModal(true)}
-              className="mt-4 rounded-2xl border-2.5 border-black bg-[#FDC835] px-6 py-2.5 text-xs font-black text-neutral-900 shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#fed34c] transition-all cursor-pointer"
+              className="mt-4 rounded-2xl border-2.5 border-black bg-[#F26398] px-6 py-2.5 text-xs font-black text-white shadow-[2.5px_2.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] hover:bg-[#E04B83] transition-all cursor-pointer"
             >
               {t.seeHow}
             </button>
@@ -1023,10 +1023,10 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
 
                   {/* Tucky - Highlighted */}
                   <div className="flex flex-col items-center">
-                    <div className="w-12 h-12 rounded-2xl border-2 border-black bg-[#FFF7D6] flex items-center justify-center shadow-[2px_2px_0px_#000000] ring-2 ring-amber-400 mb-1">
+                    <div className="w-12 h-12 rounded-2xl border-2 border-black bg-[#FFF7D6] flex items-center justify-center shadow-[2px_2px_0px_#000000] ring-2 ring-pink-400 mb-1">
                       <TuckyMascot size={28} />
                     </div>
-                    <span className="text-[10px] font-black text-amber-600">Tucky</span>
+                    <span className="text-[10px] font-black text-pink-600">Tucky</span>
                   </div>
 
                   {/* More */}
@@ -1179,7 +1179,7 @@ export const CollectionDetailView: React.FC<CollectionDetailViewProps> = ({
                       {t.createSubcollection || 'Create Sub-collection'}
                     </span>
                   </div>
-                  <Crown size={22} className="text-[#FDC835] fill-[#FDC835] shrink-0" strokeWidth={1.5} />
+                  <Crown size={22} className="text-[#F26398] fill-[#F26398] shrink-0" strokeWidth={1.5} />
                 </motion.button>
 
                 <div className="border-b border-black mx-6" />

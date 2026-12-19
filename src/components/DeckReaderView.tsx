@@ -606,7 +606,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                     e.stopPropagation();
                     onOpenUrl(toSafeBrowserUrl(link.url));
                   }}
-                  className="flex h-10 items-center gap-1.5 rounded-full border-2 border-black bg-[#FDC835] px-3 text-xs font-black text-black shadow-[2px_2px_0px_#000000] cursor-pointer"
+                  className="flex h-10 items-center gap-1.5 rounded-full border-2 border-black bg-[#F26398] px-3 text-xs font-black text-white shadow-[2px_2px_0px_#000000] cursor-pointer"
                 >
                   <ExternalLink size={13} strokeWidth={2.5} />
                   <span>{isBR ? 'Abrir no navegador' : 'Open in browser'}</span>
@@ -705,9 +705,9 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
 
             {link.tags && link.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
-                {link.tags.map((tag) => (
+                {link.tags.map((tag, idx) => (
                   <span
-                    key={tag}
+                    key={`${tag}-${idx}`}
                     className="rounded-lg border border-black/30 bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-700"
                   >
                     #{tag}
@@ -786,7 +786,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex flex-col justify-between bg-[#FAF6EE] select-none overflow-hidden touch-none"
+        className="fixed inset-0 z-50 flex flex-col justify-between bg-[#FADCE8] select-none overflow-hidden touch-none"
       >
         {/* Top Header Bar */}
         <div className="w-full max-w-md mx-auto pt-4 px-5 pb-2">
@@ -814,7 +814,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 key={idx}
                 className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
                   idx <= currentIndex
-                    ? 'bg-[#FDC835] border border-black/20'
+                    ? 'bg-[#F26398] border border-black/20'
                     : 'bg-neutral-200'
                 }`}
               />
@@ -928,7 +928,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 onOpenUrl(toSafeBrowserUrl(currentLink.url));
               }
             }}
-            className="flex h-16 w-16 items-center justify-center rounded-full border-2.5 border-black bg-[#FDC835] shadow-[3px_3px_0px_#000000] active:shadow-none cursor-pointer transition-all hover:bg-[#fed34c]"
+            className="flex h-16 w-16 items-center justify-center rounded-full border-2.5 border-black bg-[#F26398] shadow-[3px_3px_0px_#000000] active:shadow-none cursor-pointer transition-all hover:bg-[#E04B83]"
             aria-label="Open link in browser"
             title={isImageOnlyUrl(currentLink.url) ? 'Ver detalhes do print' : (isBR ? 'Abrir link no navegador' : 'Open link in browser')}
           >

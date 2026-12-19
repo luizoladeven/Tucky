@@ -145,7 +145,7 @@ function createEmptyThemeDraft(): ThemeDraftState {
     textPrimary: '#231B14',
     textSecondary: '#665344',
     textMuted: '#968372',
-    accent: '#FFC629',
+    accent: '#F26398',
     accentContrast: '#111111',
     border: '#DECDB1',
     divider: '#E5D9C3',
@@ -540,7 +540,7 @@ export const TuckyNotesAdminView: React.FC = () => {
         <button
           type="button"
           onClick={loadCatalog}
-          className="tucky-admin-cta mt-4 rounded-xl border-2 border-black bg-[#FFE600] px-5 py-2 text-xs font-black text-black shadow-[3px_3px_0px_#000000] cursor-pointer"
+          className="tucky-admin-cta mt-4 rounded-xl border-2 border-black bg-[#F26398] px-5 py-2 text-xs font-black text-white shadow-[3px_3px_0px_#000000] cursor-pointer"
         >
           Tentar novamente
         </button>
@@ -617,7 +617,7 @@ export const TuckyNotesAdminView: React.FC = () => {
         {/* Left KPI Stack */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1">
           {/* Total Books KPI */}
-          <div className="tucky-admin-kpi-pro rounded-3xl border-3 border-black bg-[#FFE600] p-5 shadow-[4px_4px_0px_#000000]">
+          <div className="tucky-admin-kpi-pro rounded-3xl border-3 border-black bg-[#F26398] p-5 shadow-[4px_4px_0px_#000000]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-black uppercase tracking-wider text-neutral-800">
@@ -722,7 +722,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                         </span>
                       )}
                       {!item.isRemoved && item.status === 'draft' && (
-                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-800">
+                        <span className="rounded-md bg-pink-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-pink-800">
                           Rascunho
                         </span>
                       )}
@@ -737,7 +737,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                       className="h-full rounded-full transition-all duration-500"
                       style={{
                         width: `${Math.max(4, item.percentage)}%`,
-                        backgroundColor: item.accent || '#FFC629',
+                        backgroundColor: item.accent || '#F26398',
                       }}
                     />
                   </div>
@@ -791,7 +791,7 @@ export const TuckyNotesAdminView: React.FC = () => {
           <button
             type="button"
             onClick={() => handleOpenNewBanner()}
-            className="tucky-admin-cta flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#FFE600] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
+            className="tucky-admin-cta flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
           >
             <Upload size={15} />
             <span>Subir Banner Local</span>
@@ -801,7 +801,7 @@ export const TuckyNotesAdminView: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenNewTheme}
-              className="tucky-admin-cta flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#FFE600] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
+              className="tucky-admin-cta flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
             >
               <Plus size={16} />
               <span>Criar Novo Tema</span>
@@ -893,7 +893,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenNewBanner(cat.id)}
-                    className="tucky-admin-manage-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-[11px] font-black text-neutral-900 shadow-[2px_2px_0px_#000000] hover:bg-[#FFE600] cursor-pointer"
+                    className="tucky-admin-manage-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-3 py-1.5 text-[11px] font-black text-white shadow-[2px_2px_0px_#000000] hover:bg-[#F26398] cursor-pointer"
                   >
                     <Plus size={13} />
                     <span>Subir em {cat.label}</span>
@@ -915,7 +915,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                       return (
                         <div
                           key={banner.id}
-                          className="tucky-admin-card flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-[#FAF6EE] shadow-[3px_3px_0px_#000000]"
+                          className="tucky-admin-card flex flex-col overflow-hidden rounded-2xl border-2 border-black bg-[#FADCE8] shadow-[3px_3px_0px_#000000]"
                         >
                           {/* Book-cover Aspect Preview */}
                           <div className="relative h-36 w-full overflow-hidden bg-neutral-900">
@@ -958,7 +958,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                                 className={`rounded-lg border border-black px-2 py-0.5 text-[9px] font-black uppercase ${
                                   banner.status === 'published'
                                     ? 'bg-emerald-300 text-neutral-950'
-                                    : 'bg-amber-300 text-neutral-950'
+                                    : 'bg-pink-300 text-neutral-950'
                                 }`}
                               >
                                 {banner.status === 'published' ? 'Publicado' : 'Rascunho'}
@@ -981,7 +981,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditBanner(banner)}
-                                className="tucky-admin-btn-amber inline-flex items-center gap-1 rounded-xl border-2 border-black bg-amber-200 px-2.5 py-1.5 text-[11px] font-black text-neutral-950 shadow-[1px_1px_0px_#000000] hover:bg-amber-300 cursor-pointer"
+                                className="tucky-admin-btn-amber inline-flex items-center gap-1 rounded-xl border-2 border-black bg-pink-200 px-2.5 py-1.5 text-[11px] font-black text-neutral-950 shadow-[1px_1px_0px_#000000] hover:bg-pink-300 cursor-pointer"
                               >
                                 <Edit3 size={12} />
                                 <span>Editar</span>
@@ -1076,7 +1076,7 @@ export const TuckyNotesAdminView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenNewTheme}
-                className="tucky-admin-cta mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-black bg-[#FFE600] px-4 py-2 text-xs font-black text-black shadow-[2px_2px_0px_#000000] cursor-pointer"
+                className="tucky-admin-cta mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-black bg-[#F26398] px-4 py-2 text-xs font-black text-white shadow-[2px_2px_0px_#000000] cursor-pointer"
               >
                 <Plus size={14} />
                 <span>Criar Novo Tema</span>
@@ -1135,7 +1135,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                             className={`rounded-lg border border-black px-2 py-0.5 text-[9px] font-black uppercase ${
                               t.status === 'published'
                                 ? 'bg-emerald-300 text-neutral-950'
-                                : 'bg-amber-300 text-neutral-950'
+                                : 'bg-pink-300 text-neutral-950'
                             }`}
                           >
                             {t.status === 'published' ? 'Publicado' : 'Rascunho'}
@@ -1185,7 +1185,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenEditTheme(t)}
-                          className="tucky-admin-btn-amber inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-amber-200 px-3 py-1.5 text-xs font-black text-neutral-950 shadow-[2px_2px_0px_#000000] hover:bg-amber-300 cursor-pointer"
+                          className="tucky-admin-btn-amber inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-pink-200 px-3 py-1.5 text-xs font-black text-neutral-950 shadow-[2px_2px_0px_#000000] hover:bg-pink-300 cursor-pointer"
                         >
                           <Edit3 size={13} />
                           <span>Editar Cores</span>
@@ -1272,7 +1272,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                 type="button"
                 disabled={isSavingTheme}
                 onClick={() => handleSaveTheme('published')}
-                className="tucky-admin-cta flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FFE600] px-5 py-2 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] cursor-pointer disabled:opacity-50"
+                className="tucky-admin-cta flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#F26398] px-5 py-2 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] cursor-pointer disabled:opacity-50"
               >
                 {isSavingTheme ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                 <span>Publicar no Tucky Notes</span>
@@ -1515,7 +1515,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                       className={`rounded-lg px-2 py-0.5 text-[10px] font-black ${
                         contrastRatio >= 4.5
                           ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
+                          : 'bg-pink-100 text-pink-800'
                       }`}
                     >
                       Contraste texto/página: {contrastRatio}:1{' '}
@@ -1812,7 +1812,7 @@ export const TuckyNotesAdminView: React.FC = () => {
 
             <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-12">
               {/* Live Book Cover Preview */}
-              <div className="sm:col-span-5 flex flex-col items-center justify-center rounded-2xl border-2 border-black/15 bg-[#FAF6EE] p-4">
+              <div className="sm:col-span-5 flex flex-col items-center justify-center rounded-2xl border-2 border-black/15 bg-[#FADCE8] p-4">
                 <div className="relative aspect-[3/4] w-36 overflow-hidden rounded-r-[11px] rounded-l-[4px] border border-black/20 bg-neutral-900 shadow-lg flex flex-col justify-end">
                   {bannerPreviewResolved ? (
                     <>
@@ -1879,7 +1879,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                     type="button"
                     disabled={isUploadingImage}
                     onClick={() => bannerFileInputRef.current?.click()}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-black bg-[#FAF6EE] px-4 py-4 text-xs font-black text-neutral-900 hover:bg-amber-50 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-black bg-[#FADCE8] px-4 py-4 text-xs font-black text-neutral-900 hover:bg-pink-50 transition-colors cursor-pointer"
                   >
                     {isUploadingImage ? (
                       <>
@@ -1966,7 +1966,7 @@ export const TuckyNotesAdminView: React.FC = () => {
                 type="button"
                 disabled={isSavingBanner || isUploadingImage}
                 onClick={() => handleSaveBanner('published')}
-                className="tucky-admin-cta flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FFE600] px-5 py-2 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] cursor-pointer disabled:opacity-50"
+                className="tucky-admin-cta flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#F26398] px-5 py-2 text-xs font-black uppercase tracking-wider text-neutral-950 shadow-[3px_3px_0px_#000000] cursor-pointer disabled:opacity-50"
               >
                 {isSavingBanner ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                 <span>Publicar na Hora</span>

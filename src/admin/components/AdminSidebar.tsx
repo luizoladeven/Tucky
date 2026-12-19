@@ -109,17 +109,17 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   ];
 
   const content = (
-    <div className="tucky-admin-sidebar flex h-full flex-col justify-between p-4 bg-[#FAF6EE] border-r-3 border-black select-none">
+    <div className="tucky-admin-sidebar flex h-full flex-col justify-between p-4 bg-[#FADCE8] border-r-3 border-black select-none">
       {/* Top Brand & Header */}
       <div>
         <div className="flex items-center justify-between pb-5 border-b-2 border-black/10">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-black bg-[#FFE600] shadow-[2px_2px_0px_#000000]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#000000]">
               <Shield className="text-black stroke-[2.5]" size={20} />
             </div>
             <div>
               <div className="text-sm font-black tracking-tight text-neutral-900 flex items-center gap-1.5">
-                TUCKY <span className="tucky-admin-brand-pill rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFE600]">ADMIN</span>
+                TUCKY <span className="tucky-admin-brand-pill rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-[#F26398]">ADMIN</span>
               </div>
               <div className="text-[10px] font-semibold text-neutral-500">Painel Operacional v2.0</div>
             </div>
@@ -149,7 +149,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 }}
                 className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs font-black transition-all cursor-pointer ${
                   isActive
-                    ? 'border-2 border-black bg-[#FFE600] text-black shadow-[2px_2px_0px_#000000] translate-x-0.5'
+                    ? 'border-2 border-black bg-[#F26398] text-white shadow-[2px_2px_0px_#000000] translate-x-0.5'
                     : 'border-2 border-transparent text-neutral-700 hover:border-black/20 hover:bg-black/5'
                 }`}
               >
@@ -174,7 +174,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         <div className="rounded-2xl border-2 border-black bg-white p-3 shadow-[2px_2px_0px_#000000]">
           <div className="flex items-center gap-2.5">
             <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-black ${
-              isSuperAdmin ? 'bg-purple-100 text-purple-700' : 'bg-amber-100 text-amber-700'
+              isSuperAdmin ? 'bg-purple-100 text-purple-700' : 'bg-pink-100 text-pink-700'
             }`}>
               {isSuperAdmin ? <ShieldCheck size={18} /> : <Shield size={18} />}
             </div>
@@ -191,7 +191,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               className={`rounded-md px-2 py-0.5 text-[9px] font-black uppercase tracking-wider border ${
                 isSuperAdmin
                   ? 'border-purple-600 bg-purple-50 text-purple-700'
-                  : 'border-amber-600 bg-amber-50 text-amber-800'
+                  : 'border-pink-600 bg-pink-50 text-pink-800'
               }`}
             >
               {isSuperAdmin ? 'Super Admin' : 'Admin'}

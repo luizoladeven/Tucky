@@ -161,7 +161,7 @@ export const BlogAdminView = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-[24px] border-3 border-black shadow-[4px_4px_0px_#000]">
         <div>
           <div className="flex items-center gap-2">
-            <FileText size={24} className="text-amber-500" />
+            <FileText size={24} className="text-pink-500" />
             <h1 className="text-2xl font-black text-neutral-900 tracking-tight">Gerenciamento do Blog</h1>
           </div>
           <p className="text-xs sm:text-sm font-medium text-neutral-500 mt-1">
@@ -170,7 +170,7 @@ export const BlogAdminView = () => {
         </div>
         <button
           onClick={handleOpenCreate}
-          className="tucky-admin-cta flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-300 font-black text-xs uppercase tracking-wider text-neutral-900 border-2.5 border-black shadow-[3px_3px_0px_#000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
+          className="tucky-admin-cta flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-pink-300 font-black text-xs uppercase tracking-wider text-neutral-900 border-2.5 border-black shadow-[3px_3px_0px_#000] hover:translate-y-[-1px] active:translate-y-[1px] transition-all cursor-pointer"
         >
           <Plus size={16} strokeWidth={3} />
           Nova publicação
@@ -216,7 +216,7 @@ export const BlogAdminView = () => {
       <div className="bg-white rounded-[24px] border-3 border-black shadow-[4px_4px_0px_#000] overflow-hidden">
         {isLoading ? (
           <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
-            <Loader2 size={32} className="animate-spin text-amber-500" />
+            <Loader2 size={32} className="animate-spin text-pink-500" />
             <span className="text-xs font-bold text-neutral-500">Carregando publicações...</span>
           </div>
         ) : posts.length === 0 ? (
@@ -241,7 +241,7 @@ export const BlogAdminView = () => {
                     <div className="flex items-center gap-2 mb-1">
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border border-black ${
                         post.status === 'PUBLISHED' ? 'bg-emerald-200 text-emerald-950' :
-                        post.status === 'ARCHIVED' ? 'bg-neutral-200 text-neutral-800' : 'bg-amber-200 text-amber-950'
+                        post.status === 'ARCHIVED' ? 'bg-neutral-200 text-neutral-800' : 'bg-pink-200 text-pink-950'
                       }`}>
                         {post.status}
                       </span>
@@ -265,7 +265,7 @@ export const BlogAdminView = () => {
                   </button>
                   <button
                     onClick={() => handleOpenEdit(post)}
-                    className="tucky-admin-btn-amber p-2 rounded-xl border-2 border-black bg-amber-200 hover:bg-amber-300 text-neutral-900 shadow-[2px_2px_0px_#000] cursor-pointer"
+                    className="tucky-admin-btn-amber p-2 rounded-xl border-2 border-black bg-pink-200 hover:bg-pink-300 text-neutral-900 shadow-[2px_2px_0px_#000] cursor-pointer"
                     title="Editar"
                   >
                     <Edit3 size={16} />
@@ -376,7 +376,7 @@ export const BlogAdminView = () => {
                         reader.readAsDataURL(file);
                       }
                     }}
-                    className="w-full px-3.5 py-2 rounded-xl border-2 border-black text-xs font-bold outline-none file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-700 hover:file:bg-amber-200"
+                    className="w-full px-3.5 py-2 rounded-xl border-2 border-black text-xs font-bold outline-none file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-pink-100 file:text-pink-700 hover:file:bg-pink-200"
                   />
                   {formImageUrl && (
                     <div className="mt-2 h-16 w-16 rounded-xl overflow-hidden border-2 border-black">
@@ -431,7 +431,7 @@ export const BlogAdminView = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="tucky-admin-cta flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-amber-300 hover:bg-amber-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[3px_3px_0px_#000] disabled:opacity-50"
+                  className="tucky-admin-cta flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-black bg-pink-300 hover:bg-pink-400 text-neutral-900 font-black text-xs uppercase tracking-wider cursor-pointer shadow-[3px_3px_0px_#000] disabled:opacity-50"
                 >
                   {isSubmitting && <Loader2 size={14} className="animate-spin" />}
                   {editingPost ? 'Salvar Alterações' : 'Criar Publicação'}

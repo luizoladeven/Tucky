@@ -254,7 +254,11 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
       source = links;
     }
 
+    const seenLinkIds = new Set<string>();
     return source.filter((l) => {
+      if (!l?.id || seenLinkIds.has(l.id)) return false;
+      seenLinkIds.add(l.id);
+
       if (selectedTag) {
         const cleanSelected = selectedTag.trim().toLowerCase().replace(/^#/, '');
         const hasTag = (l.tags || []).some(
@@ -274,9 +278,9 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
   const isDefaultView = !isSearching && activeFilter === 'all' && !selectedTag;
 
   return (
-    <div className="flex-1 flex flex-col pb-24 select-none min-h-screen bg-[#FAF6EE]">
+    <div className="flex-1 flex flex-col pb-24 select-none min-h-screen bg-[#FADCE8]">
       {/* 1. TOP SEARCH BAR WITH CANCEL BUTTON (Matching Screenshot Exactly) */}
-      <div className="sticky top-0 z-30 flex items-center gap-3 border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3.5 shadow-xs">
+      <div className="sticky top-0 z-30 flex items-center gap-3 border-b-2.5 border-black bg-[#FADCE8] px-5 py-3.5 shadow-xs">
         {/* Search Input Box */}
         <div className="relative flex-1 flex items-center rounded-2xl border-2.5 border-black bg-white px-3.5 py-2.5 shadow-[2px_2px_0px_#000000]">
           <Search size={19} strokeWidth={2.5} className="text-black mr-2.5 shrink-0" />
@@ -309,15 +313,40 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
       </div>
 
       <div className="px-5 py-4 space-y-6">
-        {/* 2. "YOUR LIBRARY" YELLOW CARD (Matching Screenshot Exactly) */}
-        <div className="tucky-library-card rounded-2xl border-2.5 border-black bg-[#FDC835] p-4 text-black shadow-[3.5px_3.5px_0px_#000000]">
+        {/* 2. "YOUR LIBRARY" PINK CARD WITH RARE GOLDEN GLITTER INSIDE */}
+        <div className="tucky-library-card relative overflow-hidden rounded-2xl border-2.5 border-black bg-[#F26398] p-4 text-white shadow-[3.5px_3.5px_0px_#000000]">
+          {/* Rare internal golden glitter sparkles (clipped strictly inside the card) */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+            <svg className="tucky-gold-glint tucky-gold-glint-1 absolute left-[8%] top-[14%] h-3 w-3" viewBox="0 0 24 24" fill="none">
+              <path d="M12 1L14.4 9.6L23 12L14.4 14.4L12 23L9.6 14.4L1 12L9.6 9.6L12 1Z" fill="#FFF3B0" />
+            </svg>
+            <svg className="tucky-gold-glint tucky-gold-glint-2 absolute left-[44%] top-[10%] h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" fill="#F8D25C" />
+            </svg>
+            <svg className="tucky-gold-glint tucky-gold-glint-3 absolute right-[10%] top-[18%] h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 0.5L14.2 9.8L23.5 12L14.2 14.2L12 23.5L9.8 14.2L0.5 12L9.8 9.8L12 0.5Z" fill="#FFE794" />
+            </svg>
+            <svg className="tucky-gold-glint tucky-gold-glint-4 absolute left-[24%] bottom-[16%] h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.1 9.9L22 12L14.1 14.1L12 22L9.9 14.1L2 12L9.9 9.9L12 2Z" fill="#FFF7C8" />
+            </svg>
+            <svg className="tucky-gold-glint tucky-gold-glint-2 absolute right-[28%] bottom-[12%] h-2 w-2" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" fill="#E8B93A" />
+            </svg>
+            <span className="tucky-gold-glint tucky-gold-glint-3 absolute left-[18%] top-[36%] h-1 w-1 rounded-full bg-[#FFF3B0]" />
+            <span className="tucky-gold-glint tucky-gold-glint-1 absolute left-[62%] top-[28%] h-1 w-1 rounded-full bg-[#F7D154]" />
+            <span className="tucky-gold-glint tucky-gold-glint-4 absolute right-[18%] top-[52%] h-1.5 w-1.5 rounded-full bg-[#FFF6C4]/90" />
+            <span className="tucky-gold-glint tucky-gold-glint-2 absolute left-[35%] bottom-[26%] h-1 w-1 rounded-full bg-[#F2C341]" />
+            <span className="tucky-gold-glint tucky-gold-glint-1 absolute right-[6%] bottom-[22%] h-1 w-1 rounded-full bg-[#FFF3B0]" />
+            <span className="tucky-gold-glint tucky-gold-glint-3 absolute left-[5%] bottom-[30%] h-1 w-1 rounded-full bg-[#F8D25C]" />
+          </div>
+
           {/* Card Label */}
-          <div className="text-xs font-black uppercase tracking-wider text-black mb-3">
+          <div className="relative z-10 text-xs font-black uppercase tracking-wider text-black mb-3">
             {isBR ? 'SUA BIBLIOTECA' : 'YOUR LIBRARY'}
           </div>
 
           {/* 4 Stat Columns Divided by Vertical Lines */}
-          <div className="grid grid-cols-4 divide-x divide-black/35 text-center">
+          <div className="relative z-10 grid grid-cols-4 divide-x divide-black/35 text-center">
             {/* 1. Collections */}
             <button
               onClick={() => {
@@ -402,7 +431,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
         {/* Selected Tag Active Filter Banner (Only shown outside Browse by Tag to prevent duplicate clear button) */}
         {selectedTag && activeFilter !== 'tags' && (
-          <div className="flex items-center justify-between rounded-xl border-2 border-black bg-amber-100 px-3.5 py-2 text-xs font-bold text-black shadow-xs">
+          <div className="flex items-center justify-between rounded-xl border-2 border-black bg-pink-100 px-3.5 py-2 text-xs font-bold text-black shadow-xs">
             <span>{isBR ? `Filtrando por #${selectedTag}` : `Filtering by #${selectedTag}`}</span>
             <button
               type="button"
@@ -434,12 +463,12 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
             </div>
             {allAvailableTags.length > 0 ? (
               <div className="flex flex-wrap gap-2">
-                {allAvailableTags.map((tag) => {
+                {allAvailableTags.map((tag, idx) => {
                   const isSelected = selectedTag?.toLowerCase() === tag.toLowerCase();
                   const count = getTagCount(tag);
                   return (
                     <button
-                      key={tag}
+                      key={`${tag}-${idx}`}
                       type="button"
                       onClick={() => {
                         if (isSelected) {
@@ -499,7 +528,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                   >
                     {/* NEW / NOVO Sticker Badge contained strictly inside card */}
                     {link.isNew && (
-                      <span className="absolute top-2.5 left-2.5 z-10 rounded-md border-1.5 border-black bg-[#FFC436] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-black shadow-[1.5px_1.5px_0px_#000000] pointer-events-none select-none">
+                      <span className="absolute top-2.5 left-2.5 z-10 rounded-md border-1.5 border-black bg-[#F26398] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-[1.5px_1.5px_0px_#000000] pointer-events-none select-none">
                         {isBR ? 'NOVO' : 'NEW'}
                       </span>
                     )}
@@ -521,7 +550,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                           }}
                         />
                       ) : (
-                        <div className="tucky-fallback-thumb flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
+                        <div className="tucky-fallback-thumb flex h-full w-full items-center justify-center bg-[#FADCE8] text-3xl font-black">
                           🔗
                         </div>
                       )}
@@ -537,7 +566,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
                       {/* Pinned Badge on Top-Right (Matching Screenshot Card 2) */}
                       {link.isPinned && (
-                        <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#FDC835] text-black shadow-[1px_1px_0px_#000000]">
+                        <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#F26398] text-white shadow-[1px_1px_0px_#000000]">
                           <Pin size={11} strokeWidth={2.5} className="fill-black text-black" />
                         </div>
                       )}
@@ -712,7 +741,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                         >
                           {/* NEW / NOVO Sticker Badge contained strictly inside card */}
                           {link.isNew && (
-                            <span className="absolute top-2.5 left-2.5 z-10 rounded-md border-1.5 border-black bg-[#FFC436] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-black shadow-[1.5px_1.5px_0px_#000000] pointer-events-none select-none">
+                            <span className="absolute top-2.5 left-2.5 z-10 rounded-md border-1.5 border-black bg-[#F26398] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-[1.5px_1.5px_0px_#000000] pointer-events-none select-none">
                               {isBR ? 'NOVO' : 'NEW'}
                             </span>
                           )}
@@ -733,7 +762,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                                 }}
                               />
                             ) : (
-                              <div className="tucky-fallback-thumb flex h-full w-full items-center justify-center bg-[#FAF6EE] text-3xl font-black">
+                              <div className="tucky-fallback-thumb flex h-full w-full items-center justify-center bg-[#FADCE8] text-3xl font-black">
                                 🔗
                               </div>
                             )}
@@ -747,7 +776,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
                             )}
 
                             {link.isPinned && (
-                              <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#FDC835] text-black shadow-[1px_1px_0px_#000000]">
+                              <div className="absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-black bg-[#F26398] text-white shadow-[1px_1px_0px_#000000]">
                                 <Pin size={11} strokeWidth={2.5} className="fill-black text-black" />
                               </div>
                             )}
@@ -786,18 +815,18 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
 
                             {link.tags && link.tags.length > 0 && (
                               <div className="mt-1 flex flex-wrap gap-1">
-                                {link.tags.slice(0, 2).map((t) => {
+                                {link.tags.slice(0, 2).map((t, idx) => {
                                   const clean = t.trim().toLowerCase().replace(/^#/, '');
                                   return (
                                     <button
-                                      key={t}
+                                      key={`${t}-${idx}`}
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setSelectedTag(clean);
                                         setActiveFilter('tags');
                                       }}
-                                      className="rounded-md border border-black/20 bg-amber-50 px-1.5 py-0.2 text-[9px] font-bold text-neutral-800 hover:bg-[#FDC835] transition-colors cursor-pointer"
+                                      className="rounded-md border border-black/20 bg-pink-50 px-1.5 py-0.2 text-[9px] font-bold text-neutral-800 hover:bg-[#F26398] transition-colors cursor-pointer"
                                     >
                                       #{clean}
                                     </button>
@@ -890,7 +919,7 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
           collections.find((c) => c.id === (deckLinks[deckInitialIndex]?.collectionId || '')) || {
             id: 'search',
             name: isBR ? 'Busca' : 'Search',
-            color: '#FDC835',
+            color: '#F26398',
             icon: 'search',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),

@@ -31,7 +31,7 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
       id: 'collections',
       tabTitle: isBR ? '01. Coleções & Subcoleções' : '01. Collections & Folders',
       title: isBR ? 'Pastas visuais que você realmente quer abrir.' : 'Visual folders you actually want to open.',
-      color: '#FFC400',
+      color: '#F26398',
       tagColor: '#111111',
       textColor: 'text-neutral-900',
       badge: isBR ? 'Organização Real' : 'True Organization',
@@ -94,7 +94,7 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
   ];
 
   return (
-    <section id="features" className="py-20 md:py-32 bg-[#FCF8ED] border-b-3 border-black relative overflow-hidden">
+    <section id="features" className="py-20 md:py-32 bg-[#FADCE8] border-b-3 border-black relative overflow-hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
@@ -111,7 +111,7 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
                 Como o Tucky transforma o seu{' '}
                 <span className="relative inline-block">
                   caos em biblioteca.
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             ) : (
@@ -119,7 +119,7 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
                 How Tucky turns your{' '}
                 <span className="relative inline-block">
                   chaos into a vault.
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             )}
@@ -216,12 +216,12 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
                           <span className="text-xs font-black text-neutral-900">
                             {isBR ? 'Minhas Coleções' : 'My Collections'}
                           </span>
-                          <span className="text-[10px] font-bold bg-[#FFC400] px-2 py-0.5 rounded-full border border-black">
+                          <span className="text-[10px] font-bold bg-[#F26398] px-2 py-0.5 rounded-full border border-black">
                             {isBR ? '6 ativas' : '6 active'}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="p-2.5 rounded-xl border-2 border-black bg-[#FFC400] shadow-[2px_2px_0px_#111111]">
+                          <div className="p-2.5 rounded-xl border-2 border-black bg-[#F26398] shadow-[2px_2px_0px_#111111]">
                             <div className="w-6 h-6 rounded-lg bg-white border border-black flex items-center justify-center text-xs mb-1">
                               🥐
                             </div>
@@ -259,7 +259,7 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
                           <span className="text-xs font-black text-neutral-900">Deck Reader 🃏</span>
                           <span className="text-[10px] font-bold text-neutral-500">1 / 18</span>
                         </div>
-                        <div className="rounded-xl border-2 border-black p-3 bg-[#FCF8ED]">
+                        <div className="rounded-xl border-2 border-black p-3 bg-[#FADCE8]">
                           <div className="w-full h-24 rounded-lg border border-black bg-neutral-200 mb-2 flex items-center justify-center text-xs font-bold text-neutral-500">
                             [ Thumbnail Preview ]
                           </div>
@@ -276,8 +276,8 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
                           <span className="text-xs font-black text-neutral-900">pistache</span>
                           <span className="ml-auto text-[10px] font-black text-[#35C96B]">0.02s</span>
                         </div>
-                        <div className="rounded-xl border-2 border-black p-2 bg-[#FCF8ED] flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-lg bg-[#FFC400] border border-black flex items-center justify-center text-xs">
+                        <div className="rounded-xl border-2 border-black p-2 bg-[#FADCE8] flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-lg bg-[#F26398] border border-black flex items-center justify-center text-xs">
                             🥐
                           </div>
                           <div className="min-w-0 flex-1">
@@ -294,7 +294,7 @@ export const FolderFeaturesSection: React.FC<FolderFeaturesSectionProps> = ({
                           <Lock size={14} className="text-[#35C96B]" />
                           <span className="text-xs font-black text-neutral-900">Vault Seguro & Sync</span>
                         </div>
-                        <div className="p-3 rounded-xl border-2 border-black bg-[#FCF8ED] text-xs font-bold space-y-2">
+                        <div className="p-3 rounded-xl border-2 border-black bg-[#FADCE8] text-xs font-bold space-y-2">
                           <div className="flex items-center justify-between">
                             <span>iPhone (PWA)</span>
                             <span className="text-[#35C96B]">● Sincronizado</span>

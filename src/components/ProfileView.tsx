@@ -1,18 +1,35 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bookmark,
   Check,
   Edit3,
   Feather,
   FolderOpen,
+  Heart,
   ImagePlus,
   Loader2,
+  MessageCircle,
   Pin,
   Play,
   Plus,
   Settings,
   Trash2,
+  UserCheck,
+  Users,
+  X,
 } from 'lucide-react';
-import { Collection, LinkItem, NoteItem, SocialLinkItem, SocialPlatform, UserProfile, UserSettings } from '../types';
+import {
+  Collection,
+  FeedPost,
+  FriendUserSummary,
+  LinkItem,
+  NoteItem,
+  SocialLinkItem,
+  SocialPlatform,
+  UserCommentActivity,
+  UserProfile,
+  UserSettings,
+} from '../types';
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
 import { compressImageFile, isVideoLink } from '../utils/shareUtils';
@@ -20,6 +37,7 @@ import { Paper2DIcon, PROFILE_BANNER_PRESETS, isPaper2DIconId } from './Paper2DI
 import { IconRenderer } from './IconRenderer';
 import { resolveNoteBannerUrl } from '../features/notes/notesBanners';
 import { getNoteTheme } from '../features/notes/notesThemes';
+import { StyledLinkCard, formatRelativeTime } from '../features/feed/feedStyles';
 import {
   CoquetteBowAccent,
   DuotoneArrowLeftIcon,
@@ -29,6 +47,15 @@ import {
   StopMotionLockIcon,
   StopMotionSocialIcon,
 } from './DuotoneIcons';
+import { ProfileMiniDiscPlayer } from './ProfileMiniDiscPlayer';
+import {
+  MoodMiniIllustration,
+  PROFILE_MOOD_OPTIONS,
+  ProfileCloudThoughtBubble,
+  RareFriendsCounter,
+  getMoodMeta,
+} from './ProfileMoodWidgets';
+import { ProfileMusicState } from '../types';
 
 interface ProfileViewProps {
   settings: UserSettings;
@@ -42,6 +69,9 @@ interface ProfileViewProps {
   onOpenLink?: (link: LinkItem) => void;
   onOpenNote?: (noteId: string) => void;
   onOpenNotesStudio?: () => void;
+  onOpenFeedPost?: (postId: string) => void;
+  onOpenPrivateChat?: (friendId: string) => void;
+  onFriendsCountChange?: (pendingCount: number) => void;
   onProfileUpdated: (profile: UserProfile) => void;
   onShowToast: (msg: string, type?: 'success' | 'error') => void;
 }
@@ -52,14 +82,7 @@ interface DailyMoodState {
   updatedAt: string;
 }
 
-const DAILY_MOOD_OPTIONS = [
-  { id: 'Radiante', labelPt: 'Radiante', labelEn: 'Radiant', bg: '#FFE2EE', dot: '#E04382' },
-  { id: 'Calma', labelPt: 'Calma', labelEn: 'Calm', bg: '#F4ECDD', dot: '#8D7355' },
-  { id: 'Inspirada', labelPt: 'Inspirada', labelEn: 'Inspired', bg: '#F6E0EE', dot: '#C23872' },
-  { id: 'Criativa', labelPt: 'Criativa', labelEn: 'Creative', bg: '#E3F1E7', dot: '#3D6B4A' },
-  { id: 'No café', labelPt: 'No café', labelEn: 'Coffee break', bg: '#F5E7D6', dot: '#8B5A3C' },
-  { id: 'Focada', labelPt: 'Focada', labelEn: 'Focused', bg: '#FFF0C4', dot: '#C48506' },
-];
+const DAILY_MOOD_OPTIONS = PROFILE_MOOD_OPTIONS;
 
 const SOCIAL_PLATFORMS: SocialPlatform[] = [
   'instagram',
@@ -112,6 +135,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenLink,
   onOpenNote,
   onOpenNotesStudio,
+  onOpenFeedPost,
+  onOpenPrivateChat,
+  onFriendsCountChange,
   onProfileUpdated,
   onShowToast,
 }) => {
@@ -184,14 +210,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   });
   const [isEditingMood, setIsEditingMood] = useState(false);
   const [moodThoughtDraft, setMoodThoughtDraft] = useState(dailyMood.thought);
-  const [showcaseTab, setShowcaseTab] = useState<'collections' | 'favorites'>('collections');
+  const [profileMusic, setProfileMusic] = useState<ProfileMusicState | null>(
+    initialProfile?.profileMusic ?? null
+  );
+  const [friendsCountServer, setFriendsCountServer] = useState<number>(
+    Number(initialProfile?.friendsCount ?? 0)
+  );
+  const [showcaseTab, setShowcaseTab] = useState<'collections' | 'favorites' | 'posts' | 'comments' | 'saved'>('collections');
   const [notesList, setNotesList] = useState<NoteItem[]>([]);
+  const [myPosts, setMyPosts] = useState<FeedPost[]>([]);
+  const [myComments, setMyComments] = useState<UserCommentActivity[]>([]);
+  const [savedPosts, setSavedPosts] = useState<FeedPost[]>([]);
+  const [mutualFriends, setMutualFriends] = useState<FriendUserSummary[]>([]);
+  const [incomingFriendRequests, setIncomingFriendRequests] = useState<FriendUserSummary[]>([]);
+  const [isLoadingFeedActivity, setIsLoadingFeedActivity] = useState(false);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const moodSectionRef = useRef<HTMLElement>(null);
+  const friendsSectionRef = useRef<HTMLElement>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Sync latest profile and notes from server on open
+  // Sync latest profile, notes, and Global Feed activity from server on open
   useEffect(() => {
     let active = true;
     api
@@ -206,6 +246,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         setIsPrivate(Boolean(p.isPrivate));
         setSocialLinks(Array.isArray(p.socialLinks) ? p.socialLinks : []);
         setServerStats({ completedFizCount: p.completedFizCount });
+        if (p.friendsCount !== undefined) {
+          setFriendsCountServer(Number(p.friendsCount || 0));
+        }
+        if (p.profileMusic !== undefined) {
+          setProfileMusic(p.profileMusic || null);
+        }
+        if (p.dailyMood && typeof p.dailyMood.mood === 'string') {
+          setDailyMood(p.dailyMood);
+          setMoodThoughtDraft(p.dailyMood.thought || '');
+          try {
+            localStorage.setItem(moodStorageKey, JSON.stringify(p.dailyMood));
+          } catch {}
+        }
         onProfileUpdated(p);
       })
       .catch(() => {});
@@ -217,6 +270,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         setNotesList(list);
       })
       .catch(() => {});
+
+    setIsLoadingFeedActivity(true);
+    api
+      .getMyFeedActivity()
+      .then((activity) => {
+        if (!active || !activity) return;
+        const dedupeBy = <T,>(arr: T[] | undefined, getKey: (item: T) => string | undefined) => {
+          const list = Array.isArray(arr) ? arr : [];
+          const seen = new Set<string>();
+          return list.filter((item) => {
+            const k = getKey(item);
+            if (!k || seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+        };
+        setMyPosts(dedupeBy(activity.posts, (p) => p?.id));
+        setMyComments(dedupeBy(activity.comments, (c) => c?.id));
+        setSavedPosts(dedupeBy(activity.savedPosts, (p) => p?.id));
+        setMutualFriends(dedupeBy(activity.friends, (f) => f?.userId));
+        const reqs = dedupeBy(activity.incomingRequests, (r) => r?.userId);
+        setIncomingFriendRequests(reqs);
+        onFriendsCountChange?.(reqs.length);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoadingFeedActivity(false);
+      });
 
     return () => {
       active = false;
@@ -412,7 +493,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       onTouchEnd={handleTouchEnd}
     >
       {/* Top Navigation Bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b-2.5 border-black bg-[#FAF6EE] px-5 py-3">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b-2.5 border-black bg-[#FADCE8] px-5 py-3">
         <button
           type="button"
           onClick={onBack}
@@ -467,30 +548,58 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Avatar + "Editar perfil" Pill Row (NO Camera Icon Overlay on Avatar) */}
           <div className="px-4 sm:px-5 pb-5 relative z-10">
-            <div className="flex items-end justify-between -mt-11 mb-3">
-              <div className="h-22 w-22 rounded-full border-3 border-black bg-[#FFE3EF] shadow-[3px_3px_0px_#000000] overflow-hidden shrink-0 ring-4 ring-white">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={name || 'Avatar'}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover pointer-events-none"
+            <div className="flex items-end justify-between gap-2 -mt-11 mb-3">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="h-22 w-22 rounded-full border-3 border-black bg-[#FFE3EF] shadow-[3px_3px_0px_#000000] overflow-hidden shrink-0 ring-4 ring-white">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={name || 'Avatar'}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover pointer-events-none"
+                    />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center text-2xl font-black text-[#4A1D2F] bg-gradient-to-br from-[#FFD6E7] to-[#FF9BC2]">
+                      {(name || 'T').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+
+                {/* Fluffy White Cloud Thought Bubble beside Avatar */}
+                <div className="mb-3 hidden xs:block sm:block">
+                  <ProfileCloudThoughtBubble
+                    mood={dailyMood}
+                    isBR={isBR}
+                    onClick={() => {
+                      setMoodThoughtDraft(dailyMood.thought);
+                      setIsEditingMood(true);
+                      moodSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }}
                   />
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center text-2xl font-black text-[#4A1D2F] bg-gradient-to-br from-[#FFD6E7] to-[#FF9BC2]">
-                    {(name || 'T').charAt(0).toUpperCase()}
-                  </div>
-                )}
+                </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsEditing((v) => !v)}
-                className="flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-black bg-white px-4 py-1.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 transition-all cursor-pointer"
+                className="flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border-2 border-black bg-white px-4 py-1.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 transition-all cursor-pointer"
               >
                 <Edit3 size={13} strokeWidth={2.5} />
                 <span>{isEditing ? (isBR ? 'Fechar' : 'Done') : (isBR ? 'Editar perfil' : 'Edit profile')}</span>
               </button>
+            </div>
+
+            {/* Mobile cloud bubble fallback on very narrow screens */}
+            <div className="mb-2.5 pl-4 sm:hidden">
+              <ProfileCloudThoughtBubble
+                mood={dailyMood}
+                isBR={isBR}
+                onClick={() => {
+                  setMoodThoughtDraft(dailyMood.thought);
+                  setIsEditingMood(true);
+                  moodSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }}
+              />
             </div>
 
             {/* Name + Animated Stop-Motion Lock (Icon Only) + Top Clickable Animated Social Icons */}
@@ -505,11 +614,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {/* Animated Clickable Social Link Icons Only (No Platform Text Names) */}
               {socialLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {socialLinks.map((item) => {
+                  {socialLinks.map((item, idx) => {
                     const vis = SOCIAL_PLATFORM_VISUALS[item.platform] || SOCIAL_PLATFORM_VISUALS.website;
                     return (
                       <a
-                        key={item.id}
+                        key={`${item.id}-${idx}`}
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -545,6 +654,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
+            {/* Rare Pink & Gold Prism Friends Counter (Follower-style) */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <RareFriendsCounter
+                count={Math.max(mutualFriends.length, friendsCountServer)}
+                isBR={isBR}
+                onClick={() => {
+                  if (mutualFriends.length > 0 || incomingFriendRequests.length > 0) {
+                    friendsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }
+                }}
+              />
+            </div>
+
             {/* Bio */}
             {bio ? (
               <p className="mt-3 text-xs sm:text-sm font-semibold leading-relaxed text-neutral-700 whitespace-pre-line">
@@ -557,6 +679,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   : 'Tap Edit profile to share a short bio.'}
               </p>
             )}
+
+            {/* Retro Transparent MiniDisc / DVD 30s Music Widget near Bio */}
+            <ProfileMiniDiscPlayer
+              music={profileMusic}
+              isOwner
+              isBR={isBR}
+              autoPlayOnMount={false}
+              onSaveMusic={async (next) => {
+                setProfileMusic(next);
+                await persistProfile({ profileMusic: next } as any);
+              }}
+              onShowToast={onShowToast}
+            />
           </div>
         </div>
 
@@ -762,11 +897,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                 {socialLinks.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {socialLinks.map((item) => {
+                    {socialLinks.map((item, idx) => {
                       const vis = SOCIAL_PLATFORM_VISUALS[item.platform] || SOCIAL_PLATFORM_VISUALS.website;
                       return (
                         <div
-                          key={item.id}
+                          key={`${item.id}-${idx}`}
                           style={{ background: vis.brandBg }}
                           className="inline-flex items-center gap-1.5 rounded-xl border-1.5 border-black px-2 py-1"
                         >
@@ -809,10 +944,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         {/* DAILY MOOD CARD ("Meu Momento") */}
         {(() => {
-          const activeMoodMeta =
-            DAILY_MOOD_OPTIONS.find((m) => m.id === dailyMood.mood) || DAILY_MOOD_OPTIONS[2];
+          const activeMoodMeta = getMoodMeta(dailyMood.mood);
           const saveMood = (nextMood: string, nextThought: string) => {
-            const payload: DailyMoodState = {
+            const payload = {
               mood: nextMood,
               thought: nextThought.trim(),
               updatedAt: new Date().toISOString(),
@@ -821,21 +955,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             try {
               localStorage.setItem(moodStorageKey, JSON.stringify(payload));
             } catch {}
+            persistProfile({ dailyMood: payload } as any).catch(() => {});
           };
 
           return (
-            <section className="rounded-3xl border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]">
+            <section
+              ref={moodSectionRef}
+              className="rounded-3xl border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000]"
+            >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <span
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-1.5 border-black"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border-1.5 border-black"
                     style={{ backgroundColor: activeMoodMeta.bg }}
                     aria-hidden="true"
                   >
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: activeMoodMeta.dot }}
-                    />
+                    <MoodMiniIllustration moodId={dailyMood.mood} size={23} />
                   </span>
                   <div className="min-w-0">
                     <div className="text-[10.5px] font-bold text-neutral-500">
@@ -868,14 +1003,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {!dailyMood.thought && !isEditingMood && (
                 <p className="mt-2 text-[11.5px] font-medium text-neutral-400">
                   {isBR
-                    ? 'Registre em 1 frase como está sendo o seu dia.'
-                    : 'Add a quick 1-line thought about your day.'}
+                    ? 'Registre em 1 frase seu pensamento — aparece como nuvem fofa ao lado da sua foto.'
+                    : 'Add a quick thought — it floats as a cute cloud beside your avatar.'}
                 </p>
               )}
 
               {isEditingMood && (
                 <div className="mt-3 pt-3 border-t border-black/10 space-y-2.5">
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                     {DAILY_MOOD_OPTIONS.map((opt) => {
                       const active = dailyMood.mood === opt.id;
                       return (
@@ -884,16 +1019,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           type="button"
                           onClick={() => saveMood(opt.id, moodThoughtDraft)}
                           style={{ backgroundColor: active ? opt.bg : '#FFFFFF' }}
-                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border-1.5 border-black px-2.5 py-1 text-[11px] font-black text-neutral-900 cursor-pointer transition-all ${
-                            active ? 'ring-2 ring-[#F26398]' : 'opacity-80 hover:opacity-100'
+                          className={`flex flex-col items-center justify-center gap-1 rounded-2xl border-1.5 border-black px-2 py-2 text-[10.5px] font-black text-neutral-900 cursor-pointer transition-all ${
+                            active ? 'ring-2 ring-[#F26398] scale-[1.02]' : 'opacity-85 hover:opacity-100'
                           }`}
                         >
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: opt.dot }}
-                            aria-hidden="true"
-                          />
-                          <span>{isBR ? opt.labelPt : opt.labelEn}</span>
+                          <MoodMiniIllustration moodId={opt.id} size={22} />
+                          <span className="truncate max-w-full">{isBR ? opt.labelPt : opt.labelEn}</span>
                         </button>
                       );
                     })}
@@ -928,72 +1059,306 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           );
         })()}
 
-        {/* PROFILE SHOWCASE ("Minha Vitrine": Coleções Públicas & Favoritos) */}
+        {/* FRIENDS & INCOMING MUTUAL FRIEND REQUESTS */}
+        {(incomingFriendRequests.length > 0 || mutualFriends.length > 0) && (
+          <section
+            ref={friendsSectionRef}
+            className="rounded-3xl border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Users size={16} className="text-neutral-900" />
+                <h3 className="text-sm font-black tracking-tight text-neutral-900">
+                  {isBR ? 'Amigos no Tucky' : 'Tucky Friends'}
+                </h3>
+              </div>
+              <span className="rounded-full border border-black/25 bg-neutral-100 px-2.5 py-0.5 text-[11px] font-black text-neutral-700 tabular-nums">
+                {mutualFriends.length}
+              </span>
+            </div>
+
+            {incomingFriendRequests.length > 0 && (
+              <div className="space-y-2 rounded-2xl border-2 border-black/15 bg-[#FFF5F9] p-3">
+                <span className="block text-[11px] font-black text-[#6B1237]">
+                  {isBR
+                    ? `Pedidos de amizade (${incomingFriendRequests.length})`
+                    : `Friend requests (${incomingFriendRequests.length})`}
+                </span>
+                {incomingFriendRequests.map((reqUser) => (
+                  <div
+                    key={reqUser.userId}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-black/15 bg-white px-2.5 py-2"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="h-8 w-8 rounded-full border border-black bg-[#FFE1EE] overflow-hidden flex items-center justify-center shrink-0">
+                        {reqUser.avatarUrl ? (
+                          <img
+                            src={reqUser.avatarUrl}
+                            alt={reqUser.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-xs font-black text-[#4A1D2F]">
+                            {(reqUser.name || 'T').charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block truncate text-xs font-black text-neutral-900">
+                          {reqUser.name}
+                        </span>
+                        {reqUser.username && (
+                          <span className="block truncate text-[10.5px] font-bold text-neutral-400">
+                            @{reqUser.username.replace(/^@+/, '')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.acceptFriendRequest(reqUser.userId);
+                            setIncomingFriendRequests((prev) => {
+                              const next = prev.filter((u) => u.userId !== reqUser.userId);
+                              onFriendsCountChange?.(next.length);
+                              return next;
+                            });
+                            setMutualFriends((prev) =>
+                              prev.some((f) => f.userId === reqUser.userId)
+                                ? prev
+                                : [{ ...reqUser, status: 'accepted' }, ...prev]
+                            );
+                            onShowToast(isBR ? 'Amizade aceita!' : 'Friend added!');
+                          } catch {
+                            onShowToast(isBR ? 'Erro ao aceitar pedido.' : 'Failed to accept.', 'error');
+                          }
+                        }}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border-1.5 border-black bg-[#72D67B] px-2.5 text-[11px] font-black text-neutral-900 cursor-pointer"
+                      >
+                        <Check size={12} strokeWidth={2.8} />
+                        <span>{isBR ? 'Aceitar' : 'Accept'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.removeFriendship(reqUser.userId);
+                            setIncomingFriendRequests((prev) => {
+                              const next = prev.filter((u) => u.userId !== reqUser.userId);
+                              onFriendsCountChange?.(next.length);
+                              return next;
+                            });
+                          } catch {}
+                        }}
+                        className="inline-flex min-h-[34px] items-center justify-center rounded-xl border-1.5 border-black bg-white px-2 text-neutral-600 cursor-pointer"
+                        aria-label={isBR ? 'Recusar' : 'Decline'}
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {mutualFriends.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {mutualFriends.map((friend) => (
+                  <div
+                    key={friend.userId}
+                    className="inline-flex items-center gap-2 rounded-full border-1.5 border-[#4A1D2F] bg-[#FFFDF9] pl-1.5 pr-2 py-1"
+                  >
+                    <div className="h-6 w-6 rounded-full border border-[#4A1D2F] bg-[#FFE1EE] overflow-hidden flex items-center justify-center shrink-0">
+                      {friend.avatarUrl ? (
+                        <img
+                          src={friend.avatarUrl}
+                          alt={friend.name}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-[10px] font-black text-[#4A1D2F]">
+                          {(friend.name || 'T').charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-black text-[#4A1D2F] max-w-[110px] truncate">
+                      {friend.name}
+                    </span>
+                    <span aria-hidden="true" className="text-xs leading-none">
+                      🫂
+                    </span>
+                    {onOpenPrivateChat && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPrivateChat(friend.userId)}
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-[#4A1D2F] bg-[#F26398] text-white hover:bg-[#E04B83] cursor-pointer"
+                        aria-label={isBR ? `Conversar com ${friend.name}` : `Chat with ${friend.name}`}
+                        title={isBR ? 'Abrir chat privado' : 'Open private chat'}
+                      >
+                        <MessageCircle size={12} strokeWidth={2.5} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* PROFILE SHOWCASE ("Minha Vitrine": Coleções, Posts, Comentários, Salvos & Favoritos) */}
         {(() => {
           const rootCollections = collections.filter((c) => !c.parentId);
+          const publishedCollectionIds = new Set(
+            myPosts
+              .map((p) => p.linkedCollection?.id)
+              .filter(Boolean) as string[]
+          );
+          const publicShowcaseCollections = rootCollections.filter(
+            (c) => Boolean(c.isPublic) || publishedCollectionIds.has(c.id)
+          );
           const pinnedLinks = links.filter((l) => !l.deletedAt && l.isPinned);
           const pinnedNotes = notesList.filter((n) => n.isPinned);
           const favoritesCount = pinnedLinks.length + pinnedNotes.length;
 
+          const renderFeedPostCompact = (post: FeedPost) => (
+            <div
+              key={post.id}
+              onClick={() => onOpenFeedPost?.(post.id)}
+              className="rounded-2xl border-2 border-black bg-[#FFFDF9] p-3.5 shadow-[2px_2px_0px_#000000] hover:bg-white transition-colors cursor-pointer space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-neutral-500">
+                <span className="truncate font-black text-neutral-800">
+                  {post.author?.name || name}
+                </span>
+                <span className="shrink-0">{formatRelativeTime(post.createdAt, isBR)}</span>
+              </div>
+
+              {post.content && (
+                <p className="text-xs font-medium text-neutral-900 leading-relaxed whitespace-pre-line line-clamp-4">
+                  {post.content}
+                </p>
+              )}
+
+              {post.styledLink && (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <StyledLinkCard
+                    link={post.styledLink}
+                    onOpen={() => onOpenFeedPost?.(post.id)}
+                    isBR={isBR}
+                  />
+                </div>
+              )}
+
+              {post.linkedCollection && (
+                <div className="flex items-center gap-2 rounded-xl border border-black/20 bg-white px-2.5 py-2">
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-black"
+                    style={{ backgroundColor: post.linkedCollection.color }}
+                  >
+                    <IconRenderer icon={post.linkedCollection.icon} size={14} />
+                  </span>
+                  <span className="truncate text-xs font-black text-neutral-900">
+                    {post.linkedCollection.name}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex items-center gap-3 pt-0.5 text-[11px] font-black text-neutral-500 tabular-nums">
+                <span className="inline-flex items-center gap-1">
+                  <Heart
+                    size={13}
+                    className={post.isLiked ? 'fill-[#F26398] text-[#F26398]' : ''}
+                  />
+                  {post.likesCount}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <MessageCircle size={13} />
+                  {post.commentsCount}
+                </span>
+              </div>
+            </div>
+          );
+
           return (
             <section className="rounded-3xl border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-black tracking-tight text-neutral-900">
-                    {isBR ? 'Minha Vitrine' : 'My Showcase'}
-                  </h3>
-                  {isPrivate && (
-                    <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
-                      <StopMotionLockIcon size={12} className="text-[#6B1237]" />
-                      <span>
-                        {isBR
-                          ? 'Conta privada · visível somente para você'
-                          : 'Private account · visible only to you'}
-                      </span>
-                    </div>
-                  )}
+              <div className="flex flex-col gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-black tracking-tight text-neutral-900">
+                      {isBR ? 'Minha Vitrine' : 'My Showcase'}
+                    </h3>
+                    {isPrivate && (
+                      <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+                        <StopMotionLockIcon size={12} className="text-[#6B1237]" />
+                        <span>
+                          {isBR
+                            ? 'Conta privada · visível somente para você'
+                            : 'Private account · visible only to you'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Interactive Segmented Tabs */}
-                <div className="flex items-center gap-1 rounded-xl border-1.5 border-black bg-neutral-100 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowcaseTab('collections')}
-                    className={`min-h-[34px] rounded-lg px-3 py-1 text-[11px] font-black transition-colors cursor-pointer whitespace-nowrap ${
-                      showcaseTab === 'collections'
-                        ? 'bg-white text-neutral-900 shadow-xs'
-                        : 'text-neutral-600 hover:text-neutral-900'
-                    }`}
-                  >
-                    {isBR ? 'Coleções' : 'Collections'} ({rootCollections.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowcaseTab('favorites')}
-                    className={`min-h-[34px] rounded-lg px-3 py-1 text-[11px] font-black transition-colors cursor-pointer whitespace-nowrap ${
-                      showcaseTab === 'favorites'
-                        ? 'bg-white text-neutral-900 shadow-xs'
-                        : 'text-neutral-600 hover:text-neutral-900'
-                    }`}
-                  >
-                    {isBR ? 'Favoritos' : 'Favorites'} ({favoritesCount})
-                  </button>
+                {/* Scrollable Segmented Tabs: Coleções | Posts | Comentários | Salvos | Favoritos */}
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border-1.5 border-black bg-neutral-100 p-1">
+                  {(
+                    [
+                      {
+                        id: 'collections',
+                        label: `${isBR ? 'Coleções' : 'Collections'} (${publicShowcaseCollections.length})`,
+                      },
+                      {
+                        id: 'posts',
+                        label: `Posts (${myPosts.length})`,
+                      },
+                      {
+                        id: 'comments',
+                        label: `${isBR ? 'Comentários' : 'Comments'} (${myComments.length})`,
+                      },
+                      {
+                        id: 'saved',
+                        label: `${isBR ? 'Salvos' : 'Saved'} (${savedPosts.length})`,
+                      },
+                      {
+                        id: 'favorites',
+                        label: `${isBR ? 'Favoritos' : 'Favorites'} (${favoritesCount})`,
+                      },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setShowcaseTab(tab.id)}
+                      className={`min-h-[34px] shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-black transition-colors cursor-pointer whitespace-nowrap ${
+                        showcaseTab === tab.id
+                          ? 'bg-white text-neutral-900 shadow-xs'
+                          : 'text-neutral-600 hover:text-neutral-900'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
               {showcaseTab === 'collections' ? (
-                rootCollections.length === 0 ? (
+                publicShowcaseCollections.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center">
                     <FolderOpen size={22} className="mx-auto text-neutral-400" />
                     <p className="mt-2 text-xs font-bold text-neutral-600">
                       {isBR
-                        ? 'Suas coleções públicas aparecerão aqui.'
-                        : 'Your public collections will appear here.'}
+                        ? 'Apenas coleções marcadas como públicas ou publicadas no Feed Global aparecem aqui.'
+                        : 'Only public collections or collections shared to the Global Feed appear here.'}
                     </p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-2.5">
-                    {rootCollections.map((col) => {
+                    {publicShowcaseCollections.map((col) => {
                       const colLinksCount = links.filter(
                         (l) => !l.deletedAt && l.collectionId === col.id
                       ).length;
@@ -1028,6 +1393,84 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       );
                     })}
                   </div>
+                )
+              ) : showcaseTab === 'posts' ? (
+                isLoadingFeedActivity ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 size={20} className="animate-spin text-neutral-400" />
+                  </div>
+                ) : myPosts.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center space-y-1.5">
+                    <MessageCircle size={20} className="mx-auto text-neutral-400" />
+                    <p className="text-xs font-bold text-neutral-600">
+                      {isBR
+                        ? 'Você ainda não publicou no Feed Global.'
+                        : 'You have not posted on the Global Feed yet.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">{myPosts.map(renderFeedPostCompact)}</div>
+                )
+              ) : showcaseTab === 'comments' ? (
+                isLoadingFeedActivity ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 size={20} className="animate-spin text-neutral-400" />
+                  </div>
+                ) : myComments.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center space-y-1.5">
+                    <MessageCircle size={20} className="mx-auto text-neutral-400" />
+                    <p className="text-xs font-bold text-neutral-600">
+                      {isBR
+                        ? 'Seus comentários no Feed Global aparecerão aqui.'
+                        : 'Your Global Feed comments will appear here.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {myComments.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onOpenFeedPost?.(item.postId)}
+                        className="w-full rounded-2xl border-2 border-black bg-[#FFFDF9] p-3 text-left shadow-[2px_2px_0px_#000000] hover:bg-white transition-colors cursor-pointer space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-neutral-500">
+                          <span className="truncate">
+                            {isBR ? 'Comentado em' : 'Commented on'}{' '}
+                            {item.postAuthorName || 'Tucky'}
+                          </span>
+                          <span className="shrink-0">
+                            {formatRelativeTime(item.createdAt, isBR)}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-neutral-900 leading-relaxed">
+                          {item.content}
+                        </p>
+                        {item.postPreview && (
+                          <p className="truncate rounded-xl border border-black/10 bg-white px-2.5 py-1.5 text-[11px] font-medium text-neutral-500">
+                            “{item.postPreview}”
+                          </p>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )
+              ) : showcaseTab === 'saved' ? (
+                isLoadingFeedActivity ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 size={20} className="animate-spin text-neutral-400" />
+                  </div>
+                ) : savedPosts.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center space-y-1.5">
+                    <Bookmark size={20} className="mx-auto text-neutral-400" />
+                    <p className="text-xs font-bold text-neutral-600">
+                      {isBR
+                        ? 'Posts salvos pelo menu ··· no Feed aparecerão aqui.'
+                        : 'Posts saved via ··· in the Feed will appear here.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">{savedPosts.map(renderFeedPostCompact)}</div>
                 )
               ) : favoritesCount === 0 ? (
                 <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center space-y-2">

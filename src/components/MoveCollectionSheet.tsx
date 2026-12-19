@@ -118,7 +118,7 @@ export const MoveCollectionSheet: React.FC<MoveCollectionSheetProps> = ({
                       onClick={() => setSelectedTargetId(col.id)}
                       className={`flex w-full items-center justify-between rounded-2xl border-2 border-black p-3 transition-all cursor-pointer ${
                         isSelected
-                          ? 'tucky-selected-row bg-amber-50 shadow-[2.5px_2.5px_0px_#000000] ring-2 ring-black'
+                          ? 'tucky-selected-row bg-pink-50 shadow-[2.5px_2.5px_0px_#000000] ring-2 ring-black'
                           : 'bg-white shadow-[1.5px_1.5px_0px_#000000] hover:bg-neutral-50'
                       }`}
                     >
@@ -136,7 +136,7 @@ export const MoveCollectionSheet: React.FC<MoveCollectionSheetProps> = ({
 
                       <div className="flex items-center gap-2">
                         {isSelected && (
-                          <div className="w-5 h-5 rounded-full bg-[#FDC835] border-1.5 border-black flex items-center justify-center text-black">
+                          <div className="w-5 h-5 rounded-full bg-[#F26398] border-1.5 border-black flex items-center justify-center text-white">
                             <Check size={12} strokeWidth={3} />
                           </div>
                         )}
@@ -154,7 +154,7 @@ export const MoveCollectionSheet: React.FC<MoveCollectionSheetProps> = ({
             disabled={!selectedTargetId}
             className={`mt-4 w-full rounded-2xl border-2.5 border-black py-3.5 text-sm font-black transition-all shadow-[2.5px_2.5px_0px_#000000] ${
               selectedTargetId
-                ? 'bg-[#FDC835] text-neutral-900 hover:bg-[#fed34c] cursor-pointer active:translate-x-[1px] active:translate-y-[1px] active:shadow-none'
+                ? 'bg-[#F26398] text-white hover:bg-[#E04B83] cursor-pointer active:translate-x-[1px] active:translate-y-[1px] active:shadow-none'
                 : 'bg-neutral-100 text-neutral-400 cursor-not-allowed border-neutral-300 shadow-none'
             }`}
           >

@@ -17,12 +17,12 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
   onToggleLocale,
 }) => {
   return (
-    <footer className="bg-[#111111] text-[#FCF8ED] relative overflow-hidden">
+    <footer className="bg-[#111111] text-[#FADCE8] relative overflow-hidden">
       {/* Grand Finale CTA Banner */}
       <div className="py-20 md:py-28 border-b-2 border-white/15 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto text-center relative z-10">
         <div className="inline-flex items-center gap-2 mb-4">
-          <SmileySticker color="#FFC400" size={32} rotate={10} expression="happy" />
-          <span className="text-xs font-black uppercase tracking-widest text-[#111111] bg-[#FFC400] px-3 py-1 rounded-full border border-black shadow-[2px_2px_0px_#FFFFFF]">
+          <SmileySticker color="#F26398" size={32} rotate={10} expression="happy" />
+          <span className="text-xs font-black uppercase tracking-widest text-[#111111] bg-[#F26398] px-3 py-1 rounded-full border border-black shadow-[2px_2px_0px_#FFFFFF]">
             {isBR ? 'Decisão Simples' : 'Easy Choice'}
           </span>
         </div>
@@ -52,7 +52,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
             onClick={onGetStarted}
-            className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl border-2 border-white bg-[#FFC400] text-base font-black text-neutral-900 shadow-[4px_4px_0px_#FFFFFF] hover:bg-[#ffd23d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer group"
+            className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl border-2 border-white bg-[#F26398] text-base font-black text-white shadow-[4px_4px_0px_#FFFFFF] hover:bg-[#E04B83] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer group"
           >
             <span>{isBR ? 'Começar a tuckar de graça' : 'Start tucking for free'}</span>
             <ArrowRight size={20} strokeWidth={3} className="group-hover:translate-x-1 transition-transform" />
@@ -76,8 +76,8 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           {/* Brand */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl border-2 border-white bg-[#FFC400] flex items-center justify-center shadow-[2px_2px_0px_#FFFFFF]">
-              <TuckyMascot size={26} expression="happy" />
+            <div className="w-10 h-10 rounded-xl border-2 border-white bg-[#FFF8FB] p-1 flex items-center justify-center shadow-[2px_2px_0px_#FFFFFF]">
+              <TuckyMascot size={30} expression="happy" />
             </div>
             <div>
               <span className="text-xl font-black text-white tracking-tight">Tucky</span>

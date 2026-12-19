@@ -1,9 +1,10 @@
-const CACHE_NAME = 'tucky-pwa-v6';
+const CACHE_NAME = 'tucky-pwa-v8';
 const SHARE_TEMP_CACHE = 'tucky-share-temp-v1';
 const SHARED_MEDIA_KEY = '/_shared_media_pending';
 
 const PRECACHE_URLS = [
   '/manifest.json',
+  '/assets/aistudio/file_00000000a944820eaca1b2a1fb40b6bb_77434b5b.png',
   '/icon.svg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
@@ -115,6 +116,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Never proxy Range 206 streaming media through Service Worker (prevents iOS/Android video stalls)
+  if (url.pathname.startsWith('/api/feed/media/')) {
+    return;
+  }
+
   // Network-only with offline JSON fallback for API requests
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
@@ -179,9 +185,11 @@ self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data || {};
   const action = data.action || 'home';
   const id = data.id || '';
+  const friendId = data.friendId || '';
   const targetParams = new URLSearchParams();
   if (action) targetParams.set('notifAction', String(action));
   if (id) targetParams.set('notifId', String(id));
+  if (friendId) targetParams.set('notifFriendId', String(friendId));
   const targetUrl = `/?${targetParams.toString()}`;
 
   event.waitUntil(
@@ -193,6 +201,7 @@ self.addEventListener('notificationclick', (event) => {
             type: 'TUCKY_NOTIFICATION_ACTION',
             action,
             id,
+            friendId,
           });
           return;
         }

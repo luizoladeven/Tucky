@@ -25,7 +25,7 @@ export const SecretInteractiveSection: React.FC<SecretInteractiveSectionProps> =
   };
 
   return (
-    <section className="py-20 md:py-28 bg-[#FCF8ED] border-b-3 border-black text-center relative overflow-hidden">
+    <section className="py-20 md:py-28 bg-[#FADCE8] border-b-3 border-black text-center relative overflow-hidden">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 relative z-10">
         <span className="text-sm font-black uppercase tracking-widest text-[#7448F5] block mb-2">
           {isBR ? 'Momento Confidencial' : 'Classified Insight'}
@@ -79,7 +79,7 @@ export const SecretInteractiveSection: React.FC<SecretInteractiveSectionProps> =
               </button>
 
               <div className="flex items-start gap-4">
-                <div className="w-14 h-14 rounded-2xl border-2 border-black bg-[#FFC400] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111]">
+                <div className="w-14 h-14 rounded-2xl border-2 border-black bg-[#F26398] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111]">
                   <TuckyMascot size={36} expression="winking" />
                 </div>
                 <div>
@@ -100,7 +100,7 @@ export const SecretInteractiveSection: React.FC<SecretInteractiveSectionProps> =
                     ? 'Cada aba que você deixa aberta é uma pequena dívida mental que drena sua bateria e sua paz. Você deixa aberto com medo de perder a ideia.'
                     : 'Every tab left open is a tiny micro-debt draining your battery and mental peace. You keep it open out of fear of losing that spark.'}
                 </p>
-                <p className="p-3.5 rounded-2xl border-2 border-black bg-[#FCF8ED] text-neutral-900 font-bold">
+                <p className="p-3.5 rounded-2xl border-2 border-black bg-[#FADCE8] text-neutral-900 font-bold">
                   {isBR
                     ? '💡 O truque do Tucky: Você salva no Tucky com 1 toque no botão de compartilhar. O Tucky gera thumbnail, salva o título, coloca na coleção e você pode finalmente FECHAR A ABA em paz.'
                     : '💡 The Tucky move: Share it to Tucky with 1 tap. Tucky generates the thumbnail, preserves the title, indexes it into your collection, and you can finally CLOSE THE TAB in total peace.'}
@@ -113,7 +113,7 @@ export const SecretInteractiveSection: React.FC<SecretInteractiveSectionProps> =
                 </span>
                 <button
                   onClick={onGetStarted}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl border-2 border-black bg-[#FFC400] text-xs font-black shadow-[2px_2px_0px_#111111] hover:bg-[#ffd23d] cursor-pointer"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl border-2 border-black bg-[#F26398] text-xs font-black shadow-[2px_2px_0px_#111111] hover:bg-[#E04B83] cursor-pointer"
                 >
                   <span>{isBR ? 'Começar a limpar minhas abas' : 'Start cleaning my tabs'}</span>
                   <ArrowRight size={14} strokeWidth={3} />

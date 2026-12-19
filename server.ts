@@ -1,4 +1,5 @@
 import express from "express";
+import http from "http";
 import path from "path";
 import fs from "fs";
 import { Readable } from "stream";
@@ -10,6 +11,13 @@ import { announcementsRouter } from "./server/routes/announcements.js";
 import { billingRouter } from "./server/routes/billing.js";
 import { blogRouter, adminBlogRouter } from "./server/routes/blog.js";
 import { feedbacksRouter } from "./server/routes/feedbacks.js";
+import {
+  FEED_MEDIA_DIR,
+  FEED_MEDIA_FILENAME_RE,
+  feedRouter,
+  getFeedVideoMimeType,
+} from "./server/routes/feed.js";
+import { attachRealtimeServer } from "./server/realtime.js";
 import { notesRouter } from "./server/routes/notes.js";
 import { reviewsRouter } from "./server/routes/reviews.js";
 import { webhooksRouter } from "./server/routes/webhooks.js";
@@ -418,6 +426,15 @@ app.patch('/api/notifications/:id/read', requireUser, async (req: any, res) => {
   }
 });
 
+app.post('/api/notifications/read-all', requireUser, async (req: any, res) => {
+  try {
+    const updatedCount = await db.markAllNotificationsRead(req.userId);
+    res.json({ success: true, updatedCount });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.get('/api/metadata', async (req, res) => {
   const url = req.query.url as string;
   if (!url) return res.status(400).json({ error: 'URL required' });
@@ -572,6 +589,105 @@ app.use('/api/announcements', announcementsRouter);
 app.use('/api/billing', billingRouter);
 app.use('/api/blog', blogRouter);
 app.use('/api/feedbacks', feedbacksRouter);
+const serveFeedMedia = async (req: express.Request, res: express.Response) => {
+  try {
+    const filename = String(req.params.filename || '').trim();
+    if (!FEED_MEDIA_FILENAME_RE.test(filename)) {
+      return res.status(400).json({ error: 'Invalid media identifier' });
+    }
+
+    const resolvedPath = path.resolve(FEED_MEDIA_DIR, filename);
+    if (!resolvedPath.startsWith(FEED_MEDIA_DIR + path.sep)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    const isHead = req.method === 'HEAD';
+    const stat = await fs.promises.stat(resolvedPath).catch(() => null);
+    if (stat && stat.isFile()) {
+      const fileSize = stat.size;
+      const contentType = getFeedVideoMimeType(filename);
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+      const range = req.headers.range;
+      if (range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (!match) {
+          res.setHeader('Content-Range', `bytes */${fileSize}`);
+          return res.status(416).end();
+        }
+        const start = match[1] ? parseInt(match[1], 10) : 0;
+        const end = match[2] ? Math.min(parseInt(match[2], 10), fileSize - 1) : fileSize - 1;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= fileSize) {
+          res.setHeader('Content-Range', `bytes */${fileSize}`);
+          return res.status(416).end();
+        }
+        const chunkSize = end - start + 1;
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+        res.setHeader('Content-Length', chunkSize);
+        if (isHead) return res.end();
+        fs.createReadStream(resolvedPath, { start, end }).pipe(res);
+        return;
+      }
+
+      res.setHeader('Content-Length', fileSize);
+      if (isHead) return res.end();
+      fs.createReadStream(resolvedPath).pipe(res);
+      return;
+    }
+
+    // Fallback to PostgreSQL feed_media storage so videos & audios persist across restarts/ephemeral disks
+    const mediaRes = await db.query(
+      `SELECT mime_type, data FROM feed_media WHERE id = $1 LIMIT 1`,
+      [filename]
+    );
+    if (mediaRes.rows.length === 0 || !Buffer.isBuffer(mediaRes.rows[0].data)) {
+      return res.status(404).json({ error: 'Media not found' });
+    }
+
+    const buf: Buffer = mediaRes.rows[0].data;
+    const fileSize = buf.length;
+    const contentType = mediaRes.rows[0].mime_type || getFeedVideoMimeType(filename);
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    const range = req.headers.range;
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (!match) {
+        res.setHeader('Content-Range', `bytes */${fileSize}`);
+        return res.status(416).end();
+      }
+      const start = match[1] ? parseInt(match[1], 10) : 0;
+      const end = match[2] ? Math.min(parseInt(match[2], 10), fileSize - 1) : fileSize - 1;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= fileSize) {
+        res.setHeader('Content-Range', `bytes */${fileSize}`);
+        return res.status(416).end();
+      }
+      const slice = buf.subarray(start, end + 1);
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+      res.setHeader('Content-Length', slice.length);
+      if (isHead) return res.end();
+      return res.end(slice);
+    }
+
+    res.setHeader('Content-Length', fileSize);
+    if (isHead) return res.end();
+    return res.end(buf);
+  } catch {
+    if (!res.headersSent) res.status(500).json({ error: 'Failed to stream media' });
+  }
+};
+app.get('/api/feed/media/:filename', serveFeedMedia);
+app.head('/api/feed/media/:filename', serveFeedMedia);
+
+app.use('/api/feed', feedRouter);
 app.use('/api/notes', notesRouter);
 app.use('/api/reviews', reviewsRouter);
 app.use('/api/webhooks', webhooksRouter);
@@ -627,7 +743,9 @@ async function setupFrontendAndStart() {
   }
 
   if (isDirectRun) {
-    app.listen(port, "0.0.0.0", () => {
+    const httpServer = http.createServer(app);
+    attachRealtimeServer(httpServer);
+    httpServer.listen(port, "0.0.0.0", () => {
       console.log("Tucky server running on port " + port);
     });
   }

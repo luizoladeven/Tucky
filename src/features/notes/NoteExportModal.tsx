@@ -329,7 +329,7 @@ export const NoteExportModal: React.FC<NoteExportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="tucky-notes-surface relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border-2 border-neutral-800 bg-[#FAF6EE] shadow-2xl">
+      <div className="tucky-notes-surface relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border-2 border-neutral-800 bg-[#FADCE8] shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-black/10 px-5 py-3.5">
           <div>
@@ -494,7 +494,7 @@ export const NoteExportModal: React.FC<NoteExportModalProps> = ({
               type="checkbox"
               checked={includeBranding}
               onChange={(e) => setIncludeBranding(e.target.checked)}
-              className="h-4 w-4 accent-[#FFC629]"
+              className="h-4 w-4 accent-[#F26398]"
             />
           </label>
 
@@ -503,7 +503,7 @@ export const NoteExportModal: React.FC<NoteExportModalProps> = ({
               type="button"
               onClick={handleExportPng}
               disabled={isExportingPng}
-              className="flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#FFC629] px-4 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#FFD54A] disabled:opacity-60 cursor-pointer"
+              className="flex items-center justify-center gap-2 rounded-2xl border-2 border-black bg-[#F26398] px-4 py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-[#E04B83] disabled:opacity-60 cursor-pointer"
             >
               <Download size={16} strokeWidth={2.5} />
               <span>{isExportingPng ? (isBR ? 'Gerando...' : 'Rendering...') : (isBR ? 'Exportar PNG' : 'Export PNG')}</span>

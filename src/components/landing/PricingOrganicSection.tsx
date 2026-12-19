@@ -19,7 +19,7 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
   const proPeriod = isBR ? '/mês' : '/month';
 
   return (
-    <section id="pricing" className="py-20 md:py-32 bg-[#FCF8ED] border-b-3 border-black relative overflow-hidden">
+    <section id="pricing" className="py-20 md:py-32 bg-[#FADCE8] border-b-3 border-black relative overflow-hidden">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header - Conversational Discovery */}
         <div className="text-center max-w-2xl mx-auto mb-12">
@@ -36,7 +36,7 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
                 "Tá, mas quanto custa ter um{' '}
                 <span className="relative inline-block text-[#7448F5]">
                   cérebro organizado?"
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             ) : (
@@ -44,7 +44,7 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
                 "Alright, so what does an{' '}
                 <span className="relative inline-block text-[#7448F5]">
                   organized brain cost?"
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             )}
@@ -73,7 +73,7 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
               onClick={() => setSelectedPlan('pro')}
               className={`px-6 py-2.5 rounded-xl font-black text-xs sm:text-sm tracking-tight transition-all cursor-pointer ${
                 selectedPlan === 'pro'
-                  ? 'bg-[#FFC400] text-black border-2 border-black shadow-[2px_2px_0px_#111111]'
+                  ? 'bg-[#F26398] text-white border-2 border-black shadow-[2px_2px_0px_#111111]'
                   : 'text-neutral-600 hover:text-black border-2 border-transparent'
               }`}
             >
@@ -167,7 +167,7 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
                   </span>
                   <h3 className="text-2xl sm:text-3xl font-black text-neutral-900 mt-1 flex items-center gap-2">
                     <span>Tucky Pro</span>
-                    <span className="text-xs font-black px-2.5 py-0.5 rounded-full border border-black bg-[#FFC400]">
+                    <span className="text-xs font-black px-2.5 py-0.5 rounded-full border border-black bg-[#F26398]">
                       VIP
                     </span>
                   </h3>
@@ -185,25 +185,25 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
                 <div className="flex items-center gap-2.5 text-sm font-bold text-neutral-800">
-                  <div className="w-5 h-5 rounded-full bg-[#FFC400] border border-black flex items-center justify-center text-black shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-[#F26398] border border-black flex items-center justify-center text-white shrink-0">
                     <Check size={13} strokeWidth={3} />
                   </div>
                   <span>{isBR ? 'Tudo do plano Grátis' : 'Everything in Free'}</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sm font-bold text-neutral-800">
-                  <div className="w-5 h-5 rounded-full bg-[#FFC400] border border-black flex items-center justify-center text-black shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-[#F26398] border border-black flex items-center justify-center text-white shrink-0">
                     <Check size={13} strokeWidth={3} />
                   </div>
                   <span>{isBR ? 'Subcoleções ilimitadas por pasta' : 'Unlimited nested subcollections'}</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sm font-bold text-neutral-800">
-                  <div className="w-5 h-5 rounded-full bg-[#FFC400] border border-black flex items-center justify-center text-black shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-[#F26398] border border-black flex items-center justify-center text-white shrink-0">
                     <Check size={13} strokeWidth={3} />
                   </div>
                   <span>{isBR ? 'Deck Reader com modo foco sem distrações' : 'Distraction-free Deck Reader mode'}</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sm font-bold text-neutral-800">
-                  <div className="w-5 h-5 rounded-full bg-[#FFC400] border border-black flex items-center justify-center text-black shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-[#F26398] border border-black flex items-center justify-center text-white shrink-0">
                     <Check size={13} strokeWidth={3} />
                   </div>
                   <span>{isBR ? 'Cancela em 1 clique quando quiser sem multa' : 'Cancel anytime in 1 click without hassle'}</span>
@@ -216,7 +216,7 @@ export const PricingOrganicSection: React.FC<PricingOrganicSectionProps> = ({
                 </span>
                 <button
                   onClick={onGetStarted}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl border-3 border-black bg-[#FFC400] text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#111111] hover:bg-[#ffd033] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl border-3 border-black bg-[#F26398] text-sm font-black text-white shadow-[3px_3px_0px_#111111] hover:bg-[#E04B83] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
                 >
                   <span>{isBR ? 'Assinar Tucky Pro' : 'Get Tucky Pro'}</span>
                   <ArrowRight size={16} strokeWidth={3} />

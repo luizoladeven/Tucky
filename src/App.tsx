@@ -1,5 +1,17 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Collection, LinkItem, LinkStatus, LinkWhen, UserProfile, UserSettings, ActiveScreen } from './types';
+import {
+  ActiveScreen,
+  ChatWallpaperId,
+  Collection,
+  FeedPost,
+  LinkItem,
+  LinkStatus,
+  LinkWhen,
+  PrivateChatMessage,
+  StyledLinkAttachment,
+  UserProfile,
+  UserSettings,
+} from './types';
 import { api } from './services/api';
 import { MainHeader } from './components/MainHeader';
 import { QuickSaveBar } from './components/QuickSaveBar';
@@ -23,6 +35,8 @@ import { TuckyMascot } from './components/TuckyMascot';
 import { TuckyCrown } from './components/TuckyCrown';
 import {
   CoquetteBowAccent,
+  HomeDockIcon,
+  StopMotionEarthIcon,
   StopMotionLockIcon,
 } from './components/DuotoneIcons';
 import { AnnouncementModal } from './components/AnnouncementModal';
@@ -45,6 +59,7 @@ import { LoginView } from './components/LoginView';
 import { LandingView } from './components/landing/LandingView';
 import AdminApp from './admin/AdminApp';
 import { NotesModule } from './features/notes/NotesModule';
+import { FeedModule } from './features/feed/FeedModule';
 
 const PENDING_SHARE_STORAGE_KEY = 'tucky_pending_share';
 
@@ -116,13 +131,13 @@ function TuckyApp() {
     } else if (effectiveTheme === 'light') {
       document.body.style.backgroundColor = '#FAFAFA';
     } else {
-      document.body.style.backgroundColor = '#FAF6EE';
+      document.body.style.backgroundColor = '#FADCE8';
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute(
         'content',
-        effectiveTheme === 'cozy-pink' ? '#F26398' : effectiveTheme === 'light' ? '#FFFFFF' : '#FDC835'
+        effectiveTheme === 'cozy-pink' ? '#F26398' : effectiveTheme === 'light' ? '#FFFFFF' : '#F26398'
       );
     }
   }, [settings.theme, viewMode]);
@@ -163,6 +178,25 @@ function TuckyApp() {
         if (p) setHeaderProfile(p);
       })
       .catch(() => {});
+    api
+      .getMyFeedActivity()
+      .then((act) => {
+        setPendingFriendRequestsCount(act?.incomingRequests?.length || 0);
+      })
+      .catch(() => {});
+    api
+      .getFeedNotifications('all')
+      .then((res) => {
+        setFeedUnreadNotifCount(res?.unreadCount || 0);
+      })
+      .catch(() => {});
+    api
+      .getPrivateConversations()
+      .then((res) => {
+        const total = (res?.conversations || []).reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+        setUnreadChatCount(total);
+      })
+      .catch(() => {});
   }, [viewMode]);
 
   // Modals
@@ -180,6 +214,26 @@ function TuckyApp() {
   const [homeDeckInitialIndex, setHomeDeckInitialIndex] = useState(0);
   const [isHomeDeckOpen, setIsHomeDeckOpen] = useState(false);
   const [pendingOpenNoteId, setPendingOpenNoteId] = useState<string | null>(null);
+  const [pendingFeedPostId, setPendingFeedPostId] = useState<string | null>(null);
+  const [pendingOpenNotifications, setPendingOpenNotifications] = useState(false);
+  const [pendingChatFriendId, setPendingChatFriendId] = useState<string | null>(null);
+  const [pendingFriendRequestsCount, setPendingFriendRequestsCount] = useState(0);
+  const [feedUnreadNotifCount, setFeedUnreadNotifCount] = useState(0);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [wsNotificationTick, setWsNotificationTick] = useState(0);
+  const [wsFriendshipTick, setWsFriendshipTick] = useState(0);
+  const [wsIncomingChatMessage, setWsIncomingChatMessage] = useState<{
+    message: PrivateChatMessage;
+    streakDays?: number;
+  } | null>(null);
+  const [wsIncomingWallpaper, setWsIncomingWallpaper] = useState<{
+    conversationId: string;
+    wallpaperId: ChatWallpaperId;
+  } | null>(null);
+  const activeFeedChatFriendRef = useRef<string | null>(null);
+  const activeScreenRef = useRef<ActiveScreen>('main');
+  const headerUserIdRef = useRef<string | undefined>(undefined);
+  const [isFeedSubViewOpen, setIsFeedSubViewOpen] = useState(false);
 
   const [isHoldActionsOpen, setIsHoldActionsOpen] = useState(false);
   const [holdLink, setHoldLink] = useState<LinkItem | null>(null);
@@ -366,10 +420,19 @@ function TuckyApp() {
             return [];
           })
         ]);
-        setCollections(Array.isArray(state?.collections) ? state.collections : []);
-        setLinks(Array.isArray(state?.links) ? state.links : []);
-        setTags(Array.isArray(state?.tags) ? state.tags : []);
-        setNotifications(Array.isArray(fetchedNotifications) ? fetchedNotifications : []);
+        const dedupeById = <T extends { id?: string }>(items: T[] | undefined) => {
+          const list = Array.isArray(items) ? items : [];
+          const seen = new Set<string>();
+          return list.filter((item) => {
+            if (!item?.id || seen.has(item.id)) return false;
+            seen.add(item.id);
+            return true;
+          });
+        };
+        setCollections(dedupeById(state?.collections));
+        setLinks(dedupeById(state?.links));
+        setTags(Array.isArray(state?.tags) ? Array.from(new Set(state.tags)) : []);
+        setNotifications(dedupeById(fetchedNotifications));
         if (state.settings) {
           const normalizedTheme =
             (state.settings.theme as string) === 'cozy-dark' ? 'cozy-pink' : state.settings.theme;
@@ -502,6 +565,7 @@ function TuckyApp() {
     color: string;
     icon: string;
     paperSticker?: string | null;
+    isPublic?: boolean;
     id?: string;
     parentId?: string;
   }) => {
@@ -566,7 +630,7 @@ function TuckyApp() {
         const created = await api.createCollection(data);
         setNewlyCreatedCollectionId(created.id);
         setTimeout(() => setNewlyCreatedCollectionId(null), 2500);
-        setCollections((prev) => [created, ...prev]);
+        setCollections((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
         triggerHaptic(settings.hapticFeedback, [50, 40, 60]);
         showToast(
           data.parentId
@@ -677,7 +741,7 @@ function TuckyApp() {
         }
 
         const created = await api.createLink(data);
-        setLinks((prev) => [created, ...prev]);
+        setLinks((prev) => [created, ...prev.filter((l) => l.id !== created.id)]);
         if ((created.when === 'hoje' || created.when === 'fim_de_semana') && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
           Notification.requestPermission().catch(() => {});
         }
@@ -959,7 +1023,7 @@ function TuckyApp() {
 
   const bgClass =
     settings.theme === 'cozy'
-      ? 'bg-[#FAF6EE] text-neutral-900'
+      ? 'bg-[#FADCE8] text-neutral-900'
       : settings.theme === 'cozy-pink'
       ? 'bg-[#FADCE8] text-[#4A1D2F]'
       : 'bg-neutral-50 text-neutral-900';
@@ -1007,20 +1071,105 @@ function TuckyApp() {
     [links]
   );
 
-  const handleNotificationNavigation = useCallback((action?: string | null, id?: string | null) => {
-    if (!action) return;
-    if (action === 'waiting') {
-      setActiveScreen('main');
-      setIsWaitingDeckOpen(true);
-    } else if (action === 'announcement' && id) {
-      setActiveScreen('main');
-      setActiveAnnouncementId(id);
-    } else if (action === 'feedback') {
-      setActiveScreen('feedback-history');
-    } else if (action === 'plans') {
-      setActiveScreen('main');
-    }
-  }, []);
+  const handleOpenStyledLinkFromFeed = useCallback(
+    (styled: StyledLinkAttachment) => {
+      const nowIso = new Date().toISOString();
+      let domain = styled.domain || 'link';
+      try {
+        domain = new URL(styled.url).hostname.replace(/^www\./, '');
+      } catch {}
+      const tempLink: LinkItem = {
+        id: `feed-link-${Date.now()}`,
+        url: styled.url,
+        title: styled.title || styled.caption || domain,
+        description: styled.caption || '',
+        imageUrl: styled.imageUrl,
+        favicon: styled.favicon,
+        domain,
+        collectionId: rootCollections[0]?.id || '',
+        tags: [],
+        isPinned: false,
+        isNew: false,
+        isVideo: Boolean(styled.isVideo || styled.videoUrl),
+        videoUrl: styled.videoUrl,
+        notes: '',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      if (isVideoLink(tempLink)) {
+        openHomeDeckForVideo(tempLink);
+      } else {
+        setHomeDetailLink(tempLink);
+      }
+    },
+    [rootCollections, openHomeDeckForVideo]
+  );
+
+  const handleSaveFeedCollectionToMine = useCallback(
+    async (col: NonNullable<FeedPost['linkedCollection']>) => {
+      await handleSaveCollection({
+        name: col.name,
+        color: col.color,
+        icon: col.icon,
+        paperSticker: col.paperSticker || null,
+      });
+    },
+    [handleSaveCollection]
+  );
+
+  const handleSaveFeedLinkToMine = useCallback(
+    async (styled: StyledLinkAttachment) => {
+      const targetColId = rootCollections[0]?.id;
+      if (!targetColId) return;
+      let domain = styled.domain || 'link';
+      try {
+        domain = new URL(styled.url).hostname.replace(/^www\./, '');
+      } catch {}
+      await handleSaveLink({
+        url: styled.url,
+        title: styled.title || styled.caption || domain,
+        description: styled.caption || '',
+        imageUrl: styled.imageUrl,
+        favicon: styled.favicon,
+        domain,
+        collectionId: targetColId,
+        isVideo: Boolean(styled.isVideo || styled.videoUrl),
+        videoUrl: styled.videoUrl,
+        intention: 'guardar',
+        when: 'sem_pressa',
+      });
+    },
+    [rootCollections, handleSaveLink]
+  );
+
+  const handleNotificationNavigation = useCallback(
+    (action?: string | null, id?: string | null, friendId?: string | null) => {
+      if (!action) return;
+      if (action === 'waiting') {
+        setActiveScreen('main');
+        setIsWaitingDeckOpen(true);
+      } else if (action === 'announcement' && id) {
+        setActiveScreen('main');
+        setActiveAnnouncementId(id);
+      } else if (action === 'feedback') {
+        setActiveScreen('feedback-history');
+      } else if (action === 'plans') {
+        setActiveScreen('main');
+      } else if (action === 'feed_notifications') {
+        setActiveScreen('feed');
+        setPendingOpenNotifications(true);
+      } else if (action === 'feed_post') {
+        setActiveScreen('feed');
+        if (id) setPendingFeedPostId(id);
+      } else if (action === 'feed_chat') {
+        setActiveScreen('feed');
+        if (friendId || id) {
+          setPendingChatFriendId(friendId || id || null);
+        }
+      }
+    },
+    []
+  );
 
   // Listen for notification clicks (URL query on cold launch & SW postMessage when open)
   useEffect(() => {
@@ -1029,10 +1178,12 @@ function TuckyApp() {
       const urlParams = new URLSearchParams(window.location.search);
       const notifAction = urlParams.get('notifAction');
       const notifId = urlParams.get('notifId');
+      const notifFriendId = urlParams.get('notifFriendId');
       if (notifAction) {
-        handleNotificationNavigation(notifAction, notifId);
+        handleNotificationNavigation(notifAction, notifId, notifFriendId);
         urlParams.delete('notifAction');
         urlParams.delete('notifId');
+        urlParams.delete('notifFriendId');
         const nextQuery = urlParams.toString();
         const nextUrl = window.location.pathname + (nextQuery ? `?${nextQuery}` : '') + window.location.hash;
         window.history.replaceState({}, document.title, nextUrl);
@@ -1042,7 +1193,7 @@ function TuckyApp() {
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       const onSwMessage = (event: MessageEvent) => {
         if (event.data && event.data.type === 'TUCKY_NOTIFICATION_ACTION') {
-          handleNotificationNavigation(event.data.action, event.data.id);
+          handleNotificationNavigation(event.data.action, event.data.id, event.data.friendId);
         }
       };
       navigator.serviceWorker.addEventListener('message', onSwMessage);
@@ -1057,12 +1208,21 @@ function TuckyApp() {
       tag,
       action,
       id,
+      friendId,
     }: {
       title: string;
       body: string;
       tag: string;
-      action: 'waiting' | 'plans' | 'announcement' | 'feedback';
+      action:
+        | 'waiting'
+        | 'plans'
+        | 'announcement'
+        | 'feedback'
+        | 'feed_notifications'
+        | 'feed_post'
+        | 'feed_chat';
       id?: string;
+      friendId?: string;
     }) => {
       if (typeof window === 'undefined' || !('Notification' in window)) return false;
       if (Notification.permission !== 'granted') return false;
@@ -1073,10 +1233,10 @@ function TuckyApp() {
           if (registration && 'showNotification' in registration) {
             await registration.showNotification(title, {
               body,
-              icon: '/pwa-192x192.png',
+              icon: '/assets/aistudio/file_00000000a944820eaca1b2a1fb40b6bb_77434b5b.png',
               badge: '/pwa-192x192.png',
               tag,
-              data: { action, id },
+              data: { action, id, friendId },
             });
             return true;
           }
@@ -1086,14 +1246,14 @@ function TuckyApp() {
       try {
         const notif = new Notification(title, {
           body,
-          icon: '/pwa-192x192.png',
+          icon: '/assets/aistudio/file_00000000a944820eaca1b2a1fb40b6bb_77434b5b.png',
           tag,
         });
         notif.onclick = () => {
           try {
             window.focus();
           } catch {}
-          handleNotificationNavigation(action, id);
+          handleNotificationNavigation(action, id, friendId);
           notif.close();
         };
         return true;
@@ -1103,6 +1263,161 @@ function TuckyApp() {
     },
     [handleNotificationNavigation]
   );
+
+  useEffect(() => {
+    activeScreenRef.current = activeScreen;
+  }, [activeScreen]);
+
+  useEffect(() => {
+    headerUserIdRef.current = headerProfile?.id;
+  }, [headerProfile?.id]);
+
+  // Real-time WebSocket stream for notifications, friend acceptances, and private chat messages
+  useEffect(() => {
+    if (viewMode !== 'app') return;
+    let token = '';
+    try {
+      const raw = localStorage.getItem('tucky_auth_user');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        token = parsed.token || parsed.user?.token || '';
+      }
+    } catch {}
+    if (!token) return;
+
+    let disposed = false;
+    let ws: WebSocket | null = null;
+    let reconnectTimer: number | null = null;
+    let attempt = 0;
+
+    const connect = () => {
+      if (disposed) return;
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+      try {
+        ws = new WebSocket(url);
+      } catch {
+        return;
+      }
+
+      ws.onopen = () => {
+        attempt = 0;
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const eventObj = JSON.parse(event.data);
+          if (!eventObj || !eventObj.type) return;
+          const data = eventObj.payload || {};
+
+          if (eventObj.type === 'notification:new' && data.id) {
+            const notif = data;
+            setFeedUnreadNotifCount((prev) => prev + 1);
+            setWsNotificationTick((t) => t + 1);
+            if (notif.type === 'friend_request' || notif.type === 'friend_accepted') {
+              setWsFriendshipTick((t) => t + 1);
+              api
+                .getMyFeedActivity()
+                .then((act) => {
+                  setPendingFriendRequestsCount(act?.incomingRequests?.length || 0);
+                })
+                .catch(() => {});
+            }
+
+            const actorName = notif.actor?.name || 'Tucky';
+            let bodyText = notif.message || '';
+            if (notif.type === 'friend_accepted') {
+              bodyText = isBR
+                ? `${actorName} aceitou seu pedido de amizade`
+                : `${actorName} accepted your friend request`;
+            } else if (notif.type === 'friend_request') {
+              bodyText = isBR
+                ? `${actorName} enviou um pedido de amizade`
+                : `${actorName} sent you a friend request`;
+            }
+
+            dispatchOsNotification({
+              title: isBR ? 'Tucky · Feed Global' : 'Tucky · Global Feed',
+              body: bodyText,
+              tag: `tucky-feed-notif-${notif.id}`,
+              action:
+                (notif.category === 'comment' || notif.category === 'like') && notif.postId
+                  ? 'feed_post'
+                  : 'feed_notifications',
+              id: notif.postId || notif.id,
+            });
+          } else if (eventObj.type === 'chat:message' && data.message) {
+            const msg: PrivateChatMessage = data.message;
+            setWsIncomingChatMessage({
+              message: msg,
+              streakDays: data.streakDays,
+            });
+            const isIncoming = msg.senderId !== headerUserIdRef.current;
+            const isViewingThisChat =
+              activeScreenRef.current === 'feed' &&
+              activeFeedChatFriendRef.current === msg.senderId;
+
+            if (isIncoming && !isViewingThisChat) {
+              setUnreadChatCount((prev) => prev + 1);
+              const senderName = data.sender?.name || 'Tucky';
+              dispatchOsNotification({
+                title: `${senderName} · Tucky`,
+                body:
+                  msg.content ||
+                  (isBR ? 'Enviou um anexo no chat privado' : 'Sent an attachment in chat'),
+                tag: `tucky-chat-${msg.senderId}`,
+                action: 'feed_chat',
+                friendId: msg.senderId,
+              });
+            }
+          } else if (eventObj.type === 'chat:read') {
+            api
+              .getPrivateConversations()
+              .then((res) => {
+                const total = (res?.conversations || []).reduce(
+                  (acc, c) => acc + (c.unreadCount || 0),
+                  0
+                );
+                setUnreadChatCount(total);
+              })
+              .catch(() => {});
+          } else if (eventObj.type === 'chat:wallpaper' && data.conversationId) {
+            setWsIncomingWallpaper({
+              conversationId: data.conversationId,
+              wallpaperId: data.wallpaperId,
+            });
+          } else if (eventObj.type === 'friendship:updated') {
+            setWsFriendshipTick((t) => t + 1);
+            api
+              .getMyFeedActivity()
+              .then((act) => {
+                setPendingFriendRequestsCount(act?.incomingRequests?.length || 0);
+              })
+              .catch(() => {});
+          }
+        } catch {}
+      };
+
+      ws.onclose = () => {
+        if (disposed) return;
+        const delay = Math.min(30000, 1500 * Math.pow(2, Math.min(attempt, 4)));
+        attempt += 1;
+        reconnectTimer = window.setTimeout(connect, delay);
+      };
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+      }
+      if (ws && ws.readyState <= WebSocket.OPEN) {
+        ws.close();
+      }
+    };
+  }, [viewMode, isBR, dispatchOsNotification]);
 
   // Request OS notification permission cleanly once when user has pending alerts/reminders
   useEffect(() => {
@@ -1114,7 +1429,10 @@ function TuckyApp() {
       settings.reminders ||
       waitingLinks.length > 0 ||
       unreadAnnouncements.length > 0 ||
-      unreadFeedbackReplies.length > 0;
+      unreadFeedbackReplies.length > 0 ||
+      feedUnreadNotifCount > 0 ||
+      unreadChatCount > 0 ||
+      pendingFriendRequestsCount > 0;
     if (!hasPendingAlerts) return;
 
     try {
@@ -1123,7 +1441,17 @@ function TuckyApp() {
     } catch {}
 
     Notification.requestPermission().catch(() => {});
-  }, [viewMode, isLoading, settings.reminders, waitingLinks.length, unreadAnnouncements.length, unreadFeedbackReplies.length]);
+  }, [
+    viewMode,
+    isLoading,
+    settings.reminders,
+    waitingLinks.length,
+    unreadAnnouncements.length,
+    unreadFeedbackReplies.length,
+    feedUnreadNotifCount,
+    unreadChatCount,
+    pendingFriendRequestsCount,
+  ]);
 
   // Send real mobile/OS notifications instead of cluttering the Home screen with banners
   useEffect(() => {
@@ -1248,6 +1576,110 @@ function TuckyApp() {
     dispatchOsNotification,
   ]);
 
+  // 5. Sync unread Global Feed notifications & private chat messages to OS/off-app notifications
+  // (ensures alerts arriving while app was closed/backgrounded also fire via the exact same OS pipeline)
+  useEffect(() => {
+    if (viewMode !== 'app' || isLoading) return;
+
+    let cancelled = false;
+    const syncFeedAndChatOsNotifications = async () => {
+      try {
+        const [notifRes, convRes] = await Promise.all([
+          api.getFeedNotifications().catch(() => null),
+          api.getPrivateConversations().catch(() => null),
+        ]);
+        if (cancelled) return;
+
+        if (notifRes) {
+          setFeedUnreadNotifCount(Number(notifRes.unreadCount || 0));
+        }
+        if (convRes) {
+          const totalUnread = (convRes.conversations || []).reduce(
+            (acc, c) => acc + (c.unreadCount || 0),
+            0
+          );
+          setUnreadChatCount(totalUnread);
+        }
+
+        if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
+          return;
+        }
+
+        if (notifRes?.notifications?.length) {
+          let sentFeedIds: string[] = [];
+          try {
+            sentFeedIds = JSON.parse(localStorage.getItem('tucky_os_notif_feed') || '[]');
+          } catch {}
+          const sentSet = new Set(sentFeedIds);
+          const unreadList = notifRes.notifications.filter((n) => !n.readAt && !sentSet.has(n.id));
+          for (const n of unreadList.slice(0, 3)) {
+            const actorName = n.actor?.name || 'Tucky';
+            let bodyText = n.message || '';
+            if (n.type === 'friend_accepted') {
+              bodyText = isBR
+                ? `${actorName} aceitou seu pedido de amizade`
+                : `${actorName} accepted your friend request`;
+            } else if (n.type === 'friend_request') {
+              bodyText = isBR
+                ? `${actorName} enviou um pedido de amizade`
+                : `${actorName} sent you a friend request`;
+            }
+            const ok = await dispatchOsNotification({
+              title: isBR ? 'Tucky · Feed Global' : 'Tucky · Global Feed',
+              body: bodyText,
+              tag: `tucky-feed-notif-${n.id}`,
+              action:
+                (n.category === 'comment' || n.category === 'like') && n.postId
+                  ? 'feed_post'
+                  : 'feed_notifications',
+              id: n.postId || n.id,
+            });
+            if (ok) sentSet.add(n.id);
+          }
+          try {
+            localStorage.setItem('tucky_os_notif_feed', JSON.stringify(Array.from(sentSet).slice(-50)));
+          } catch {}
+        }
+
+        if (convRes?.conversations?.length) {
+          let sentChatMap: Record<string, string> = {};
+          try {
+            sentChatMap = JSON.parse(localStorage.getItem('tucky_os_notif_chat') || '{}');
+          } catch {}
+          for (const conv of convRes.conversations) {
+            if (!conv.unreadCount || conv.unreadCount <= 0) continue;
+            const fid = conv.friend.id;
+            const stamp = conv.lastMessageAt || String(conv.unreadCount);
+            if (sentChatMap[fid] === stamp) continue;
+            const isViewingThis =
+              activeScreenRef.current === 'feed' && activeFeedChatFriendRef.current === fid;
+            if (isViewingThis) continue;
+            const ok = await dispatchOsNotification({
+              title: `${conv.friend.name || 'Amigo'} · Tucky`,
+              body:
+                conv.lastMessagePreview ||
+                (isBR ? 'Você recebeu uma nova mensagem privada' : 'You received a new private message'),
+              tag: `tucky-chat-${fid}`,
+              action: 'feed_chat',
+              friendId: fid,
+            });
+            if (ok) sentChatMap[fid] = stamp;
+          }
+          try {
+            localStorage.setItem('tucky_os_notif_chat', JSON.stringify(sentChatMap));
+          } catch {}
+        }
+      } catch {}
+    };
+
+    syncFeedAndChatOsNotifications();
+    const interval = window.setInterval(syncFeedAndChatOsNotifications, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [viewMode, isLoading, isBR, dispatchOsNotification]);
+
   // Dedicated Admin Panel View Mode (Lazy Loaded)
   if (viewMode === 'admin') {
     return (
@@ -1273,11 +1705,11 @@ function TuckyApp() {
         ? 'bg-[#FADCE8]'
         : settings.theme === 'light'
         ? 'bg-neutral-50'
-        : 'bg-[#FAF6EE]';
+        : 'bg-[#FADCE8]';
     return (
       <div className={`min-h-screen w-full ${splashBg} flex flex-col items-center justify-center select-none`}>
         <div className="flex flex-col items-center animate-pulse">
-          <TuckyMascot size={64} withShadow />
+          <TuckyMascot size={88} withShadow />
           <span className="mt-3 text-xs font-black text-neutral-800 tracking-wider uppercase">Tucky</span>
         </div>
       </div>
@@ -1493,7 +1925,7 @@ function TuckyApp() {
                       setEditingCollection(null);
                       setIsAddCollectionOpen(true);
                     }}
-                    className="mt-6 flex items-center gap-2 rounded-2xl border-2.5 border-black bg-[#FDC835] px-6 py-3 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                    className="mt-6 flex items-center gap-2 rounded-2xl border-2.5 border-black bg-[#F26398] px-6 py-3 text-sm font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
                   >
                     <FolderPlus size={18} strokeWidth={2.5} />
                     <span>{t.createNow}</span>
@@ -1505,11 +1937,11 @@ function TuckyApp() {
               {!settings.isPro && (
                 <div
                   onClick={() => setIsPremiumOpen(true)}
-                  className="tucky-pro-promo-banner relative mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-amber-100 to-amber-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
+                  className="tucky-pro-promo-banner relative mt-6 cursor-pointer rounded-2xl border-2.5 border-black bg-gradient-to-r from-pink-100 to-pink-200 p-3.5 shadow-[3px_3px_0px_#000000] flex items-center justify-between hover:scale-[1.01] transition-transform"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] shrink-0 overflow-hidden">
-                      <img src="/pwa-192x192.png" alt="Tucky Logo" className="w-full h-full object-contain" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FFF8FB] p-0.5 shadow-[1.5px_1.5px_0px_#000000] shrink-0 overflow-hidden">
+                      <img src="/assets/aistudio/file_00000000a944820eaca1b2a1fb40b6bb_77434b5b.png" alt="Tucky Logo" className="w-full h-full object-contain" />
                     </div>
                     <div>
                       <h4 className="flex items-center gap-1.5 text-xs font-black text-neutral-900">
@@ -1525,47 +1957,137 @@ function TuckyApp() {
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-xl border border-black bg-[#FDC835] px-2.5 py-1 text-[10px] font-black text-black shadow-[1px_1px_0px_#000]">
+                  <span className="rounded-xl border border-black bg-[#F26398] px-2.5 py-1 text-[10px] font-black text-white shadow-[1px_1px_0px_#000]">
                     {isBR ? 'Ver' : 'View'}
                   </span>
                 </div>
               )}
             </div>
+          </motion.div>
+        )}
 
-            {/* Centered Horizontal Translucent Bottom Floating Bar (Profile button; expandable for future actions) */}
-            <nav
-              data-no-home-swipe="true"
-              aria-label={isBR ? 'Barra de navegação' : 'Navigation bar'}
-              className="tucky-floating-dock fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-3 rounded-full border-2.5 border-black bg-white/75 backdrop-blur-md px-3.5 py-2 shadow-[0_10px_28px_rgba(0,0,0,0.12),3px_3px_0px_#000000]"
+        {/* Centered Horizontal Translucent Bottom Floating Bar (Home + Static Earth Feed + Profile) */}
+        {(activeScreen === 'main' || (activeScreen === 'feed' && !isFeedSubViewOpen)) && (
+          <nav
+            data-no-home-swipe="true"
+            aria-label={isBR ? 'Barra de navegação' : 'Navigation bar'}
+            className="tucky-floating-dock fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-2 rounded-full border-2.5 border-[#4A1D2F] bg-[#FFF0F6]/85 backdrop-blur-md px-2.5 py-1.5 shadow-[0_10px_28px_rgba(74,29,47,0.16),3px_3px_0px_#5B243A]"
+          >
+            {/* Início */}
+            <button
+              type="button"
+              onClick={() => setActiveScreen('main')}
+              className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition-all active:scale-95 cursor-pointer ${
+                activeScreen === 'main'
+                  ? 'border-[#4A1D2F] bg-[#F26398] text-white shadow-[2px_2px_0px_#4A1D2F]'
+                  : 'border-transparent text-[#7C475C] hover:bg-[#F26398]/10 hover:text-[#4A1D2F]'
+              }`}
+              aria-label={isBR ? 'Início' : 'Home'}
+              title={isBR ? 'Início' : 'Home'}
             >
-              <button
-                type="button"
-                onClick={() => setActiveScreen('profile')}
-                className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-black bg-[#FFE1EE] shadow-[2px_2px_0px_#000000] active:scale-95 transition-transform cursor-pointer overflow-visible"
-                aria-label={isBR ? 'Perfil' : 'Profile'}
-                title={isBR ? 'Perfil' : 'Profile'}
-              >
-                <div className="h-full w-full rounded-full overflow-hidden flex items-center justify-center">
-                  {headerProfile?.avatarUrl ? (
-                    <img
-                      src={headerProfile.avatarUrl}
-                      alt={headerProfile.name || 'Perfil'}
-                      className="h-full w-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <span className="text-sm font-black text-[#4A1D2F]">
-                      {(headerProfile?.name || 'T').charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                </div>
-                {Boolean(headerProfile?.isPrivate) && (
-                  <span className="absolute -bottom-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-black bg-white shadow-[1px_1px_0px_#000000]">
-                    <StopMotionLockIcon size={10} />
+              <HomeDockIcon size={20} />
+            </button>
+
+            {/* Feed Global with Static High-Quality Earth Planet matching Profile size */}
+            <button
+              type="button"
+              onClick={() => setActiveScreen('feed')}
+              className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition-all active:scale-95 cursor-pointer overflow-visible ${
+                activeScreen === 'feed'
+                  ? 'border-[#4A1D2F] shadow-[2px_2px_0px_#4A1D2F] ring-2 ring-[#F26398]/60'
+                  : 'border-[#4A1D2F]/75 shadow-[1.5px_1.5px_0px_#4A1D2F] opacity-90 hover:opacity-100 hover:border-[#4A1D2F]'
+              }`}
+              aria-label={isBR ? 'Feed global' : 'Global feed'}
+              title={isBR ? 'Feed global' : 'Global feed'}
+            >
+              <div className="h-full w-full rounded-full overflow-hidden flex items-center justify-center">
+                <StopMotionEarthIcon size={44} className="w-full h-full scale-[1.09]" />
+              </div>
+              {(pendingFriendRequestsCount > 0 || feedUnreadNotifCount > 0 || unreadChatCount > 0) && (
+                <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border border-[#4A1D2F] bg-[#F26398]" />
+              )}
+            </button>
+
+            {/* Perfil */}
+            <button
+              type="button"
+              onClick={() => setActiveScreen('profile')}
+              className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-black bg-[#FFE1EE] shadow-[2px_2px_0px_#000000] active:scale-95 transition-transform cursor-pointer overflow-visible"
+              aria-label={isBR ? 'Perfil' : 'Profile'}
+              title={isBR ? 'Perfil' : 'Profile'}
+            >
+              <div className="h-full w-full rounded-full overflow-hidden flex items-center justify-center">
+                {headerProfile?.avatarUrl ? (
+                  <img
+                    src={headerProfile.avatarUrl}
+                    alt={headerProfile.name || 'Perfil'}
+                    className="h-full w-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="text-sm font-black text-[#4A1D2F]">
+                    {(headerProfile?.name || 'T').charAt(0).toUpperCase()}
                   </span>
                 )}
-              </button>
-            </nav>
+              </div>
+              {Boolean(headerProfile?.isPrivate) && (
+                <span className="absolute -bottom-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-black bg-white shadow-[1px_1px_0px_#000000]">
+                  <StopMotionLockIcon size={10} />
+                </span>
+              )}
+            </button>
+          </nav>
+        )}
+
+        {/* SCREEN 1B: Tucky Global Feed */}
+        {activeScreen === 'feed' && (
+          <motion.div
+            key="feed-screen"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="flex-1 flex flex-col"
+          >
+            <FeedModule
+              isBR={isBR}
+              currentUser={headerProfile}
+              collections={collections}
+              links={links}
+              pendingFriendRequestsCount={pendingFriendRequestsCount}
+              unreadNotificationsCount={feedUnreadNotifCount}
+              unreadMessagesCount={unreadChatCount}
+              onUnreadNotificationsChange={(count) => setFeedUnreadNotifCount(count)}
+              onUnreadMessagesChange={() => {
+                api
+                  .getPrivateConversations()
+                  .then((res) => {
+                    const total = (res?.conversations || []).reduce(
+                      (acc, c) => acc + (c.unreadCount || 0),
+                      0
+                    );
+                    setUnreadChatCount(total);
+                  })
+                  .catch(() => {});
+              }}
+              initialPostId={pendingFeedPostId}
+              onInitialPostConsumed={() => setPendingFeedPostId(null)}
+              initialNotificationsOpen={pendingOpenNotifications}
+              onInitialNotificationsConsumed={() => setPendingOpenNotifications(false)}
+              initialChatFriendId={pendingChatFriendId}
+              onInitialChatConsumed={() => setPendingChatFriendId(null)}
+              onActiveChatChange={(fid) => {
+                activeFeedChatFriendRef.current = fid;
+              }}
+              wsNotificationTick={wsNotificationTick}
+              wsFriendshipTick={wsFriendshipTick}
+              wsIncomingChatMessage={wsIncomingChatMessage}
+              wsIncomingWallpaper={wsIncomingWallpaper}
+              onSubViewChange={setIsFeedSubViewOpen}
+              onOpenStyledLink={handleOpenStyledLinkFromFeed}
+              onSaveCollectionToMine={handleSaveFeedCollectionToMine}
+              onSavePostLinkToMine={handleSaveFeedLinkToMine}
+              onShowToast={showToast}
+            />
           </motion.div>
         )}
 
@@ -1770,6 +2292,15 @@ function TuckyApp() {
                 setActiveScreen('notes');
               }}
               onOpenNotesStudio={() => setActiveScreen('notes')}
+              onOpenFeedPost={(postId) => {
+                setPendingFeedPostId(postId);
+                setActiveScreen('feed');
+              }}
+              onOpenPrivateChat={(friendId) => {
+                setPendingChatFriendId(friendId);
+                setActiveScreen('feed');
+              }}
+              onFriendsCountChange={(pendingCount) => setPendingFriendRequestsCount(pendingCount)}
               onProfileUpdated={(updated) => {
                 setHeaderProfile(updated);
                 try {

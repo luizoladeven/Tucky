@@ -29,7 +29,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
   const isBR = country === 'BR';
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#FAF6EE] text-neutral-900 select-none overflow-y-auto overflow-x-hidden">
+    <div className="fixed inset-0 z-40 flex flex-col bg-[#FADCE8] text-neutral-900 select-none overflow-y-auto overflow-x-hidden">
       {/* Top Bar navigation */}
       <div className="flex h-16 w-full items-center justify-between px-6 pt-2">
         {currentSlide > 0 ? (
@@ -76,7 +76,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                   <h1 className="text-3xl font-black leading-tight tracking-tight text-neutral-900">
                     {isBR ? 'Bem-vindo' : 'Welcome'} <br />
                     {isBR ? 'ao ' : 'to '}
-                    <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 text-black shadow-[2px_2px_0px_#000000]">
+                    <span className="inline-block rounded-xl border-2 border-black bg-[#F26398] px-2.5 py-0.5 text-white shadow-[2px_2px_0px_#000000]">
                       Tucky
                     </span>
                     .
@@ -125,8 +125,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                     <div className="text-[9px] font-bold">{isBR ? 'Assistir' : 'Must watch'}</div>
                     <div className="text-[8px] text-neutral-500">57 {t.links}</div>
                   </div>
-                  <div className="tucky-onboarding-subcard rounded-xl border-2 border-black bg-[#FDC835]/20 p-2 shadow-[2px_2px_0px_#000000]">
-                    <div className="h-4 w-4 rounded-md bg-[#FDC835] mb-1" />
+                  <div className="tucky-onboarding-subcard rounded-xl border-2 border-black bg-[#F26398]/20 p-2 shadow-[2px_2px_0px_#000000]">
+                    <div className="h-4 w-4 rounded-md bg-[#F26398] mb-1" />
                     <div className="text-[9px] font-bold truncate">{isBR ? 'Pesquisa' : 'Research'}</div>
                     <div className="text-[8px] text-neutral-500">24 {t.links}</div>
                   </div>
@@ -154,7 +154,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                 <h1 className="text-3xl font-black leading-tight tracking-tight text-neutral-900">
                   {isBR ? 'Salve links' : 'Save links'} <br />
                   {isBR ? 'em ' : 'in '}
-                  <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 text-black shadow-[2px_2px_0px_#000000]">
+                  <span className="inline-block rounded-xl border-2 border-black bg-[#F26398] px-2.5 py-0.5 text-white shadow-[2px_2px_0px_#000000]">
                     {isBR ? '1 toque' : '1 tap'}
                   </span>
                   .
@@ -170,7 +170,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
               {/* Share Sheet Mockup */}
               <div className="relative mx-auto my-auto w-64 rounded-3xl border-3 border-black bg-white p-4 shadow-[6px_6px_0px_#000000]">
                 <div className="flex items-center gap-2.5 border-b border-neutral-200 pb-3 mb-3">
-                  <div className="h-10 w-10 rounded-xl bg-amber-100 border border-black flex items-center justify-center text-sm font-bold">
+                  <div className="h-10 w-10 rounded-xl bg-pink-100 border border-black flex items-center justify-center text-sm font-bold">
                     🥑
                   </div>
                   <div className="flex-1 min-w-0">
@@ -197,7 +197,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                   </div>
                   {/* Highlighted Tucky Button! */}
                   <div className="flex flex-col items-center relative">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-rose-500 bg-[#FAF6EE] shadow-[0_0_0_2px_#F43F5E] animate-bounce">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-rose-500 bg-[#FADCE8] shadow-[0_0_0_2px_#F43F5E] animate-bounce">
                       <TuckyMascot size={26} />
                     </div>
                     <span className="text-[9px] mt-1 font-bold text-neutral-900">Tucky</span>
@@ -236,7 +236,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                 <h1 className="text-3xl font-black leading-tight tracking-tight text-neutral-900">
                   {isBR ? 'Organize' : 'Organize'} <br />
                   {isBR ? 'do seu ' : 'your '}
-                  <span className="inline-block rounded-xl border-2 border-black bg-[#FDC835] px-2.5 py-0.5 text-black shadow-[2px_2px_0px_#000000]">
+                  <span className="inline-block rounded-xl border-2 border-black bg-[#F26398] px-2.5 py-0.5 text-white shadow-[2px_2px_0px_#000000]">
                     {isBR ? 'jeito' : 'way'}
                   </span>
                   .
@@ -288,7 +288,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                         : 'Select multiple links to move, share, or delete at once.'}
                     </p>
                   </div>
-                  <div className="tucky-onboarding-subcard flex items-center justify-center gap-1 rounded-xl border border-black bg-amber-100 p-1.5 text-[9px] font-bold text-neutral-900">
+                  <div className="tucky-onboarding-subcard flex items-center justify-center gap-1 rounded-xl border border-black bg-pink-100 p-1.5 text-[9px] font-bold text-neutral-900">
                     <Check size={12} className="text-emerald-600" />
                     <span>3 {t.selected}</span>
                   </div>
@@ -298,7 +298,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                 <div className="tucky-onboarding-card flex flex-col justify-between rounded-2xl border-2.5 border-black bg-white p-3 shadow-[3px_3px_0px_#000000]">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1.5">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FDC835] text-[10px] font-black text-black">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F26398] text-[10px] font-black text-white">
                         3
                       </span>
                       <span className="text-xs font-bold text-neutral-900">
@@ -335,7 +335,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    <span className="tucky-onboarding-subcard rounded-md border border-black bg-amber-200 px-1.5 py-0.5 text-[8px] font-bold">
+                    <span className="tucky-onboarding-subcard rounded-md border border-black bg-pink-200 px-1.5 py-0.5 text-[8px] font-bold">
                       #receitas
                     </span>
                     <span className="tucky-onboarding-subcard rounded-md border border-black bg-sky-200 px-1.5 py-0.5 text-[8px] font-bold">
@@ -363,7 +363,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
 
           <button
             onClick={handleNext}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-3 border-black bg-[#FDC835] py-4 text-base font-black text-black shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#000000] transition-transform"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-3 border-black bg-[#F26398] py-4 text-base font-black text-white shadow-[4px_4px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#000000] transition-transform"
           >
             <span>{currentSlide === 2 ? t.getStarted : t.next}</span>
             <ArrowRight size={20} strokeWidth={2.5} />

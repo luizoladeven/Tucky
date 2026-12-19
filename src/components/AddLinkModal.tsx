@@ -465,8 +465,8 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Loading Preview State */}
               {isLoadingMeta && (
-                <div className="rounded-2xl border-2 border-black bg-[#FDC835]/20 p-3 shadow-[2px_2px_0px_#000000] flex items-center gap-3 animate-pulse">
-                  <div className="h-14 w-14 shrink-0 rounded-xl border-2 border-black bg-[#FDC835] flex items-center justify-center">
+                <div className="rounded-2xl border-2 border-black bg-[#F26398]/20 p-3 shadow-[2px_2px_0px_#000000] flex items-center gap-3 animate-pulse">
+                  <div className="h-14 w-14 shrink-0 rounded-xl border-2 border-black bg-[#F26398] flex items-center justify-center">
                     <Loader2 size={22} className="animate-spin text-neutral-900" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -480,7 +480,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
 
               {/* Preview Card (link metadata or compressed image) */}
               {!isLoadingMeta && (title || imageUrl || domain) && (
-                <div className="rounded-2xl border-2 border-black bg-[#FAF6EE] p-3 shadow-[2px_2px_0px_#000000] flex gap-3 items-center">
+                <div className="rounded-2xl border-2 border-black bg-[#FADCE8] p-3 shadow-[2px_2px_0px_#000000] flex gap-3 items-center">
                   {imageUrl && (
                     <div className="relative h-16 w-16 shrink-0 rounded-xl border border-black overflow-hidden bg-white">
                       <img
@@ -551,7 +551,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                               onClose();
                               onOpenExistingLink(duplicateMatch);
                             }}
-                            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FDC835] px-3 py-1.5 text-xs font-black text-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                            className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#F26398] px-3 py-1.5 text-xs font-black text-white shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
                           >
                             <ExternalLink size={13} />
                             <span>Abrir existente</span>
@@ -804,7 +804,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
               </div>
 
               {showMoreOptions && (
-                <div className="space-y-3 rounded-2xl border-2 border-black/15 bg-[#FAF6EE] p-3">
+                <div className="space-y-3 rounded-2xl border-2 border-black/15 bg-[#FADCE8] p-3">
                   {/* Tags Input */}
                   <div>
                     <label className="block mb-1.5 text-[11px] font-black uppercase tracking-wider text-neutral-700">
@@ -812,10 +812,10 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                     </label>
                     {tags.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mb-2">
-                        {tags.map((tag) => (
+                        {tags.map((tag, idx) => (
                           <span
-                            key={tag}
-                            className="inline-flex items-center gap-1 rounded-lg border border-black bg-amber-100 px-2 py-0.5 text-xs font-bold text-neutral-800"
+                            key={`${tag}-${idx}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-black bg-pink-100 px-2 py-0.5 text-xs font-bold text-neutral-800"
                           >
                             #{tag}
                             <button
@@ -845,7 +845,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                     onClick={() => setIsPinned(!isPinned)}
                     className={`min-h-[40px] flex items-center gap-2 rounded-xl border-2 border-black px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
                       isPinned
-                        ? 'bg-[#FDC835] shadow-[2px_2px_0px_#000000]'
+                        ? 'bg-[#F26398] shadow-[2px_2px_0px_#000000]'
                         : 'bg-white hover:bg-neutral-50'
                     }`}
                   >
@@ -876,7 +876,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
                     type="button"
                     onClick={() => setPaperSticker(null)}
                     className={`flex h-10 shrink-0 items-center justify-center rounded-xl border-2 border-black px-2.5 text-[10px] font-black cursor-pointer ${
-                      !paperSticker ? 'bg-[#FDC835] text-black' : 'bg-white text-neutral-600'
+                      !paperSticker ? 'bg-[#F26398] text-white' : 'bg-white text-neutral-600'
                     }`}
                   >
                     {isBR ? 'Nenhum' : 'None'}
@@ -906,7 +906,7 @@ export const AddLinkModal: React.FC<AddLinkModalProps> = ({
               <button
                 type="submit"
                 disabled={!canSubmit || isCompressingImage}
-                className="w-full min-h-[48px] rounded-2xl border-2.5 border-black bg-[#FDC835] py-3.5 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] transition-transform disabled:opacity-50 cursor-pointer"
+                className="w-full min-h-[48px] rounded-2xl border-2.5 border-black bg-[#F26398] py-3.5 text-sm font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000] transition-transform disabled:opacity-50 cursor-pointer"
               >
                 {initialLink ? t.saveChanges : (isBR ? 'Guardar' : t.saveLinkToTucky)}
               </button>

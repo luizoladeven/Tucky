@@ -129,7 +129,7 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                               }}
                             />
                           ) : (
-                            <div className="tucky-fallback-thumb flex h-14 w-14 items-center justify-center rounded-xl border-2 border-black bg-[#FAF6EE] text-xs font-black text-neutral-700 uppercase">
+                            <div className="tucky-fallback-thumb flex h-14 w-14 items-center justify-center rounded-xl border-2 border-black bg-[#FADCE8] text-xs font-black text-neutral-700 uppercase">
                               {link.domain ? link.domain.slice(0, 2) : 'LK'}
                             </div>
                           )}
@@ -194,7 +194,7 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                             }
                           }}
                           className={`min-h-[38px] flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-black px-3 py-1.5 text-xs font-black shadow-[1.5px_1.5px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer ${
-                            isPostponing ? 'bg-[#FDC835] text-black' : 'bg-white text-neutral-900 hover:bg-neutral-50'
+                            isPostponing ? 'bg-[#F26398] text-white' : 'bg-white text-neutral-900 hover:bg-neutral-50'
                           }`}
                         >
                           <Clock size={13} strokeWidth={2.5} />
@@ -204,7 +204,7 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
 
                       {/* Gentle reschedule drawer */}
                       {isPostponing && (
-                        <div className="mt-2.5 rounded-xl border-2 border-black/20 bg-[#FAF6EE] p-2.5 space-y-2">
+                        <div className="mt-2.5 rounded-xl border-2 border-black/20 bg-[#FADCE8] p-2.5 space-y-2">
                           <p className="text-[11px] font-bold text-neutral-700">
                             Mover sem pressa para quando fizer sentido:
                           </p>
@@ -216,7 +216,7 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                                   onPostpone(link, 'fim_de_semana');
                                   setPostponingId(null);
                                 }}
-                                className="min-h-[36px] rounded-lg border border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 hover:bg-[#FDC835] cursor-pointer"
+                                className="min-h-[36px] rounded-lg border border-black bg-white px-2.5 py-1 text-xs font-black text-white hover:bg-[#F26398] cursor-pointer"
                               >
                                 Fim de semana
                               </button>
@@ -228,7 +228,7 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                                   onPostpone(link, 'sem_pressa');
                                   setPostponingId(null);
                                 }}
-                                className="min-h-[36px] rounded-lg border border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 hover:bg-[#FDC835] cursor-pointer"
+                                className="min-h-[36px] rounded-lg border border-black bg-white px-2.5 py-1 text-xs font-black text-white hover:bg-[#F26398] cursor-pointer"
                               >
                                 Sem pressa
                               </button>
@@ -247,7 +247,7 @@ export const PlansSection: React.FC<PlansSectionProps> = ({
                                   onPostpone(link, 'data', customDate || getLocalIsoDate());
                                   setPostponingId(null);
                                 }}
-                                className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-black bg-[#FDC835] px-2.5 py-1 text-xs font-black text-black cursor-pointer"
+                                className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-black bg-[#F26398] px-2.5 py-1 text-xs font-black text-white cursor-pointer"
                               >
                                 <Calendar size={12} />
                                 <span>Agendar</span>

@@ -76,7 +76,7 @@ export const AuditView: React.FC = () => {
       return 'border-rose-500 bg-rose-50 text-rose-800';
     }
     if (action.includes('PLAN')) {
-      return 'border-amber-500 bg-amber-50 text-amber-800';
+      return 'border-pink-500 bg-pink-50 text-pink-800';
     }
     return 'border-neutral-500 bg-neutral-100 text-neutral-800';
   };
@@ -194,7 +194,7 @@ export const AuditView: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b-2 border-black bg-[#FAF6EE] text-[11px] font-black uppercase tracking-wider text-neutral-600">
+                <tr className="border-b-2 border-black bg-[#FADCE8] text-[11px] font-black uppercase tracking-wider text-neutral-600">
                   <th className="py-3 px-4">Data & Horário</th>
                   <th className="py-3 px-4">Administrador</th>
                   <th className="py-3 px-4">Ação Executada</th>
@@ -262,7 +262,7 @@ export const AuditView: React.FC = () => {
 
                       {/* Expandable JSON details row */}
                       {isExpanded && (
-                        <tr className="bg-[#FAF6EE] border-b-2 border-neutral-200">
+                        <tr className="bg-[#FADCE8] border-b-2 border-neutral-200">
                           <td colSpan={6} className="p-4">
                             <div className="rounded-2xl border-2 border-black/20 bg-white p-4 text-xs">
                               <div className="font-black text-neutral-900 mb-2 flex items-center gap-2">
@@ -284,7 +284,7 @@ export const AuditView: React.FC = () => {
           </div>
 
           {/* PAGINATION */}
-          <div className="flex flex-col sm:flex-row items-center justify-between border-t-2 border-black bg-[#FAF6EE] px-4 py-3 gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between border-t-2 border-black bg-[#FADCE8] px-4 py-3 gap-3">
             <div className="text-xs font-bold text-neutral-600">
               Mostrando <strong className="text-neutral-900">{result.logs.length}</strong> de{' '}
               <strong className="text-neutral-900">{result.total}</strong> eventos auditados (Página{' '}

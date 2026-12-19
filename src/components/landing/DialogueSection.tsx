@@ -17,7 +17,7 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
         <div className="text-center mb-14">
           <div className="inline-flex items-center gap-2 mb-3">
             <SmileySticker color="#35C96B" size={30} rotate={10} expression="wink" />
-            <span className="text-xs font-black uppercase tracking-widest text-neutral-800 bg-[#FCF8ED] border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
+            <span className="text-xs font-black uppercase tracking-widest text-neutral-800 bg-[#FADCE8] border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
               {isBR ? 'O Diálogo • Vida Real' : 'The Chat • Real Life'}
             </span>
           </div>
@@ -28,7 +28,7 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
                 Como você conversa com o{' '}
                 <span className="relative inline-block text-[#7448F5]">
                   Tucky
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             ) : (
@@ -36,7 +36,7 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
                 How you chat with{' '}
                 <span className="relative inline-block text-[#7448F5]">
                   Tucky
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             )}
@@ -64,7 +64,7 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
 
           {/* Bubble 2: Tucky (Left side, Bright Green `#35C96B`) */}
           <div className="flex justify-start items-start gap-2.5 sm:gap-3">
-            <div className="w-10 h-10 rounded-2xl border-2 border-black bg-[#FFC400] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111] mt-1">
+            <div className="w-10 h-10 rounded-2xl border-2 border-black bg-[#F26398] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111] mt-1">
               <TuckyMascot size={26} expression="happy" />
             </div>
             <div className="max-w-[85%] sm:max-w-md rounded-3xl rounded-tl-xs border-3 border-black bg-[#35C96B] text-neutral-900 p-4 sm:p-5 shadow-[4px_4px_0px_#111111]">
@@ -93,7 +93,7 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
 
           {/* Bubble 4: Tucky with Result Card (Left side) */}
           <div className="flex justify-start items-start gap-2.5 sm:gap-3">
-            <div className="w-10 h-10 rounded-2xl border-2 border-black bg-[#FFC400] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111] mt-1">
+            <div className="w-10 h-10 rounded-2xl border-2 border-black bg-[#F26398] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111] mt-1">
               <TuckyMascot size={26} expression="happy" />
             </div>
             <div className="max-w-[90%] sm:max-w-lg rounded-3xl rounded-tl-xs border-3 border-black bg-white p-4 sm:p-5 shadow-[5px_5px_0px_#111111]">
@@ -101,7 +101,7 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
                 <span className="text-[11px] font-black tracking-wider uppercase text-[#7448F5]">
                   Tucky • {isBR ? 'Busca em 0.03s' : 'Found in 0.03s'}
                 </span>
-                <span className="text-[10px] font-black bg-[#FFC400] px-2 py-0.5 rounded-full border border-black">
+                <span className="text-[10px] font-black bg-[#F26398] px-2 py-0.5 rounded-full border border-black">
                   {isBR ? 'Na mão!' : 'Got it!'}
                 </span>
               </div>
@@ -113,7 +113,7 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
               </p>
 
               {/* Embedded Result Card */}
-              <div className="rounded-2xl border-2 border-black bg-[#FCF8ED] p-3 flex items-center gap-3">
+              <div className="rounded-2xl border-2 border-black bg-[#FADCE8] p-3 flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl border-2 border-black bg-[#7448F5] text-white flex items-center justify-center shrink-0 shadow-[1px_1px_0px_#111111]">
                   <Folder size={20} strokeWidth={2.5} />
                 </div>
@@ -151,10 +151,10 @@ export const DialogueSection: React.FC<DialogueSectionProps> = ({ isBR, onGetSta
 
           {/* Bubble 6: Tucky closing punchline */}
           <div className="flex justify-start items-start gap-2.5 sm:gap-3">
-            <div className="w-10 h-10 rounded-2xl border-2 border-black bg-[#FFC400] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111] mt-1">
+            <div className="w-10 h-10 rounded-2xl border-2 border-black bg-[#F26398] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#111111] mt-1">
               <TuckyMascot size={26} expression="happy" />
             </div>
-            <div className="max-w-[85%] sm:max-w-md rounded-3xl rounded-tl-xs border-3 border-black bg-[#FFC400] text-neutral-900 p-4 sm:p-5 shadow-[4px_4px_0px_#111111]">
+            <div className="max-w-[85%] sm:max-w-md rounded-3xl rounded-tl-xs border-3 border-black bg-[#F26398] text-white p-4 sm:p-5 shadow-[4px_4px_0px_#111111]">
               <span className="text-[11px] font-black tracking-wider uppercase text-neutral-800 block mb-1">
                 Tucky
               </span>

@@ -11,7 +11,7 @@ interface StoryChaosSectionProps {
 
 export const StoryChaosSection: React.FC<StoryChaosSectionProps> = ({ isBR, onGetStarted }) => {
   return (
-    <section id="story" className="relative py-20 md:py-32 bg-[#FCF8ED] border-b-3 border-black overflow-hidden">
+    <section id="story" className="relative py-20 md:py-32 bg-[#FADCE8] border-b-3 border-black overflow-hidden">
       {/* Decorative large watermark words */}
       <div className="absolute top-10 left-1/2 -translate-x-1/2 text-center pointer-events-none select-none opacity-5 font-black text-7xl md:text-9xl uppercase tracking-tighter whitespace-nowrap">
         {isBR ? 'O GRANDE CAOS' : 'THE DIGITAL CHAOS'}
@@ -21,7 +21,7 @@ export const StoryChaosSection: React.FC<StoryChaosSectionProps> = ({ isBR, onGe
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16 md:mb-24">
           <div className="inline-flex items-center gap-2 mb-4">
-            <SmileySticker color="#FFC400" size={32} rotate={-6} expression="open" />
+            <SmileySticker color="#F26398" size={32} rotate={-6} expression="open" />
             <span className="text-xs md:text-sm font-black uppercase tracking-widest text-neutral-800 bg-white border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
               {isBR ? 'Cena 01 • O Ciclo Infinito' : 'Scene 01 • The Infinite Cycle'}
             </span>
@@ -61,7 +61,7 @@ export const StoryChaosSection: React.FC<StoryChaosSectionProps> = ({ isBR, onGe
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-16">
           {/* Card 1: The Spark */}
           <div className="relative rounded-3xl border-3 border-black bg-white p-6 shadow-[5px_5px_0px_#111111] flex flex-col justify-between hover:-translate-y-1 transition-transform">
-            <div className="w-8 h-8 rounded-full border-2 border-black bg-[#FFC400] font-black text-xs flex items-center justify-center mb-4">
+            <div className="w-8 h-8 rounded-full border-2 border-black bg-[#F26398] font-black text-xs flex items-center justify-center mb-4">
               01
             </div>
             <div>
@@ -133,7 +133,7 @@ export const StoryChaosSection: React.FC<StoryChaosSectionProps> = ({ isBR, onGe
         </div>
 
         {/* Chaotic Collage of fragmented apps vs Tucky Solution */}
-        <div className="relative rounded-3xl border-3 border-black bg-neutral-900 text-[#FCF8ED] p-6 sm:p-10 shadow-[8px_8px_0px_#111111] overflow-hidden">
+        <div className="relative rounded-3xl border-3 border-black bg-neutral-900 text-[#FADCE8] p-6 sm:p-10 shadow-[8px_8px_0px_#111111] overflow-hidden">
           {/* Background sticker */}
           <div className="absolute -right-4 -bottom-4 opacity-20 pointer-events-none">
             <TuckyMascot size={180} />
@@ -176,11 +176,11 @@ export const StoryChaosSection: React.FC<StoryChaosSectionProps> = ({ isBR, onGe
             {/* Transition to Tucky Resolution */}
             <div className="mt-8 pt-6 border-t-2 border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl border-2 border-white bg-[#FFC400] flex items-center justify-center shadow-[2px_2px_0px_#FFFFFF]">
+                <div className="w-12 h-12 rounded-2xl border-2 border-white bg-[#F26398] flex items-center justify-center shadow-[2px_2px_0px_#FFFFFF]">
                   <TuckyMascot size={32} expression="happy" />
                 </div>
                 <div>
-                  <span className="block text-sm font-black text-[#FFC400]">
+                  <span className="block text-sm font-black text-[#F26398]">
                     {isBR ? 'Calma. O Tucky resolve.' : 'Relax. Tucky has your back.'}
                   </span>
                   <span className="text-xs font-bold text-neutral-400">

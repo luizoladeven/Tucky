@@ -1,4 +1,31 @@
-import { AppState, AuthUser, Collection, LinkItem, NoteItem, UrlMetadata, UserSettings } from '../types';
+import {
+  AppState,
+  AuthUser,
+  BlockedUserRecord,
+  ChatWallpaperId,
+  Collection,
+  FeedAudience,
+  FeedComment,
+  FeedCommentSort,
+  FeedDiscoveryTab,
+  FeedNotification,
+  FeedPoll,
+  FeedPost,
+  FriendUserSummary,
+  FriendshipStatus,
+  LinkItem,
+  NoteItem,
+  PrivateChatAttachment,
+  PrivateChatMessage,
+  PrivateConversationSummary,
+  ProfileMoodState,
+  ProfileMusicState,
+  PublicUserProfile,
+  UrlMetadata,
+  UserCommentActivity,
+  UserReportRecord,
+  UserSettings,
+} from '../types';
 
 const API_BASE =
   typeof window !== 'undefined' && window.location.hostname === 'tucky.online'
@@ -83,7 +110,7 @@ export const api = {
     return parseJsonResponse(res, 'Failed to resolve media');
   },
 
-  async createCollection(data: { name: string; color: string; icon: string; parentId?: string; paperSticker?: string | null }): Promise<Collection> {
+  async createCollection(data: { name: string; color: string; icon: string; parentId?: string; paperSticker?: string | null; isPublic?: boolean }): Promise<Collection> {
     const res = await fetch(`${API_BASE}/collections`, {
       method: 'POST',
       headers: getHeaders(),
@@ -364,6 +391,8 @@ export const api = {
     bio?: string | null;
     isPrivate?: boolean;
     socialLinks?: any[];
+    dailyMood?: ProfileMoodState | null;
+    profileMusic?: ProfileMusicState | null;
   }): Promise<any> {
     const res = await fetch(`${API_BASE}/user/profile`, {
       method: 'PATCH',
@@ -531,6 +560,335 @@ export const api = {
   async getNotesCatalog(): Promise<{ banners: any[] | null; themes: any[] | null; fallback?: boolean }> {
     const res = await fetch(`${API_BASE}/notes/catalog`, { headers: getHeaders() });
     return parseJsonResponse(res, 'Falha ao carregar catálogo do Tucky Notes');
+  },
+
+  // Global Feed, Comments, Friendships & Public Profiles
+  async getFeedPosts(params?: { tab?: FeedDiscoveryTab; audience?: FeedAudience }): Promise<{ posts: FeedPost[] }> {
+    const q = new URLSearchParams();
+    if (params?.tab) q.append('tab', params.tab);
+    if (params?.audience) q.append('audience', params.audience);
+    const url = `${API_BASE}/feed/posts${q.toString() ? `?${q.toString()}` : ''}`;
+    const res = await fetch(url, { headers: getHeaders() });
+    return parseJsonResponse<{ posts: FeedPost[] }>(res, 'Falha ao carregar Feed Global');
+  },
+
+  async getFeedPostById(postId: string): Promise<FeedPost> {
+    const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}`, { headers: getHeaders() });
+    return parseJsonResponse<FeedPost>(res, 'Falha ao carregar publicação');
+  },
+
+  async createFeedPost(payload: {
+    content: string;
+    audience: FeedAudience;
+    styledLink?: FeedPost['styledLink'];
+    linkedCollection?: FeedPost['linkedCollection'];
+    mediaUrls?: FeedPost['mediaUrls'];
+    poll?: { question: string; options: Array<string | { id: string; label: string; votes?: number }> } | null;
+  }): Promise<FeedPost> {
+    const res = await fetch(`${API_BASE}/feed/posts`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseJsonResponse<FeedPost>(res, 'Falha ao publicar no Feed Global');
+  },
+
+  async uploadFeedVideo(
+    file: File,
+    durationSec: number
+  ): Promise<{ url: string; type: 'video'; durationSec: number }> {
+    const authHeaders = getHeaders();
+    const headers: Record<string, string> = {
+      'Content-Type': file.type || 'video/mp4',
+      'X-Video-Duration': String(Math.round(durationSec * 10) / 10),
+    };
+    if (authHeaders['Authorization']) {
+      headers['Authorization'] = authHeaders['Authorization'];
+    }
+    if (authHeaders['x-user-id']) {
+      headers['x-user-id'] = authHeaders['x-user-id'];
+    }
+    const res = await fetch(`${API_BASE}/feed/media/video`, {
+      method: 'POST',
+      headers,
+      body: file,
+    });
+    return parseJsonResponse<{ url: string; type: 'video'; durationSec: number }>(
+      res,
+      'Falha ao enviar vídeo'
+    );
+  },
+
+  async deleteFeedPost(postId: string): Promise<{ ok: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ ok: boolean }>(res, 'Falha ao excluir publicação');
+  },
+
+  async toggleFeedPostLike(postId: string): Promise<{ liked: boolean; likesCount: number }> {
+    const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}/like`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ liked: boolean; likesCount: number }>(res, 'Falha ao curtir');
+  },
+
+  async toggleFeedPostSave(postId: string): Promise<{ saved: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}/save`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ saved: boolean }>(res, 'Falha ao salvar publicação');
+  },
+
+  async voteFeedPoll(postId: string, optionId: string): Promise<FeedPoll> {
+    const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}/poll-vote`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ optionId }),
+    });
+    return parseJsonResponse<FeedPoll>(res, 'Falha ao votar na enquete');
+  },
+
+  async getFeedComments(postId: string, sort: FeedCommentSort = 'oldest'): Promise<FeedComment[]> {
+    const res = await fetch(
+      `${API_BASE}/feed/posts/${encodeURIComponent(postId)}/comments?sort=${encodeURIComponent(sort)}`,
+      { headers: getHeaders() }
+    );
+    const data = await parseJsonResponse<{ comments: FeedComment[] }>(res, 'Falha ao carregar comentários');
+    return Array.isArray(data.comments) ? data.comments : [];
+  },
+
+  async createFeedComment(
+    postId: string,
+    payload: { content: string; parentCommentId?: string | null; replyToUsername?: string | null }
+  ): Promise<FeedComment> {
+    const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}/comments`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseJsonResponse<FeedComment>(res, 'Falha ao enviar comentário');
+  },
+
+  async deleteFeedComment(commentId: string): Promise<{ ok: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/comments/${encodeURIComponent(commentId)}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ ok: boolean }>(res, 'Falha ao remover comentário');
+  },
+
+  async toggleFeedCommentLike(commentId: string): Promise<{ liked: boolean; likesCount: number }> {
+    const res = await fetch(`${API_BASE}/feed/comments/${encodeURIComponent(commentId)}/like`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ liked: boolean; likesCount: number }>(res, 'Falha ao curtir comentário');
+  },
+
+  async toggleFeedCommentSave(commentId: string): Promise<{ saved: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/comments/${encodeURIComponent(commentId)}/save`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ saved: boolean }>(res, 'Falha ao salvar comentário');
+  },
+
+  async reportFeedContent(payload: {
+    targetType: 'post' | 'comment' | 'user';
+    targetId: string;
+    reason: string;
+  }): Promise<{ ok: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/report`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseJsonResponse<{ ok: boolean }>(res, 'Falha ao enviar denúncia');
+  },
+
+  async blockFeedUser(userId: string): Promise<{ ok: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/block/${encodeURIComponent(userId)}`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ ok: boolean }>(res, 'Falha ao bloquear usuário');
+  },
+
+  async unblockUser(userId: string): Promise<{ ok: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/block/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ ok: boolean }>(res, 'Falha ao desbloquear usuário');
+  },
+
+  async getMyFeedActivity(): Promise<{
+    posts: FeedPost[];
+    comments: UserCommentActivity[];
+    savedPosts: FeedPost[];
+    friends: FriendUserSummary[];
+    incomingRequests: FriendUserSummary[];
+  }> {
+    const res = await fetch(`${API_BASE}/feed/my-activity`, { headers: getHeaders() });
+    return parseJsonResponse(res, 'Falha ao carregar atividade no Feed');
+  },
+
+  async getPublicUserProfile(userId: string): Promise<PublicUserProfile> {
+    const res = await fetch(`${API_BASE}/feed/users/${encodeURIComponent(userId)}/profile`, {
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<PublicUserProfile>(res, 'Falha ao carregar perfil');
+  },
+
+  async sendFriendRequest(userId: string): Promise<{ status: FriendshipStatus }> {
+    const res = await fetch(`${API_BASE}/feed/friends/request/${encodeURIComponent(userId)}`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ status: FriendshipStatus }>(res, 'Falha ao enviar pedido de amizade');
+  },
+
+  async acceptFriendRequest(userId: string): Promise<{ status: FriendshipStatus }> {
+    const res = await fetch(`${API_BASE}/feed/friends/accept/${encodeURIComponent(userId)}`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ status: FriendshipStatus }>(res, 'Falha ao aceitar amizade');
+  },
+
+  async removeFriendship(userId: string): Promise<{ ok: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/friends/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ ok: boolean }>(res, 'Falha ao atualizar amizade');
+  },
+
+  // Feed Notifications
+  async getFeedNotifications(filter: 'all' | 'comments' | 'likes' = 'all'): Promise<{
+    notifications: FeedNotification[];
+    unreadCount: number;
+  }> {
+    const res = await fetch(
+      `${API_BASE}/feed/notifications?filter=${encodeURIComponent(filter)}`,
+      { headers: getHeaders() }
+    );
+    return parseJsonResponse(res, 'Falha ao carregar notificações');
+  },
+
+  async markFeedNotificationRead(id: string): Promise<{ ok: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse(res, 'Falha ao marcar notificação');
+  },
+
+  async markAllFeedNotificationsRead(): Promise<{ ok: boolean; updatedCount: number }> {
+    const res = await fetch(`${API_BASE}/feed/notifications/read-all`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse(res, 'Falha ao marcar notificações como lidas');
+  },
+
+  // Private Chat (Mutual Friends)
+  async getPrivateConversations(): Promise<{
+    conversations: PrivateConversationSummary[];
+    totalUnread: number;
+  }> {
+    const res = await fetch(`${API_BASE}/feed/chat/conversations`, { headers: getHeaders() });
+    return parseJsonResponse(res, 'Falha ao carregar conversas');
+  },
+
+  async getPrivateMessages(friendId: string): Promise<{
+    conversation: {
+      id: string;
+      wallpaperId: ChatWallpaperId;
+      streakDays: number;
+      lastMessageAt?: string | null;
+    };
+    friend: {
+      id: string;
+      name: string;
+      username?: string | null;
+      avatarUrl?: string | null;
+      isPro?: boolean;
+    };
+    messages: PrivateChatMessage[];
+  }> {
+    const res = await fetch(
+      `${API_BASE}/feed/chat/conversations/${encodeURIComponent(friendId)}/messages`,
+      { headers: getHeaders() }
+    );
+    return parseJsonResponse(res, 'Falha ao carregar mensagens');
+  },
+
+  async sendPrivateMessage(
+    friendId: string,
+    payload: { content: string; attachment?: PrivateChatAttachment | null }
+  ): Promise<{ message: PrivateChatMessage; streakDays: number }> {
+    const res = await fetch(
+      `${API_BASE}/feed/chat/conversations/${encodeURIComponent(friendId)}/messages`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(payload),
+      }
+    );
+    return parseJsonResponse(res, 'Falha ao enviar mensagem');
+  },
+
+  async uploadFeedAudio(
+    file: File,
+    durationSec: number
+  ): Promise<{ url: string; type: 'audio'; durationSec: number; mimeType: string }> {
+    const authHeaders = getHeaders();
+    const headers: Record<string, string> = {
+      'Content-Type': file.type || 'audio/mpeg',
+      'X-Audio-Duration': String(Math.round((durationSec || 0) * 10) / 10),
+    };
+    if (authHeaders['Authorization']) {
+      headers['Authorization'] = authHeaders['Authorization'];
+    }
+    if (authHeaders['x-user-id']) {
+      headers['x-user-id'] = authHeaders['x-user-id'];
+    }
+    const res = await fetch(`${API_BASE}/feed/media/audio`, {
+      method: 'POST',
+      headers,
+      body: file,
+    });
+    return parseJsonResponse(res, 'Falha ao enviar áudio');
+  },
+
+  async getModerationHistory(): Promise<{
+    blockedUsers: BlockedUserRecord[];
+    reports: UserReportRecord[];
+  }> {
+    const res = await fetch(`${API_BASE}/feed/moderation/history`, {
+      headers: getHeaders(),
+    });
+    return parseJsonResponse(res, 'Falha ao carregar lista de moderação');
+  },
+
+  async updatePrivateChatWallpaper(
+    friendId: string,
+    wallpaperId: ChatWallpaperId
+  ): Promise<{ ok: boolean; wallpaperId: ChatWallpaperId }> {
+    const res = await fetch(
+      `${API_BASE}/feed/chat/conversations/${encodeURIComponent(friendId)}/wallpaper`,
+      {
+        method: 'PATCH',
+        headers: getHeaders(),
+        body: JSON.stringify({ wallpaperId }),
+      }
+    );
+    return parseJsonResponse(res, 'Falha ao atualizar papel de parede');
   },
 };
 

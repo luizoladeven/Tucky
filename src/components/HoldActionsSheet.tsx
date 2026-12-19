@@ -61,7 +61,7 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
             <div className="tucky-sheet-handle mx-auto mb-3 h-1.5 w-12 rounded-full bg-neutral-300 sm:hidden" />
 
             {/* Link Preview Snippet */}
-            <div className="mb-4 flex items-center gap-3 rounded-2xl border-2 border-black bg-[#FAF6EE] p-3 shadow-[2px_2px_0px_#000000]">
+            <div className="mb-4 flex items-center gap-3 rounded-2xl border-2 border-black bg-[#FADCE8] p-3 shadow-[2px_2px_0px_#000000]">
               {link.imageUrl && (
                 <img
                   src={link.imageUrl}
@@ -113,7 +113,7 @@ export const HoldActionsSheet: React.FC<HoldActionsSheetProps> = ({
                     onOpenExternal(link);
                     onClose();
                   }}
-                  className="flex w-full items-center justify-between rounded-2xl border-2 border-black bg-[#FDC835] px-4 py-3 text-sm font-black text-black shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-2xl border-2 border-black bg-[#F26398] px-4 py-3 text-sm font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
                     <ExternalLink size={18} strokeWidth={2.5} />

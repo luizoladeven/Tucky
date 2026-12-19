@@ -38,8 +38,8 @@ export const ConversationalFormSection: React.FC<ConversationalFormSectionProps>
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 mb-3">
-            <SmileySticker color="#FFC400" size={32} rotate={12} expression="wink" />
-            <span className="text-xs font-black uppercase tracking-widest text-neutral-800 bg-[#FCF8ED] border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
+            <SmileySticker color="#F26398" size={32} rotate={12} expression="wink" />
+            <span className="text-xs font-black uppercase tracking-widest text-neutral-800 bg-[#FADCE8] border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
               {isBR ? 'Junte-se à Revolução' : 'Join The Movement'}
             </span>
           </div>
@@ -50,7 +50,7 @@ export const ConversationalFormSection: React.FC<ConversationalFormSectionProps>
                 Bora tuckar seus links{' '}
                 <span className="relative inline-block text-[#35C96B]">
                   juntos?
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             ) : (
@@ -58,7 +58,7 @@ export const ConversationalFormSection: React.FC<ConversationalFormSectionProps>
                 Ready to tuck your links{' '}
                 <span className="relative inline-block text-[#35C96B]">
                   together?
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             )}
@@ -71,7 +71,7 @@ export const ConversationalFormSection: React.FC<ConversationalFormSectionProps>
         </div>
 
         {/* Conversational Form Card (Inspired by Brainstorm form in screenshot 1) */}
-        <div className="rounded-3xl border-3 border-black bg-[#FCF8ED] p-6 sm:p-10 shadow-[8px_8px_0px_#111111] relative">
+        <div className="rounded-3xl border-3 border-black bg-[#FADCE8] p-6 sm:p-10 shadow-[8px_8px_0px_#111111] relative">
           <form onSubmit={handleSubmit} className="space-y-6 text-lg sm:text-2xl font-black text-neutral-900 leading-loose">
             <div className="flex flex-wrap items-center gap-2">
               <span>{isBR ? 'Oi! Meu nome é' : 'Hi! My name is'}</span>
@@ -80,7 +80,7 @@ export const ConversationalFormSection: React.FC<ConversationalFormSectionProps>
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={isBR ? 'seu nome ou apelido' : 'your name or nickname'}
-                className="px-3.5 py-1 text-base sm:text-xl font-black rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111111] placeholder:text-neutral-400 placeholder:font-bold focus:outline-hidden focus:bg-[#FFC400]/20 min-w-[180px] max-w-full"
+                className="px-3.5 py-1 text-base sm:text-xl font-black rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111111] placeholder:text-neutral-400 placeholder:font-bold focus:outline-hidden focus:bg-[#F26398]/20 min-w-[180px] max-w-full"
               />
             </div>
 
@@ -134,7 +134,7 @@ export const ConversationalFormSection: React.FC<ConversationalFormSectionProps>
 
               <button
                 type="submit"
-                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl border-3 border-black bg-[#FFC400] text-base font-black text-neutral-900 shadow-[4px_4px_0px_#111111] hover:bg-[#ffd23d] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer group"
+                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl border-3 border-black bg-[#F26398] text-base font-black text-white shadow-[4px_4px_0px_#111111] hover:bg-[#E04B83] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer group"
               >
                 <span>{isSubmitted ? (isBR ? 'Entrando...' : 'Entering...') : (isBR ? 'Salvar Meu Lugar no Tucky' : 'Claim My Vault in Tucky')}</span>
                 <ArrowRight size={18} strokeWidth={3} className="group-hover:translate-x-1 transition-transform" />

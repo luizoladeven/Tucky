@@ -39,7 +39,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             className="relative w-full max-w-sm rounded-3xl border-3 border-black bg-white p-6 text-center shadow-[6px_6px_0px_#000000]"
           >
             {/* Warning Icon Badge */}
-            <div className="tucky-icon-chip tucky-icon-amber mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border-2 border-black bg-amber-100 text-amber-500 shadow-[2px_2px_0px_#000000]">
+            <div className="tucky-icon-chip tucky-icon-amber mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border-2 border-black bg-pink-100 text-pink-500 shadow-[2px_2px_0px_#000000]">
               <AlertCircle size={32} strokeWidth={2.5} />
             </div>
 
@@ -56,7 +56,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             {/* OK Button */}
             <button
               onClick={onClose}
-              className="w-full rounded-2xl border-2 border-black bg-[#FDC835] py-3.5 text-base font-bold text-black shadow-[3px_3px_0px_#000000] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000]"
+              className="w-full rounded-2xl border-2 border-black bg-[#F26398] py-3.5 text-base font-bold text-white shadow-[3px_3px_0px_#000000] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#000000]"
             >
               {buttonText}
             </button>

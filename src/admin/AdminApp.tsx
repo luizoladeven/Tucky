@@ -146,7 +146,7 @@ export default function AdminApp({
   // 1. STATE: Checking authorization
   if (authStatus === 'checking') {
     return (
-      <div className="min-h-screen w-full bg-[#FAF6EE] flex items-center justify-center p-4">
+      <div className="min-h-screen w-full bg-[#FADCE8] flex items-center justify-center p-4">
         <div className="w-full max-w-sm rounded-3xl border-3 border-black bg-white p-8 shadow-[6px_6px_0px_#000000] text-center">
           <AdminLoadingState message="Validando credenciais administrativas no servidor..." />
         </div>
@@ -157,9 +157,9 @@ export default function AdminApp({
   // 2. STATE: Unauthenticated (401)
   if (authStatus === 'unauthenticated') {
     return (
-      <div className="min-h-screen w-full bg-[#FAF6EE] flex items-center justify-center p-4">
+      <div className="min-h-screen w-full bg-[#FADCE8] flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-3xl border-3 border-black bg-white p-8 shadow-[6px_6px_0px_#000000] text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-black bg-amber-100 text-amber-800 shadow-[3px_3px_0px_#000000] mx-auto mb-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-black bg-pink-100 text-pink-800 shadow-[3px_3px_0px_#000000] mx-auto mb-4">
             <Lock size={28} />
           </div>
           <h2 className="text-lg font-black text-neutral-900">Autenticação Necessária</h2>
@@ -169,7 +169,7 @@ export default function AdminApp({
           <div className="flex flex-col gap-2.5">
             <button
               onClick={onExitAdmin}
-              className="w-full rounded-2xl border-2 border-black bg-[#FFE600] py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] hover:bg-[#FDD835] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="w-full rounded-2xl border-2 border-black bg-[#F26398] py-3 text-xs font-black text-white shadow-[3px_3px_0px_#000000] hover:bg-[#F26398] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             >
               Fazer Login no Tucky
             </button>
@@ -188,7 +188,7 @@ export default function AdminApp({
   // 3. STATE: Forbidden (403 - Role is 'user', not admin)
   if (authStatus === 'forbidden') {
     return (
-      <div className="min-h-screen w-full bg-[#FAF6EE] flex items-center justify-center p-4">
+      <div className="min-h-screen w-full bg-[#FADCE8] flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-3xl border-3 border-black bg-white p-8 shadow-[6px_6px_0px_#000000] text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-black bg-rose-100 text-rose-700 shadow-[3px_3px_0px_#000000] mx-auto mb-4">
             <ShieldAlert size={28} />
@@ -213,7 +213,7 @@ export default function AdminApp({
   // 4. STATE: General Error
   if (authStatus === 'error') {
     return (
-      <div className="min-h-screen w-full bg-[#FAF6EE] flex items-center justify-center p-4">
+      <div className="min-h-screen w-full bg-[#FADCE8] flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-3xl border-3 border-black bg-white p-8 shadow-[6px_6px_0px_#000000] text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-black bg-rose-100 text-rose-700 shadow-[3px_3px_0px_#000000] mx-auto mb-4">
             <ShieldAlert size={28} />
@@ -225,7 +225,7 @@ export default function AdminApp({
           <div className="flex gap-2">
             <button
               onClick={verifyAccess}
-              className="flex-1 rounded-2xl border-2 border-black bg-[#FFE600] py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              className="flex-1 rounded-2xl border-2 border-black bg-[#F26398] py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             >
               Tentar Novamente
             </button>
@@ -243,7 +243,7 @@ export default function AdminApp({
 
   // 5. STATE: Authorized Admin Shell
   return (
-    <div className="min-h-screen flex bg-[#FAF6EE] font-sans antialiased text-neutral-900">
+    <div className="min-h-screen flex bg-[#FADCE8] font-sans antialiased text-neutral-900">
       {/* Sidebar Navigation */}
       <AdminSidebar
         currentTab={currentTab}

@@ -23,7 +23,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-[#FCF8ED]/95 backdrop-blur-md border-b-2 border-black transition-all">
+    <header className="sticky top-0 z-50 bg-[#FADCE8]/95 backdrop-blur-md border-b-2 border-black transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand */}
         <a
@@ -31,8 +31,8 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
           className="flex items-center gap-2.5 group cursor-pointer focus:outline-hidden"
           title="Tucky"
         >
-          <div className="w-10 h-10 rounded-xl border-2 border-black bg-[#FFC400] shadow-[2px_2px_0px_#111111] flex items-center justify-center group-hover:-rotate-3 transition-transform">
-            <TuckyMascot size={26} expression="happy" />
+          <div className="w-10 h-10 rounded-xl border-2 border-black bg-[#FFF8FB] p-1 shadow-[2px_2px_0px_#111111] flex items-center justify-center group-hover:-rotate-3 transition-transform">
+            <TuckyMascot size={30} expression="happy" />
           </div>
           <div className="flex flex-col">
             <span className="text-xl font-black tracking-tight text-neutral-900 leading-none">
@@ -104,7 +104,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
           {/* Get Started CTA */}
           <button
             onClick={onGetStarted}
-            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border-2 border-black bg-[#FFC400] text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#111111] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-[#ffd033] cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border-2 border-black bg-[#F26398] text-xs font-black text-white shadow-[2px_2px_0px_#111111] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all hover:bg-[#E04B83] cursor-pointer"
           >
             <span className="hidden xs:inline">{isBR ? 'Começar grátis' : 'Start free'}</span>
             <span className="xs:hidden">{isBR ? 'Criar' : 'Join'}</span>

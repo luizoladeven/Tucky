@@ -1170,7 +1170,7 @@ export const RareAnimatedSeal: React.FC<{
     achiever: {
       rarityClass: unlocked ? 'tucky-seal-rare tucky-seal-rare-prism' : '',
       bg: unlocked
-        ? 'linear-gradient(135deg, #FFF1B8 0%, #FDC835 55%, #FF9EBB 100%)'
+        ? 'linear-gradient(135deg, #FFF1B8 0%, #F26398 55%, #FF9EBB 100%)'
         : '#F4ECEF',
       color: unlocked ? '#4A1D2F' : '#9C838E',
       border: unlocked ? '#4A1D2F' : '#B59AA6',
@@ -1225,25 +1225,202 @@ export const RareAnimatedSeal: React.FC<{
     }
   };
 
+  const sharedClassName = `relative inline-flex items-center justify-center rounded-full border-1.5 shadow-[1.5px_1.5px_0px_rgba(74,29,47,0.8)] overflow-hidden shrink-0 ${
+    unlocked ? '' : 'opacity-55 grayscale'
+  } ${onClick ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default'} ${cfg.rarityClass}`;
+
+  const sharedStyle = {
+    width: size,
+    height: size,
+    background: cfg.bg,
+    color: cfg.color,
+    borderColor: cfg.border,
+  };
+
+  if (!onClick) {
+    return (
+      <span
+        role="img"
+        title={title}
+        aria-label={title}
+        style={sharedStyle}
+        className={sharedClassName}
+      >
+        <span className="relative z-10 inline-flex items-center justify-center">{renderGlyph()}</span>
+      </span>
+    );
+  }
+
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
       aria-label={title}
-      style={{
-        width: size,
-        height: size,
-        background: cfg.bg,
-        color: cfg.color,
-        borderColor: cfg.border,
-      }}
-      className={`relative inline-flex items-center justify-center rounded-full border-1.5 shadow-[1.5px_1.5px_0px_rgba(74,29,47,0.8)] overflow-hidden shrink-0 ${
-        unlocked ? '' : 'opacity-55 grayscale'
-      } ${onClick ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default'} ${cfg.rarityClass}`}
+      style={sharedStyle}
+      className={sharedClassName}
     >
       <span className="relative z-10 inline-flex items-center justify-center">{renderGlyph()}</span>
     </button>
   );
 };
+
+/* ============================================================================
+   GLOBAL FEED EARTH ICONS (Hand-Drawn Top Icon & Stop-Motion Bottom Nav Icon)
+   ============================================================================ */
+
+export const HandDrawnEarthIcon: React.FC<{ size?: number; className?: string; filledBorder?: boolean }> = ({
+  size = 24,
+  className = '',
+  filledBorder = true,
+}) => {
+  const uid = React.useId().replace(/:/g, '');
+  const glowId = `tucky-earth-glow-${uid}`;
+  const clipId = `tucky-earth-clip-${uid}`;
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 28 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`shrink-0 ${className}`}
+      style={{ filter: 'drop-shadow(0 0 3px rgba(242, 99, 152, 0.42))' }}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={glowId} cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stopColor="#FFF6FA" stopOpacity="0.95" />
+          <stop offset="62%" stopColor="#FFE1EE" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#F9B8D2" stopOpacity="0.48" />
+        </radialGradient>
+        <clipPath id={clipId}>
+          <circle cx="14" cy="14" r="9.6" />
+        </clipPath>
+      </defs>
+
+      {/* Soft rosy glow halo behind pencil sketch */}
+      <circle cx="14" cy="14" r="11.2" fill="#F26398" fillOpacity="0.16" />
+
+      {/* Tinted paper sphere */}
+      <circle cx="14" cy="14" r="9.6" fill={`url(#${glowId})`} />
+
+      {/* Hand-drawn pencil continents & subtle shading lines (no green/blue) */}
+      <g clipPath={`url(#${clipId})`} strokeLinecap="round" strokeLinejoin="round">
+        {/* Soft upper-left light reflection */}
+        <ellipse cx="10.4" cy="9.6" rx="3.4" ry="2.2" transform="rotate(-24 10.4 9.6)" fill="#FFFFFF" fillOpacity="0.6" />
+
+        {/* Americas-like sketchy contour */}
+        <path
+          d="M7.2 7.8C8.3 8.1 9.6 8.3 10.1 9.3C10.5 10.1 9.6 10.8 9.2 11.4C8.9 11.9 9.5 12.6 10.2 12.9C11 13.3 11.6 14 11.3 14.9C11 15.8 10.1 16.3 9.9 17.3C9.8 18 10.4 18.8 10 19.6C9.6 20.4 8.7 20.9 8.2 21.5"
+          stroke="#4A1D2F"
+          strokeWidth="1.35"
+        />
+        {/* Delicate pencil cross-hatch inside left continent */}
+        <path
+          d="M6.4 9.5L8.2 8.7M6.3 11.2L8.9 10M8.2 15.1L10.3 14.2M8.1 17.2L9.7 16.5"
+          stroke="#D85B8E"
+          strokeOpacity="0.58"
+          strokeWidth="0.9"
+        />
+
+        {/* Europe/Africa/Asia-like sketchy contour */}
+        <path
+          d="M17.2 6.4C16.2 7.1 15.4 7.9 15.7 8.9C16 9.7 16.9 9.9 17.2 10.7C17.4 11.3 16.3 11.9 15.7 12.5C14.8 13.4 15.2 14.8 16.1 15.3C16.8 15.7 17.5 16.4 17.4 17.4C17.3 18.4 18 19.1 18.8 19.6"
+          stroke="#4A1D2F"
+          strokeWidth="1.35"
+        />
+        <path
+          d="M19.8 9.2C18.9 9.5 18.5 10.3 19.1 11.1C19.6 11.8 20.8 11.7 21.6 12.4C22.2 12.9 22.3 13.9 21.9 14.7"
+          stroke="#4A1D2F"
+          strokeWidth="1.25"
+        />
+        {/* Light pencil shading ticks */}
+        <path
+          d="M16.5 8.1L18.4 7.3M16.2 13.6L18.2 12.7M17.1 16.4L19.1 15.5M19.3 11.1L21 10.4"
+          stroke="#D85B8E"
+          strokeOpacity="0.55"
+          strokeWidth="0.9"
+        />
+
+        {/* Subtle hand-drawn equator curve */}
+        <path
+          d="M4.8 13.8C8.6 15.1 18.9 15 23.2 13.6"
+          stroke="#F26398"
+          strokeOpacity="0.52"
+          strokeWidth="0.95"
+          strokeDasharray="1.8 1.6"
+        />
+        {/* Light graphite meridian sketch */}
+        <path
+          d="M14.1 4.6C12.2 8.9 12.1 18.7 14 23.4"
+          stroke="#4A1D2F"
+          strokeOpacity="0.32"
+          strokeWidth="0.85"
+          strokeDasharray="2 1.8"
+        />
+      </g>
+
+      {/* Primary pencil outer ring (slightly organic hand-drawn feel) */}
+      <path
+        d="M14 4.35C19.25 4.2 23.65 8.45 23.62 13.95C23.58 19.38 19.32 23.62 13.96 23.65C8.52 23.68 4.32 19.28 4.38 13.92C4.44 8.58 8.78 4.5 14 4.35Z"
+        stroke="#4A1D2F"
+        strokeWidth={filledBorder ? '1.95' : '1.75'}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Second faint pencil over-stroke for true sketchbook texture */}
+      <path
+        d="M13.6 4.75C18.95 4.65 23.25 8.85 23.18 14.2C23.1 19.25 18.95 23.2 13.85 23.25C8.85 23.3 4.82 19.15 4.88 14.12"
+        stroke="#4A1D2F"
+        strokeOpacity="0.28"
+        strokeWidth="0.85"
+        strokeLinecap="round"
+      />
+
+      {/* Soft pink 4-point pencil sparkle */}
+      <path
+        d="M22.2 3.2L22.7 4.6L24.1 5.1L22.7 5.6L22.2 7L21.7 5.6L20.3 5.1L21.7 4.6L22.2 3.2Z"
+        fill="#F26398"
+        stroke="#4A1D2F"
+        strokeWidth="0.7"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
+export const StopMotionEarthIcon: React.FC<{
+  size?: number;
+  className?: string;
+  paused?: boolean;
+  filledBorder?: boolean;
+}> = ({ size = 44, className = '', filledBorder = false }) => (
+  <HandDrawnEarthIcon size={size} className={className} filledBorder={filledBorder} />
+);
+
+export const HomeDockIcon: React.FC<{ size?: number; className?: string }> = ({
+  size = 20,
+  className = '',
+}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M4.2 10.6 12 4l7.8 6.6v8.2a1.7 1.7 0 0 1-1.7 1.7H5.9a1.7 1.7 0 0 1-1.7-1.7v-8.2Z"
+      fill="currentColor"
+      fillOpacity="0.2"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9.5 20.5v-5.6a1.4 1.4 0 0 1 1.4-1.4h2.2a1.4 1.4 0 0 1 1.4 1.4v5.6"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 

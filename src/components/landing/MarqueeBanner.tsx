@@ -21,9 +21,9 @@ export const MarqueeBanner: React.FC<MarqueeBannerProps> = ({
   const getVariantStyles = () => {
     switch (variant) {
       case 'black':
-        return 'bg-[#111111] text-[#FCF8ED] border-y-3 border-black';
+        return 'bg-[#111111] text-[#FADCE8] border-y-3 border-black';
       case 'yellow':
-        return 'bg-[#FFC400] text-[#111111] border-y-3 border-black';
+        return 'bg-[#F26398] text-[#111111] border-y-3 border-black';
       case 'subtle':
         return 'bg-transparent text-neutral-300 select-none';
       case 'outline':

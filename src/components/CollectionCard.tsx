@@ -183,7 +183,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
               {linkCount} {linkCount === 1 ? t.link : t.links}
             </span>
             {hasNewLinks && (
-              <span className="rounded-md border border-black bg-[#FDC835] px-1.5 py-0.5 text-[9px] font-black uppercase text-black shadow-[1px_1px_0px_#000000]">
+              <span className="rounded-md border border-black bg-[#F26398] px-1.5 py-0.5 text-[9px] font-black uppercase text-white shadow-[1px_1px_0px_#000000]">
                 NEW
               </span>
             )}

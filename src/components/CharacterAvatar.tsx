@@ -27,7 +27,7 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
         {type === 'entrepreneur' && (
           <g id="char-entrepreneur">
             {/* Background: Yellow */}
-            <rect width="64" height="64" fill="#FDE047" />
+            <rect width="64" height="64" fill="#F687B3" />
 
             {/* Navy Blazer / Collared Shirt */}
             <path d="M12 64 C12 50 20 45 32 45 C44 45 52 50 52 64 Z" fill="#1E293B" />
@@ -94,11 +94,11 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
             />
 
             {/* Yellow Hairband */}
-            <path d="M19 21 C22 17 42 17 45 21" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+            <path d="M19 21 C22 17 42 17 45 21" stroke="#F26398" strokeWidth="2.8" strokeLinecap="round" fill="none" />
 
             {/* Hoop Earrings */}
-            <circle cx="18" cy="33" r="2.5" stroke="#F59E0B" strokeWidth="1.5" fill="none" />
-            <circle cx="46" cy="33" r="2.5" stroke="#F59E0B" strokeWidth="1.5" fill="none" />
+            <circle cx="18" cy="33" r="2.5" stroke="#E04B83" strokeWidth="1.5" fill="none" />
+            <circle cx="46" cy="33" r="2.5" stroke="#E04B83" strokeWidth="1.5" fill="none" />
 
             {/* Happy Eyes */}
             <circle cx="26" cy="28" r="2" fill="#000000" />
@@ -188,7 +188,7 @@ export const CharacterAvatar: React.FC<CharacterAvatarProps> = ({
             <path d="M46 24 C48 30 46 36 44 37" stroke="#B45309" strokeWidth="3" strokeLinecap="round" />
 
             {/* Yellow Pencil Behind Ear */}
-            <line x1="42" y1="20" x2="49" y2="12" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="42" y1="20" x2="49" y2="12" stroke="#F26398" strokeWidth="2.5" strokeLinecap="round" />
             <path d="M48 13 L50 11 L48 11 Z" fill="#EF4444" />
 
             {/* Round Chic Glasses */}

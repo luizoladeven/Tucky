@@ -60,7 +60,7 @@ function mapServerTheme(raw: any): NoteThemeSpec {
     textPrimary: String(raw.textPrimary || '#F6F4EF'),
     textSecondary: String(raw.textSecondary || '#B5B2C2'),
     textMuted: String(raw.textMuted || '#7B778C'),
-    accent: String(raw.accent || '#FFC629'),
+    accent: String(raw.accent || '#F26398'),
     accentContrast: String(raw.accentContrast || '#111116'),
     border: String(raw.border || '#2D2D3A'),
     divider: String(raw.divider || 'rgba(255, 255, 255, 0.12)'),

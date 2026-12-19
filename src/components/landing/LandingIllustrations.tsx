@@ -140,7 +140,7 @@ export function HeroDesktopIllustration() {
             {/* Learning & Research */}
             <div className="p-3 rounded-2xl border-2 border-black bg-white shadow-[3px_3px_0px_#111] flex flex-col justify-between min-h-[78px]">
               <div className="flex items-center justify-between">
-                <div className="w-7 h-7 rounded-lg bg-[#FFC400] border border-black flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-[#F26398] border border-black flex items-center justify-center">
                   📖
                 </div>
                 <span className="text-[10px] font-bold text-neutral-500">24 links</span>
@@ -252,7 +252,7 @@ export function PainScatteredIllustration() {
         </div>
 
         {/* WhatsApp Self-DM Card */}
-        <div className="p-2.5 bg-[#FFC400] rounded-2xl border-2 border-black shadow-[3px_3px_0px_#111]">
+        <div className="p-2.5 bg-[#F26398] rounded-2xl border-2 border-black shadow-[3px_3px_0px_#111]">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-black flex items-center gap-1">💬 You (self-DM)</span>
             <span className="text-[10px] font-bold">✕</span>
@@ -338,7 +338,7 @@ export function SolutionLibraryIllustration() {
             {/* Card 1 */}
             <div className="p-2 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111] flex flex-col justify-between">
               <div className="h-14 rounded-lg bg-[#FFE6AF] border border-black mb-1.5 flex items-center justify-center font-bold text-xs overflow-hidden relative">
-                <span className="absolute top-1 left-1 text-[8px] font-black bg-[#FFC400] px-1 rounded border border-black">NEW</span>
+                <span className="absolute top-1 left-1 text-[8px] font-black bg-[#F26398] px-1 rounded border border-black">NEW</span>
                 🏔️
               </div>
               <p className="text-[10px] font-black truncate">Switzerland Inspo</p>
@@ -348,7 +348,7 @@ export function SolutionLibraryIllustration() {
             {/* Card 2 */}
             <div className="p-2 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111] flex flex-col justify-between">
               <div className="h-14 rounded-lg bg-[#C1F3CE] border border-black mb-1.5 flex items-center justify-center font-bold text-xs overflow-hidden relative">
-                <span className="absolute top-1 right-1 text-[8px] font-black bg-[#FFC400] px-1 rounded border border-black">📌</span>
+                <span className="absolute top-1 right-1 text-[8px] font-black bg-[#F26398] px-1 rounded border border-black">📌</span>
                 💰
               </div>
               <p className="text-[10px] font-black truncate">$0 → $16K in 31 Days</p>
@@ -358,7 +358,7 @@ export function SolutionLibraryIllustration() {
             {/* Card 3 */}
             <div className="p-2 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111] flex flex-col justify-between">
               <div className="h-14 rounded-lg bg-[#E6DBFF] border border-black mb-1.5 flex items-center justify-center font-bold text-xs overflow-hidden relative">
-                <span className="absolute top-1 left-1 text-[8px] font-black bg-[#FFC400] px-1 rounded border border-black">NEW</span>
+                <span className="absolute top-1 left-1 text-[8px] font-black bg-[#F26398] px-1 rounded border border-black">NEW</span>
                 📈
               </div>
               <p className="text-[10px] font-black truncate">Eddie Henrique | Mentor</p>
@@ -368,7 +368,7 @@ export function SolutionLibraryIllustration() {
             {/* Card 4 */}
             <div className="p-2 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#111] flex flex-col justify-between">
               <div className="h-14 rounded-lg bg-[#FFD6E2] border border-black mb-1.5 flex items-center justify-center font-bold text-xs overflow-hidden relative">
-                <span className="absolute top-1 left-1 text-[8px] font-black bg-[#FFC400] px-1 rounded border border-black">NEW</span>
+                <span className="absolute top-1 left-1 text-[8px] font-black bg-[#F26398] px-1 rounded border border-black">NEW</span>
                 🤖
               </div>
               <p className="text-[10px] font-black truncate">r/micro_saas build</p>
@@ -444,8 +444,8 @@ export function WorkflowShareIllustration() {
 
         {/* TUCKY - HERO BADGE */}
         <div className="flex flex-col items-center gap-1 relative scale-110">
-          <div className="w-10 h-10 rounded-xl bg-[#FFC400] border-2 border-[#F53B78] flex items-center justify-center shadow-[3px_3px_0px_#F53B78] animate-bounce">
-            <Bookmark size={18} className="text-black" fill="#FFC400" />
+          <div className="w-10 h-10 rounded-xl bg-[#F26398] border-2 border-[#F53B78] flex items-center justify-center shadow-[3px_3px_0px_#F53B78] animate-bounce">
+            <Bookmark size={18} className="text-black" fill="#F26398" />
           </div>
           <span className="text-[10px] font-black text-[#F53B78]">Tucky</span>
         </div>
@@ -506,7 +506,7 @@ export function WorkflowOrganizeIllustration() {
             <span className="text-[9px] text-neutral-400 font-bold">Instagram</span>
           </div>
         </div>
-        <div className="w-5 h-5 rounded-md bg-[#FFC400] border-2 border-black flex items-center justify-center">
+        <div className="w-5 h-5 rounded-md bg-[#F26398] border-2 border-black flex items-center justify-center">
           <Check size={12} strokeWidth={3} />
         </div>
       </div>
@@ -552,7 +552,7 @@ export function WorkflowSearchIllustration() {
 
       {/* Filter pills */}
       <div className="flex items-center gap-1.5 mb-3 overflow-x-auto">
-        <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-[#FFC400] border border-black">All</span>
+        <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-[#F26398] border border-black">All</span>
         <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white border border-black text-neutral-600">Article</span>
         <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white border border-black text-neutral-600">Video</span>
         <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white border border-black text-neutral-600">Image</span>

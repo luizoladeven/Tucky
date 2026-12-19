@@ -41,7 +41,7 @@ export interface LandingViewProps {
 function Logo({ size = 36 }: { size?: number }) {
   return (
     <img
-      src="/favicon.png"
+      src="/assets/aistudio/file_00000000a944820eaca1b2a1fb40b6bb_77434b5b.png"
       alt="Tucky"
       width={size}
       height={size}
@@ -56,18 +56,18 @@ function Logo({ size = 36 }: { size?: number }) {
 
 function HomeShotMock() {
   return (
-    <div className="w-full bg-[#FAF6EE] text-neutral-900 overflow-hidden flex flex-col" style={{ borderRadius: 22, border: `2.5px solid ${C.black}` }}>
+    <div className="w-full bg-[#FADCE8] text-neutral-900 overflow-hidden flex flex-col" style={{ borderRadius: 22, border: `2.5px solid ${C.black}` }}>
       {/* Top bar mockup */}
       <div className="flex items-center justify-between px-4 py-3 bg-white border-b-2 border-black">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#FFC400] border-2 border-black flex items-center justify-center font-black text-xs">
+          <div className="w-7 h-7 rounded-lg bg-[#F26398] border-2 border-black flex items-center justify-center font-black text-xs">
             T
           </div>
           <span className="font-extrabold text-xs">Tucky Vault</span>
         </div>
         <div className="flex items-center gap-1">
           <span className="w-2.5 h-2.5 rounded-full bg-[#F53B78] border border-black" />
-          <span className="w-2.5 h-2.5 rounded-full bg-[#FFC400] border border-black" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#F26398] border border-black" />
           <span className="w-2.5 h-2.5 rounded-full bg-[#35C96B] border border-black" />
         </div>
       </div>
@@ -89,7 +89,7 @@ function HomeShotMock() {
               <p className="text-xs font-black truncate">Receita Pistache do Reels</p>
               <p className="text-[10px] text-neutral-400 font-medium truncate">instagram.com/reel/C8a9f...</p>
               <div className="mt-1 flex gap-1">
-                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-[#FFC400] border border-black">#receitas</span>
+                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-[#F26398] border border-black">#receitas</span>
               </div>
             </div>
           </div>
@@ -114,8 +114,8 @@ function HomeShotMock() {
 
 function CollectionShotMock() {
   return (
-    <div className="w-full bg-[#FAF6EE] text-neutral-900 overflow-hidden flex flex-col" style={{ borderRadius: 22, border: `2.5px solid ${C.black}` }}>
-      <div className="px-4 py-3 bg-[#FFC400] border-b-2 border-black flex items-center justify-between">
+    <div className="w-full bg-[#FADCE8] text-neutral-900 overflow-hidden flex flex-col" style={{ borderRadius: 22, border: `2.5px solid ${C.black}` }}>
+      <div className="px-4 py-3 bg-[#F26398] border-b-2 border-black flex items-center justify-between">
         <span className="text-xs font-black">📁 Coleção: Design & Tech</span>
         <span className="text-[10px] font-bold bg-white px-2 py-0.5 rounded-full border border-black">18 links</span>
       </div>
@@ -693,7 +693,7 @@ function PublicReviewsSection({ isBR }: { isBR: boolean }) {
   return (
     <section className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
       <div className="text-center mb-10">
-        <span className="text-xs font-black uppercase tracking-wider text-neutral-700 bg-amber-100 px-3.5 py-1 rounded-full border-2 border-black inline-block shadow-[2px_2px_0px_#000]">
+        <span className="text-xs font-black uppercase tracking-wider text-neutral-700 bg-pink-100 px-3.5 py-1 rounded-full border-2 border-black inline-block shadow-[2px_2px_0px_#000]">
           {isBR ? 'Avaliações Reais de Usuários' : 'Real User Reviews'}
         </span>
         <h2 className="text-2xl sm:text-3xl font-black mt-3" style={{ fontFamily: FONT_HEAD }}>
@@ -758,7 +758,7 @@ function PublicReviewsSection({ isBR }: { isBR: boolean }) {
                   </div>
                 </div>
 
-                <div className="flex items-center text-[#F59E0B] text-xs mb-3 tracking-wider">
+                <div className="flex items-center text-[#E04B83] text-xs mb-3 tracking-wider">
                   {'★'.repeat(rev.rating || 5)}
                 </div>
 
@@ -1230,7 +1230,7 @@ function BlogPage({ t, selectedPost, setSelectedPost }: { t: typeof STRINGS.pt; 
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-bold uppercase tracking-wide text-neutral-400">{p.date || new Date(p.publishedAt || p.createdAt || Date.now()).toLocaleDateString('pt-BR')}</p>
                 {p.category && (
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full border border-black bg-amber-100 text-amber-900">{p.category}</span>
+                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full border border-black bg-pink-100 text-pink-900">{p.category}</span>
                 )}
               </div>
               <h3 className="font-extrabold text-lg mb-2" style={{ fontFamily: FONT_HEAD }}>{p.title}</h3>

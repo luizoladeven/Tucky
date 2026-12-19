@@ -59,7 +59,7 @@ export const NOTE_THEMES: Record<string, NoteThemeSpec> = {
     textPrimary: '#F6F4EF',
     textSecondary: '#B5B2C2',
     textMuted: '#7B778C',
-    accent: '#FFC629',
+    accent: '#F26398',
     accentContrast: '#111116',
     border: '#2D2D3A',
     divider: 'rgba(255, 255, 255, 0.12)',
@@ -206,7 +206,7 @@ export const NOTE_THEMES: Record<string, NoteThemeSpec> = {
     textPrimary: '#1A160B',
     textSecondary: '#665424',
     textMuted: '#99844D',
-    accent: '#FFC629',
+    accent: '#F26398',
     accentContrast: '#111111',
     border: '#EEDB8B',
     divider: 'rgba(26, 22, 11, 0.12)',
@@ -334,14 +334,14 @@ export function getNoteFont(fontId?: string): NoteFontOption {
 }
 
 export const NOTE_ACCENT_SWATCHES = [
-  { id: 'yellow', hex: '#FFC629', label: 'Tucky Yellow' },
+  { id: 'yellow', hex: '#F26398', label: 'Tucky Yellow' },
   { id: 'pink', hex: '#F48FB1', label: 'Soft Rose' },
   { id: 'lavender', hex: '#C084FC', label: 'Lavender' },
   { id: 'sky', hex: '#60A5FA', label: 'Sky Blue' },
   { id: 'sage', hex: '#86EFAC', label: 'Sage Mint' },
   { id: 'sand', hex: '#E6C29F', label: 'Warm Sand' },
   { id: 'coral', hex: '#FB7185', label: 'Coral' },
-  { id: 'amber', hex: '#F59E0B', label: 'Amber Gold' },
+  { id: 'amber', hex: '#E04B83', label: 'Amber Gold' },
 ];
 
 export const NOTE_TEXT_SWATCHES = [
@@ -350,7 +350,7 @@ export const NOTE_TEXT_SWATCHES = [
   { id: 'ink', hex: '#1F1B18', labelPt: 'Tinta', labelEn: 'Ink' },
   { id: 'plum', hex: '#432531', labelPt: 'Ameixa', labelEn: 'Plum' },
   { id: 'forest', hex: '#1E3A2A', labelPt: 'Pinho', labelEn: 'Forest' },
-  { id: 'gold', hex: '#FACC15', labelPt: 'Dourado', labelEn: 'Gold' },
+  { id: 'gold', hex: '#F26398', labelPt: 'Dourado', labelEn: 'Gold' },
   { id: 'rose', hex: '#F472B6', labelPt: 'Rosa', labelEn: 'Rose' },
   { id: 'sky', hex: '#7DD3FC', labelPt: 'Celeste', labelEn: 'Sky' },
 ];

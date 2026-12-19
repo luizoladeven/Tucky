@@ -103,7 +103,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por nome ou e-mail real..."
-              className="w-full rounded-2xl border-2 border-black bg-[#FAF6EE] pl-10 pr-4 py-2.5 text-xs font-bold text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black transition-all"
+              className="w-full rounded-2xl border-2 border-black bg-[#FADCE8] pl-10 pr-4 py-2.5 text-xs font-bold text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black transition-all"
             />
           </div>
 
@@ -198,7 +198,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b-2 border-black bg-[#FAF6EE] text-[11px] font-black uppercase tracking-wider text-neutral-600">
+                <tr className="border-b-2 border-black bg-[#FADCE8] text-[11px] font-black uppercase tracking-wider text-neutral-600">
                   <th className="py-3 px-4">Usuário</th>
                   <th className="py-3 px-4">Plano</th>
                   <th className="py-3 px-4">Função</th>
@@ -236,7 +236,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                     {/* Plan Badge */}
                     <td className="py-3.5 px-4">
                       {user.isPro ? (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-black bg-[#FFE600] px-2 py-0.5 text-[10px] font-black text-black shadow-[1px_1px_0px_#000000]">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-black bg-[#F26398] px-2 py-0.5 text-[10px] font-black text-white shadow-[1px_1px_0px_#000000]">
                           <Crown size={11} className="fill-black" /> PRO
                         </span>
                       ) : (
@@ -253,7 +253,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                           user.role === 'superadmin'
                             ? 'border-purple-600 bg-purple-50 text-purple-700'
                             : user.role === 'admin'
-                            ? 'border-amber-600 bg-amber-50 text-amber-800'
+                            ? 'border-pink-600 bg-pink-50 text-pink-800'
                             : 'border-neutral-300 bg-neutral-50 text-neutral-700'
                         }`}
                       >
@@ -268,7 +268,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                           user.status === 'active'
                             ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
                             : user.status === 'suspended'
-                            ? 'border-amber-500 bg-amber-50 text-amber-800'
+                            ? 'border-pink-500 bg-pink-50 text-pink-800'
                             : 'border-rose-500 bg-rose-50 text-rose-700'
                         }`}
                       >
@@ -277,7 +277,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                             user.status === 'active'
                               ? 'bg-emerald-500'
                               : user.status === 'suspended'
-                              ? 'bg-amber-500'
+                              ? 'bg-pink-500'
                               : 'bg-rose-500'
                           }`}
                         />
@@ -316,7 +316,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
                           e.stopPropagation();
                           setSelectedUserId(user.id);
                         }}
-                        className="tucky-admin-manage-btn inline-flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-xs font-bold text-neutral-900 shadow-[1px_1px_0px_#000000] hover:bg-[#FFE600] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                        className="tucky-admin-manage-btn inline-flex items-center gap-1 rounded-xl border border-black bg-white px-2.5 py-1 text-xs font-bold text-white shadow-[1px_1px_0px_#000000] hover:bg-[#F26398] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                       >
                         <Eye size={12} />
                         Gerenciar
@@ -329,7 +329,7 @@ export const UsersView: React.FC<UsersViewProps> = ({ currentUser }) => {
           </div>
 
           {/* REAL PAGINATION CONTROLS */}
-          <div className="flex flex-col sm:flex-row items-center justify-between border-t-2 border-black bg-[#FAF6EE] px-4 py-3 gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-between border-t-2 border-black bg-[#FADCE8] px-4 py-3 gap-3">
             <div className="text-xs font-bold text-neutral-600">
               Mostrando <strong className="text-neutral-900">{result.users.length}</strong> de{' '}
               <strong className="text-neutral-900">{result.total}</strong> usuários registrados (Página{' '}

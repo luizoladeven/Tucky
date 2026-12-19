@@ -8,7 +8,7 @@ interface TuckyCrownProps {
 export const TuckyCrown: React.FC<TuckyCrownProps> = ({ size = 22, className = '' }) => {
   return (
     <div
-      className={`inline-flex items-center justify-center shrink-0 rounded-xl border-1.5 border-black bg-[#FDC835] shadow-[1.5px_1.5px_0px_#000000] p-1.5 ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 rounded-xl border-1.5 border-black bg-[#F26398] shadow-[1.5px_1.5px_0px_#000000] p-1.5 ${className}`}
       style={{ width: size + 10, height: size + 10 }}
     >
       <svg
@@ -22,7 +22,7 @@ export const TuckyCrown: React.FC<TuckyCrownProps> = ({ size = 22, className = '
         <defs>
           <linearGradient id="crownGold" x1="2" y1="4" x2="22" y2="20" gradientUnits="userSpaceOnUse">
             <stop stopColor="#FFF2A3" />
-            <stop offset="0.5" stopColor="#FDC835" />
+            <stop offset="0.5" stopColor="#F26398" />
             <stop offset="1" stopColor="#E5A610" />
           </linearGradient>
         </defs>

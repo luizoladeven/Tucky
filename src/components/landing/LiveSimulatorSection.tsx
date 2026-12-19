@@ -20,7 +20,7 @@ export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR
     },
     {
       icon: <Zap size={22} className="text-black" />,
-      color: '#FFC400',
+      color: '#F26398',
       title: isBR ? 'Busca Instantânea Sub-0.03s' : 'Sub-0.03s Instant Search',
       desc: isBR
         ? 'Encontre qualquer conteúdo guardado em segundos, seja pesquisando pelo título do artigo, nome do vídeo ou tag (#receitas).'
@@ -42,8 +42,8 @@ export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 mb-3">
-            <SmileySticker color="#FFC400" size={32} rotate={-4} expression="happy" />
-            <span className="text-xs font-black uppercase tracking-widest text-neutral-800 bg-[#FCF8ED] border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
+            <SmileySticker color="#F26398" size={32} rotate={-4} expression="happy" />
+            <span className="text-xs font-black uppercase tracking-widest text-neutral-800 bg-[#FADCE8] border-2 border-black px-3 py-1 rounded-full shadow-[2px_2px_0px_#111111]">
               {isBR ? 'Arquitetura & Segurança' : 'Architecture & Security'}
             </span>
           </div>
@@ -54,7 +54,7 @@ export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR
                 Feito para quem exige{' '}
                 <span className="relative inline-block text-[#7448F5]">
                   privacidade e velocidade.
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             ) : (
@@ -62,7 +62,7 @@ export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR
                 Built for those who demand{' '}
                 <span className="relative inline-block text-[#7448F5]">
                   privacy & speed.
-                  <HighlighterScribble color="#FFC400" />
+                  <HighlighterScribble color="#F26398" />
                 </span>
               </>
             )}
@@ -79,7 +79,7 @@ export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR
           {features.map((feat, idx) => (
             <div
               key={idx}
-              className="rounded-3xl border-3 border-black bg-[#FCF8ED] p-7 shadow-[6px_6px_0px_#111111] flex flex-col justify-between transition-transform hover:-translate-y-1"
+              className="rounded-3xl border-3 border-black bg-[#FADCE8] p-7 shadow-[6px_6px_0px_#111111] flex flex-col justify-between transition-transform hover:-translate-y-1"
             >
               <div>
                 <div
@@ -105,7 +105,7 @@ export const LiveSimulatorSection: React.FC<LiveSimulatorSectionProps> = ({ isBR
         </div>
 
         {/* Bottom Call to Action Banner */}
-        <div className="rounded-3xl border-3 border-black bg-[#FFC400] p-6 sm:p-8 shadow-[8px_8px_0px_#111111] flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="rounded-3xl border-3 border-black bg-[#F26398] p-6 sm:p-8 shadow-[8px_8px_0px_#111111] flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4 text-center sm:text-left">
             <div className="w-14 h-14 rounded-2xl border-2 border-black bg-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_#111111]">
               <TuckyMascot size={36} expression="happy" />

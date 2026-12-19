@@ -144,7 +144,7 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
       resolved: isBR ? 'FINALIZADO' : 'FINISHED',
     };
     const styleMap: Record<string, string> = {
-      open: 'tucky-status-open bg-[#FFECCC] text-[#7A4B00] border-amber-400',
+      open: 'tucky-status-open bg-[#FFECCC] text-[#7A4B00] border-pink-400',
       in_progress: 'tucky-status-progress bg-[#D2E9FF] text-[#00428A] border-sky-400',
       resolved: 'tucky-status-resolved bg-[#D2F9E3] text-[#006020] border-emerald-400',
     };
@@ -157,12 +157,12 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#FAF6EE]">
+    <div className="flex-1 flex flex-col h-full bg-[#FADCE8]">
       {/* Header */}
       <div className="flex items-center justify-between border-b-2.5 border-black bg-white px-5 py-4 shadow-[0_2px_0px_rgba(0,0,0,1)]">
         <button
           onClick={selectedFeedbackId ? () => { setSelectedFeedbackId(null); setFeedbackDetails(null); } : onBack}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FAF6EE] shadow-[2px_2px_0px_rgba(0,0,0,1)] hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] transition-all"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black bg-[#FADCE8] shadow-[2px_2px_0px_rgba(0,0,0,1)] hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] transition-all"
         >
           <ArrowLeft size={18} strokeWidth={2.5} className="text-black" />
         </button>
@@ -320,7 +320,7 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
                   <button
                     type="submit"
                     disabled={isSendingMessage || !newMessage.trim()}
-                    className="h-11 w-11 rounded-xl border-2 border-black bg-[#FDC835] hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] transition-all flex items-center justify-center shadow-[2.5px_2.5px_0px_rgba(0,0,0,1)] disabled:opacity-50"
+                    className="h-11 w-11 rounded-xl border-2 border-black bg-[#F26398] hover:brightness-95 active:translate-x-[1px] active:translate-y-[1px] transition-all flex items-center justify-center shadow-[2.5px_2.5px_0px_rgba(0,0,0,1)] disabled:opacity-50"
                   >
                     {isSendingMessage ? (
                       <Loader2 size={16} className="animate-spin text-black" />
@@ -366,7 +366,7 @@ export const UserFeedbackHistory: React.FC<UserFeedbackHistoryProps> = ({
                 type="button"
                 onClick={handleCreateNewFeedback}
                 disabled={isSubmittingFeedback || !newFeedbackText.trim()}
-                className="flex-1 rounded-xl border-2 border-black bg-[#FDC835] py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] disabled:opacity-50"
+                className="flex-1 rounded-xl border-2 border-black bg-[#F26398] py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] disabled:opacity-50"
               >
                 {isSubmittingFeedback ? (
                   <Loader2 size={16} className="animate-spin inline mr-1" />

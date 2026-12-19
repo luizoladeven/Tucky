@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FBF9F5",
-  "theme_color": "#FDC835",
+  "background_color": "#FADCE8",
+  "theme_color": "#F26398",
   "categories": ["productivity", "utilities"],
   "share_target": {
     "action": "/share-target",

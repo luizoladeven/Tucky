@@ -108,6 +108,7 @@ function mapCollectionRow(r: any) {
     icon: r.icon,
     paperSticker: r.paper_sticker || undefined,
     parentId: r.parent_id || undefined,
+    isPublic: Boolean(r.is_public),
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
     linkCount: r.link_count !== undefined && r.link_count !== null ? Number(r.link_count) : undefined,
@@ -208,10 +209,11 @@ export class StorageService {
               "SELECT 1 FROM information_schema.tables WHERE table_name = 'users' LIMIT 1"
             );
             if (tableCheck.rows.length > 0) {
-              // Ensure additive Tucky Notes, Profile, and Link Intention columns exist even on already-provisioned databases
+              // Ensure additive Tucky Notes, Profile, Feed, and Link Intention columns exist even on already-provisioned databases
               await this.ensureNotesSchema(client);
               await this.ensureLinkIntentionSchema(client);
               await this.ensureProfileSchema(client);
+              await this.ensureFeedSchema(client);
               return;
             }
 
@@ -343,9 +345,6 @@ export class StorageService {
 
               CREATE INDEX IF NOT EXISTS idx_links_is_flagged ON links(is_flagged);
               CREATE INDEX IF NOT EXISTS idx_links_deleted_at ON links(deleted_at);
-
-              await this.ensureLinkIntentionSchema(client);
-              await this.ensureProfileSchema(client);
 
               CREATE TABLE IF NOT EXISTS domain_blacklist (
                 id TEXT PRIMARY KEY,
@@ -604,6 +603,10 @@ export class StorageService {
 
               CREATE INDEX IF NOT EXISTS idx_notifications_announcement_id ON notifications(announcement_id);
             `);
+            await this.ensureNotesSchema(client);
+            await this.ensureLinkIntentionSchema(client);
+            await this.ensureProfileSchema(client);
+            await this.ensureFeedSchema(client);
             console.log(`[Neon] Database schema initialized safely (Pooled: ${this.isPooled}).`);
           } finally {
             client.release();
@@ -1114,12 +1117,13 @@ export class StorageService {
 
     const id = data.id || `col-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const paperSticker = typeof data.paperSticker === 'string' && data.paperSticker.trim() ? data.paperSticker.trim().slice(0, 64) : null;
+    const isPublic = Boolean(data.isPublic);
     await this.query(
-      `INSERT INTO collections (id, user_id, name, color, icon, paper_sticker, parent_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [id, userId, data.name.trim(), data.color || '#FDC835', data.icon || 'folder', paperSticker, data.parentId || null]
+      `INSERT INTO collections (id, user_id, name, color, icon, paper_sticker, parent_id, is_public)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [id, userId, data.name.trim(), data.color || '#F26398', data.icon || 'folder', paperSticker, data.parentId || null, isPublic]
     );
-    return { id, ...data, paperSticker: paperSticker || undefined, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    return { id, ...data, isPublic, paperSticker: paperSticker || undefined, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   }
 
   async updateCollection(userId: string, id: string, updates: any) {
@@ -1136,6 +1140,7 @@ export class StorageService {
       values.push(updates.paperSticker ? String(updates.paperSticker).trim().slice(0, 64) : null);
     }
     if (updates.parentId !== undefined) { setClause.push(`parent_id = $${idx++}`); values.push(updates.parentId); }
+    if (updates.isPublic !== undefined) { setClause.push(`is_public = $${idx++}`); values.push(Boolean(updates.isPublic)); }
     
     setClause.push(`updated_at = NOW()`);
     
@@ -1593,10 +1598,10 @@ export class StorageService {
   }
 
   async getUserProfile(userId: string) {
-    const [res, statsRes] = await Promise.all([
+    const [res, statsRes, friendsRes] = await Promise.all([
       this.query(
         `SELECT u.id, u.email, u.name, u.username, u.role, u.status, u.avatar_url, u.banner_url,
-                u.bio, u.is_private, u.social_links, u.created_at,
+                u.bio, u.is_private, u.social_links, u.daily_mood, u.profile_music, u.created_at,
                 s.is_pro, s.is_manual_pro, s.theme, s.locale, s.country, s.haptic_feedback, s.reminders
          FROM users u
          LEFT JOIN settings s ON u.id = s.user_id
@@ -1609,6 +1614,18 @@ export class StorageService {
            COUNT(*) FILTER (WHERE COALESCE(status, 'pendente') = 'pendente' AND (when_bucket IN ('hoje', 'fim_de_semana', 'data') OR intention != 'guardar'))::int AS pending_plans_count
          FROM links
          WHERE user_id = $1 AND deleted_at IS NULL`,
+        [userId]
+      ),
+      this.query(
+        `SELECT COUNT(*)::int AS cnt
+         FROM friendships f
+         WHERE f.status = 'accepted'
+           AND (f.requester_id = $1 OR f.addressee_id = $1)
+           AND NOT EXISTS (
+             SELECT 1 FROM user_blocks b
+             WHERE (b.blocker_id = $1 AND b.blocked_id = CASE WHEN f.requester_id = $1 THEN f.addressee_id ELSE f.requester_id END)
+                OR (b.blocker_id = CASE WHEN f.requester_id = $1 THEN f.addressee_id ELSE f.requester_id END AND b.blocked_id = $1)
+           )`,
         [userId]
       ),
     ]);
@@ -1625,6 +1642,33 @@ export class StorageService {
       } catch {}
     }
 
+    const dailyMood =
+      r.daily_mood && typeof r.daily_mood === 'object' && typeof r.daily_mood.mood === 'string'
+        ? {
+            mood: r.daily_mood.mood,
+            thought: typeof r.daily_mood.thought === 'string' ? r.daily_mood.thought : '',
+            updatedAt: r.daily_mood.updatedAt || new Date().toISOString(),
+          }
+        : null;
+
+    const profileMusic =
+      r.profile_music && typeof r.profile_music === 'object' && typeof r.profile_music.title === 'string'
+        ? {
+            sourceType: ['preset', 'url', 'upload'].includes(r.profile_music.sourceType)
+              ? r.profile_music.sourceType
+              : 'preset',
+            presetId: r.profile_music.presetId || null,
+            title: r.profile_music.title,
+            artist: typeof r.profile_music.artist === 'string' ? r.profile_music.artist : '',
+            audioUrl: typeof r.profile_music.audioUrl === 'string' ? r.profile_music.audioUrl : null,
+            coverUrl: typeof r.profile_music.coverUrl === 'string' ? r.profile_music.coverUrl : null,
+            startSec: Math.max(0, Number(r.profile_music.startSec || 0)),
+            durationSec: Number(r.profile_music.durationSec || 0) || undefined,
+            accentColor:
+              typeof r.profile_music.accentColor === 'string' ? r.profile_music.accentColor : undefined,
+          }
+        : null;
+
     return {
       id: r.id,
       email: r.email,
@@ -1637,6 +1681,9 @@ export class StorageService {
       bio: r.bio || null,
       isPrivate: Boolean(r.is_private),
       socialLinks: parsedSocialLinks,
+      dailyMood,
+      profileMusic,
+      friendsCount: Number(friendsRes.rows[0]?.cnt || 0),
       createdAt: new Date(r.created_at).toISOString(),
       isPro: Boolean(r.is_pro),
       isManualPro: Boolean(r.is_manual_pro),
@@ -1663,6 +1710,18 @@ export class StorageService {
       bio?: string | null;
       isPrivate?: boolean;
       socialLinks?: Array<{ id?: string; platform?: string; url?: string; handle?: string }>;
+      dailyMood?: { mood?: string; thought?: string; updatedAt?: string } | null;
+      profileMusic?: {
+        sourceType?: string;
+        presetId?: string | null;
+        title?: string;
+        artist?: string;
+        audioUrl?: string | null;
+        coverUrl?: string | null;
+        startSec?: number;
+        durationSec?: number;
+        accentColor?: string;
+      } | null;
     }
   ) {
     const setClauses: string[] = [];
@@ -1739,6 +1798,69 @@ export class StorageService {
         .filter(Boolean);
       setClauses.push(`social_links = $${idx++}::jsonb`);
       values.push(JSON.stringify(cleanLinks));
+    }
+
+    if (data.dailyMood !== undefined) {
+      if (data.dailyMood === null) {
+        setClauses.push(`daily_mood = NULL`);
+      } else if (typeof data.dailyMood === 'object') {
+        const allowedMoods = new Set(['Radiante', 'Calma', 'Inspirada', 'Criativa', 'No café', 'Focada']);
+        const rawMood = String(data.dailyMood.mood || 'Inspirada');
+        const safeMood = allowedMoods.has(rawMood) ? rawMood : 'Inspirada';
+        const safeThought = String(data.dailyMood.thought || '')
+          .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+          .trim()
+          .slice(0, 90);
+        const payload = {
+          mood: safeMood,
+          thought: safeThought,
+          updatedAt: new Date().toISOString(),
+        };
+        setClauses.push(`daily_mood = $${idx++}::jsonb`);
+        values.push(JSON.stringify(payload));
+      }
+    }
+
+    if (data.profileMusic !== undefined) {
+      if (data.profileMusic === null) {
+        setClauses.push(`profile_music = NULL`);
+      } else if (typeof data.profileMusic === 'object') {
+        const sourceType = ['preset', 'url', 'upload'].includes(String(data.profileMusic.sourceType || ''))
+          ? String(data.profileMusic.sourceType)
+          : 'preset';
+        const safeUrl = (raw?: string | null, allowDataImage = false) => {
+          if (!raw || typeof raw !== 'string') return null;
+          const t = raw.trim();
+          if (!t) return null;
+          if (t.startsWith('/') && !t.startsWith('//')) return t.slice(0, 500);
+          if (allowDataImage && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(t) && t.length <= 1_200_000) {
+            return t;
+          }
+          try {
+            const parsed = new URL(t);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return t.slice(0, 1000);
+          } catch {}
+          return null;
+        };
+        const safeMusic = {
+          sourceType,
+          presetId: data.profileMusic.presetId ? String(data.profileMusic.presetId).slice(0, 48) : null,
+          title: String(data.profileMusic.title || 'Faixa Tucky').trim().slice(0, 80) || 'Faixa Tucky',
+          artist: String(data.profileMusic.artist || 'Perfil').trim().slice(0, 60) || 'Perfil',
+          audioUrl: sourceType === 'preset' ? null : safeUrl(data.profileMusic.audioUrl, false),
+          coverUrl: safeUrl(data.profileMusic.coverUrl, true),
+          startSec: Math.max(0, Math.min(3600, Math.round(Number(data.profileMusic.startSec || 0) * 10) / 10)),
+          durationSec: Number.isFinite(Number(data.profileMusic.durationSec))
+            ? Math.max(0, Math.min(3600, Math.round(Number(data.profileMusic.durationSec) * 10) / 10))
+            : undefined,
+          accentColor:
+            typeof data.profileMusic.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.profileMusic.accentColor)
+              ? data.profileMusic.accentColor
+              : '#F26398',
+        };
+        setClauses.push(`profile_music = $${idx++}::jsonb`);
+        values.push(JSON.stringify(safeMusic));
+      }
     }
 
     if (setClauses.length > 0) {
@@ -1949,21 +2071,44 @@ export class StorageService {
     }
   }
 
-  async getUserNotifications(userId: string, limit = 20) {
+  async getUserNotifications(userId: string, limit = 30) {
     const res = await this.query(
-      `SELECT * FROM notifications WHERE user_id = $1 ORDER BY read_at IS NULL DESC, created_at DESC LIMIT $2`,
+      `SELECT n.*,
+              au.name AS actor_name,
+              au.username AS actor_username,
+              au.avatar_url AS actor_avatar_url
+       FROM notifications n
+       LEFT JOIN users au ON au.id = n.actor_id
+       WHERE n.user_id = $1
+       ORDER BY n.read_at IS NULL DESC, n.created_at DESC
+       LIMIT $2`,
       [userId, limit]
     );
     return res.rows.map(n => ({
       id: n.id,
       userId: n.user_id,
       type: n.type,
+      category: n.category || 'system',
       feedbackId: n.feedback_id,
       announcementId: n.announcement_id,
+      actorId: n.actor_id || null,
+      actor: n.actor_id
+        ? {
+            id: n.actor_id,
+            name: n.actor_name || 'Usuário Tucky',
+            username: n.actor_username || null,
+            avatarUrl: n.actor_avatar_url || null,
+          }
+        : null,
+      postId: n.post_id || null,
+      commentId: n.comment_id || null,
+      friendshipId: n.friendship_id || null,
+      conversationId: n.conversation_id || null,
+      metadata: n.metadata && typeof n.metadata === 'object' ? n.metadata : {},
       title: n.title,
       message: n.message,
-      readAt: n.read_at,
-      createdAt: n.created_at,
+      readAt: n.read_at ? new Date(n.read_at).toISOString() : null,
+      createdAt: new Date(n.created_at).toISOString(),
     }));
   }
 
@@ -1973,6 +2118,14 @@ export class StorageService {
       [notificationId, userId]
     );
     return res.rows.length > 0;
+  }
+
+  async markAllNotificationsRead(userId: string) {
+    const res = await this.query(
+      `UPDATE notifications SET read_at = NOW() WHERE user_id = $1 AND read_at IS NULL`,
+      [userId]
+    );
+    return res.rowCount || 0;
   }
 
   private async ensureProfileSchema(client: pg.PoolClient) {
@@ -1988,7 +2141,8 @@ export class StorageService {
   private async ensureLinkIntentionSchema(client: pg.PoolClient) {
     await client.query(`
       ALTER TABLE collections
-        ADD COLUMN IF NOT EXISTS paper_sticker TEXT;
+        ADD COLUMN IF NOT EXISTS paper_sticker TEXT,
+        ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT FALSE;
 
       ALTER TABLE links
         ADD COLUMN IF NOT EXISTS intention TEXT NOT NULL DEFAULT 'guardar',
@@ -2050,6 +2204,290 @@ export class StorageService {
       );
       CREATE INDEX IF NOT EXISTS idx_notes_user_id ON notes(user_id);
       CREATE INDEX IF NOT EXISTS idx_notes_user_active ON notes(user_id, deleted_at, is_pinned DESC, updated_at DESC);
+    `);
+  }
+
+  private async ensureFeedSchema(client: pg.PoolClient) {
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS feed_posts (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        content TEXT NOT NULL DEFAULT '',
+        audience TEXT NOT NULL DEFAULT 'everyone',
+        styled_link JSONB,
+        linked_collection JSONB,
+        media_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+        poll JSONB,
+        likes_count INTEGER NOT NULL DEFAULT 0,
+        comments_count INTEGER NOT NULL DEFAULT 0,
+        deleted_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_feed_posts_created_at ON feed_posts(created_at DESC) WHERE deleted_at IS NULL;
+      CREATE INDEX IF NOT EXISTS idx_feed_posts_user_id ON feed_posts(user_id, created_at DESC) WHERE deleted_at IS NULL;
+      CREATE INDEX IF NOT EXISTS idx_feed_posts_audience ON feed_posts(audience, created_at DESC) WHERE deleted_at IS NULL;
+
+      CREATE TABLE IF NOT EXISTS feed_post_likes (
+        post_id TEXT NOT NULL REFERENCES feed_posts(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (post_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_feed_post_likes_user ON feed_post_likes(user_id);
+
+      CREATE TABLE IF NOT EXISTS feed_saved_posts (
+        post_id TEXT NOT NULL REFERENCES feed_posts(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (post_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_feed_saved_posts_user ON feed_saved_posts(user_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS feed_poll_votes (
+        post_id TEXT NOT NULL REFERENCES feed_posts(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        option_id TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (post_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS feed_comments (
+        id TEXT PRIMARY KEY,
+        post_id TEXT NOT NULL REFERENCES feed_posts(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        parent_comment_id TEXT REFERENCES feed_comments(id) ON DELETE CASCADE,
+        reply_to_username TEXT,
+        content TEXT NOT NULL,
+        likes_count INTEGER NOT NULL DEFAULT 0,
+        deleted_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_feed_comments_post_id ON feed_comments(post_id, created_at ASC) WHERE deleted_at IS NULL;
+      CREATE INDEX IF NOT EXISTS idx_feed_comments_user_id ON feed_comments(user_id, created_at DESC) WHERE deleted_at IS NULL;
+
+      CREATE TABLE IF NOT EXISTS feed_comment_likes (
+        comment_id TEXT NOT NULL REFERENCES feed_comments(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (comment_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS feed_saved_comments (
+        comment_id TEXT NOT NULL REFERENCES feed_comments(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (comment_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS friendships (
+        id TEXT PRIMARY KEY,
+        requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        addressee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CONSTRAINT uq_friendship_pair UNIQUE (requester_id, addressee_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_friendships_req ON friendships(requester_id, status);
+      CREATE INDEX IF NOT EXISTS idx_friendships_addr ON friendships(addressee_id, status);
+
+      CREATE TABLE IF NOT EXISTS user_blocks (
+        blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (blocker_id, blocked_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks(blocked_id);
+
+      CREATE TABLE IF NOT EXISTS content_reports (
+        id TEXT PRIMARY KEY,
+        reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        target_type TEXT NOT NULL,
+        target_id TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_content_reports_target ON content_reports(target_type, target_id);
+
+      ALTER TABLE feed_posts
+        ADD COLUMN IF NOT EXISTS engagement_score REAL NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS recommendation_score REAL NOT NULL DEFAULT 0;
+
+      CREATE INDEX IF NOT EXISTS idx_feed_posts_recommendation
+        ON feed_posts(recommendation_score DESC, engagement_score DESC, created_at DESC)
+        WHERE deleted_at IS NULL;
+
+      CREATE TABLE IF NOT EXISTS feed_media (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        mime_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        duration_sec REAL,
+        data BYTEA NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      ALTER TABLE notifications
+        ADD COLUMN IF NOT EXISTS actor_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'system',
+        ADD COLUMN IF NOT EXISTS post_id TEXT,
+        ADD COLUMN IF NOT EXISTS comment_id TEXT,
+        ADD COLUMN IF NOT EXISTS friendship_id TEXT,
+        ADD COLUMN IF NOT EXISTS conversation_id TEXT,
+        ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+      CREATE INDEX IF NOT EXISTS idx_notifications_user_cat ON notifications(user_id, category, created_at DESC);
+
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS daily_mood JSONB,
+        ADD COLUMN IF NOT EXISTS profile_music JSONB;
+
+      CREATE TABLE IF NOT EXISTS private_conversations (
+        id TEXT PRIMARY KEY,
+        user_a TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        user_b TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        wallpaper_id TEXT NOT NULL DEFAULT 'hearts-cream',
+        streak_days INTEGER NOT NULL DEFAULT 0,
+        last_streak_date DATE,
+        last_message_at TIMESTAMPTZ,
+        last_message_preview TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CONSTRAINT uq_private_conv_pair UNIQUE (user_a, user_b),
+        CONSTRAINT chk_private_conv_order CHECK (user_a < user_b)
+      );
+      CREATE INDEX IF NOT EXISTS idx_private_conv_a ON private_conversations(user_a, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_private_conv_b ON private_conversations(user_b, updated_at DESC);
+
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_private_conv_wallpaper') THEN
+          ALTER TABLE private_conversations
+            ADD CONSTRAINT chk_private_conv_wallpaper
+            CHECK (wallpaper_id IN ('hearts-cream','gingham-rose','petals-blush','plaid-berry','stars-milk','solid-rose'));
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_private_conv_streak_nonneg') THEN
+          ALTER TABLE private_conversations
+            ADD CONSTRAINT chk_private_conv_streak_nonneg
+            CHECK (streak_days >= 0);
+        END IF;
+      END $$;
+
+      CREATE TABLE IF NOT EXISTS private_messages (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL REFERENCES private_conversations(id) ON DELETE CASCADE,
+        sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        content TEXT NOT NULL DEFAULT '',
+        attachment_json JSONB,
+        read_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_private_messages_conv ON private_messages(conversation_id, created_at ASC);
+      CREATE INDEX IF NOT EXISTS idx_private_messages_recipient_unread ON private_messages(recipient_id, read_at) WHERE read_at IS NULL;
+
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_private_msg_distinct_users') THEN
+          ALTER TABLE private_messages
+            ADD CONSTRAINT chk_private_msg_distinct_users
+            CHECK (sender_id <> recipient_id);
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_private_msg_content_len') THEN
+          ALTER TABLE private_messages
+            ADD CONSTRAINT chk_private_msg_content_len
+            CHECK (char_length(content) <= 1200);
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_private_msg_nonempty') THEN
+          ALTER TABLE private_messages
+            ADD CONSTRAINT chk_private_msg_nonempty
+            CHECK (char_length(btrim(content)) > 0 OR attachment_json IS NOT NULL);
+        END IF;
+      END $$;
+
+      CREATE OR REPLACE FUNCTION enforce_private_message_friendship()
+      RETURNS TRIGGER AS $$
+      DECLARE
+        conv_a TEXT;
+        conv_b TEXT;
+      BEGIN
+        IF NEW.sender_id = NEW.recipient_id THEN
+          RAISE EXCEPTION 'Cannot send private message to self' USING ERRCODE = '42501';
+        END IF;
+
+        -- Enforce that sender and recipient match the exact conversation pair
+        SELECT user_a, user_b INTO conv_a, conv_b
+        FROM private_conversations
+        WHERE id = NEW.conversation_id;
+
+        IF conv_a IS NULL OR conv_b IS NULL THEN
+          RAISE EXCEPTION 'Private conversation not found' USING ERRCODE = '42501';
+        END IF;
+
+        IF NOT (
+          (LEAST(NEW.sender_id, NEW.recipient_id) = conv_a)
+          AND (GREATEST(NEW.sender_id, NEW.recipient_id) = conv_b)
+        ) THEN
+          RAISE EXCEPTION 'Message participants do not match conversation' USING ERRCODE = '42501';
+        END IF;
+
+        IF NOT EXISTS (
+          SELECT 1 FROM friendships
+          WHERE status = 'accepted'
+            AND (
+              (requester_id = NEW.sender_id AND addressee_id = NEW.recipient_id)
+              OR (requester_id = NEW.recipient_id AND addressee_id = NEW.sender_id)
+            )
+        ) THEN
+          RAISE EXCEPTION 'Private messages require accepted mutual friendship' USING ERRCODE = '42501';
+        END IF;
+
+        IF EXISTS (
+          SELECT 1 FROM user_blocks
+          WHERE (blocker_id = NEW.sender_id AND blocked_id = NEW.recipient_id)
+             OR (blocker_id = NEW.recipient_id AND blocked_id = NEW.sender_id)
+        ) THEN
+          RAISE EXCEPTION 'Private messages blocked between users' USING ERRCODE = '42501';
+        END IF;
+
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+
+      DROP TRIGGER IF EXISTS trg_enforce_private_message_friendship ON private_messages;
+      CREATE TRIGGER trg_enforce_private_message_friendship
+        BEFORE INSERT ON private_messages
+        FOR EACH ROW
+        EXECUTE FUNCTION enforce_private_message_friendship();
+
+      CREATE OR REPLACE FUNCTION enforce_private_message_immutability()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        IF NEW.id <> OLD.id
+           OR NEW.conversation_id <> OLD.conversation_id
+           OR NEW.sender_id <> OLD.sender_id
+           OR NEW.recipient_id <> OLD.recipient_id
+           OR NEW.content <> OLD.content
+           OR NEW.attachment_json IS DISTINCT FROM OLD.attachment_json
+           OR NEW.created_at <> OLD.created_at THEN
+          RAISE EXCEPTION 'Private messages are immutable after sending' USING ERRCODE = '42501';
+        END IF;
+
+        IF OLD.read_at IS NOT NULL AND NEW.read_at IS DISTINCT FROM OLD.read_at THEN
+          RAISE EXCEPTION 'read_at cannot be altered once set' USING ERRCODE = '42501';
+        END IF;
+
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+
+      DROP TRIGGER IF EXISTS trg_enforce_private_message_immutability ON private_messages;
+      CREATE TRIGGER trg_enforce_private_message_immutability
+        BEFORE UPDATE ON private_messages
+        FOR EACH ROW
+        EXECUTE FUNCTION enforce_private_message_immutability();
     `);
   }
 

@@ -5,6 +5,7 @@ export interface Collection {
   icon: string;
   paperSticker?: string | null;
   parentId?: string;
+  isPublic?: boolean;
   createdAt: string;
   updatedAt: string;
   linkCount?: number;
@@ -80,6 +81,41 @@ export interface AuthUser {
   token?: string;
 }
 
+export interface ProfileMoodState {
+  mood: string;
+  thought: string;
+  updatedAt: string;
+}
+
+export interface ProfileMusicState {
+  sourceType: 'preset' | 'url' | 'upload';
+  presetId?: string | null;
+  title: string;
+  artist: string;
+  audioUrl?: string | null;
+  coverUrl?: string | null;
+  startSec: number;
+  durationSec?: number;
+  accentColor?: string;
+}
+
+export interface BlockedUserRecord {
+  userId: string;
+  name: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  blockedAt: string;
+}
+
+export interface UserReportRecord {
+  id: string;
+  targetType: string;
+  targetId: string;
+  reason: string;
+  status: string;
+  createdAt: string;
+}
+
 export interface UserProfile {
   id: string;
   email?: string;
@@ -92,6 +128,9 @@ export interface UserProfile {
   bio?: string | null;
   isPrivate?: boolean;
   socialLinks?: SocialLinkItem[];
+  dailyMood?: ProfileMoodState | null;
+  profileMusic?: ProfileMusicState | null;
+  friendsCount?: number;
   completedFizCount?: number;
   pendingPlansCount?: number;
   createdAt?: string;
@@ -140,6 +179,7 @@ export interface UrlMetadata {
 
 export type ActiveScreen =
   | 'main'
+  | 'feed'
   | 'profile'
   | 'collection'
   | 'search'
@@ -147,6 +187,237 @@ export type ActiveScreen =
   | 'onboarding'
   | 'feedback-history'
   | 'notes';
+
+export type FeedDiscoveryTab =
+  | 'for_you'
+  | 'newest'
+  | 'oldest'
+  | 'trending'
+  | 'collections';
+
+export type FeedAudience = 'everyone' | 'friends';
+
+export type FeedCommentSort = 'oldest' | 'newest' | 'top';
+
+export type StyledLinkColorId =
+  | 'rose'
+  | 'butter'
+  | 'sage'
+  | 'lavender'
+  | 'peach'
+  | 'espresso';
+
+export type RareLinkEffectId =
+  | 'none'
+  | 'holo'
+  | 'petals'
+  | 'foil'
+  | 'velvet'
+  | 'prism';
+
+export interface StyledLinkAttachment {
+  url: string;
+  title: string;
+  domain: string;
+  imageUrl?: string;
+  favicon?: string;
+  isVideo?: boolean;
+  videoUrl?: string;
+  caption?: string;
+  colorId: StyledLinkColorId;
+  rareEffectId: RareLinkEffectId;
+}
+
+export interface FeedPollOption {
+  id: string;
+  label: string;
+  votes: number;
+}
+
+export interface FeedPoll {
+  question: string;
+  options: FeedPollOption[];
+  userVotedOptionId?: string | null;
+}
+
+export interface FeedLinkedCollection {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+  paperSticker?: string | null;
+  linkCount: number;
+  previewLinks?: Array<{
+    id: string;
+    title: string;
+    domain: string;
+    url: string;
+    imageUrl?: string;
+    isVideo?: boolean;
+    videoUrl?: string;
+  }>;
+}
+
+export interface FeedAuthorSummary {
+  id: string;
+  name: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  isPro?: boolean;
+  isPrivate?: boolean;
+  hasCoquetteSeal?: boolean;
+}
+
+export interface FeedPost {
+  id: string;
+  userId: string;
+  author: FeedAuthorSummary;
+  content: string;
+  audience: FeedAudience;
+  styledLink?: StyledLinkAttachment | null;
+  linkedCollection?: FeedLinkedCollection | null;
+  mediaUrls?: Array<{
+    url: string;
+    type?: 'image' | 'video';
+    durationSec?: number;
+    sticker?: string | null;
+  }>;
+  poll?: FeedPoll | null;
+  likesCount: number;
+  commentsCount: number;
+  engagementScore?: number;
+  recommendationScore?: number;
+  isLiked: boolean;
+  isSaved: boolean;
+  createdAt: string;
+}
+
+export interface FeedComment {
+  id: string;
+  postId: string;
+  userId: string;
+  author: FeedAuthorSummary;
+  parentCommentId?: string | null;
+  replyToUsername?: string | null;
+  content: string;
+  likesCount: number;
+  isLiked: boolean;
+  isSaved?: boolean;
+  isOp?: boolean;
+  createdAt: string;
+}
+
+export type FriendshipStatus =
+  | 'none'
+  | 'pending_sent'
+  | 'pending_received'
+  | 'accepted';
+
+export interface FriendUserSummary {
+  friendshipId: string;
+  userId: string;
+  name: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  status: FriendshipStatus;
+  createdAt: string;
+}
+
+export interface PublicUserProfile {
+  id: string;
+  name: string;
+  username?: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
+  isPrivate: boolean;
+  isPro?: boolean;
+  socialLinks?: SocialLinkItem[];
+  dailyMood?: ProfileMoodState | null;
+  profileMusic?: ProfileMusicState | null;
+  friendsCount?: number;
+  friendshipStatus: FriendshipStatus;
+  isBlocked?: boolean;
+  collectionsCount: number;
+  postsCount: number;
+  commentsCount: number;
+  collections: Collection[];
+  posts: FeedPost[];
+  comments: Array<FeedComment & { postPreview?: string }>;
+}
+
+export interface UserCommentActivity extends FeedComment {
+  postPreview?: string;
+  postAuthorName?: string;
+  postAuthorUsername?: string | null;
+}
+
+export type FeedNotificationCategory = 'friendship' | 'comment' | 'like';
+
+export interface FeedNotification {
+  id: string;
+  type: 'friend_request' | 'friend_accepted' | 'post_like' | 'post_comment' | 'comment_like' | string;
+  category: FeedNotificationCategory;
+  title: string;
+  message: string;
+  postId?: string | null;
+  commentId?: string | null;
+  friendshipId?: string | null;
+  friendshipStatus?: FriendshipStatus;
+  postPreview?: string | null;
+  actor?: {
+    id: string;
+    name: string;
+    username?: string | null;
+    avatarUrl?: string | null;
+  } | null;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export type ChatWallpaperId =
+  | 'hearts-cream'
+  | 'gingham-rose'
+  | 'petals-blush'
+  | 'plaid-berry'
+  | 'stars-milk'
+  | 'solid-rose';
+
+export interface PrivateConversationSummary {
+  conversationId: string | null;
+  friend: {
+    id: string;
+    name: string;
+    username?: string | null;
+    avatarUrl?: string | null;
+    isPro?: boolean;
+  };
+  wallpaperId: ChatWallpaperId;
+  streakDays: number;
+  lastMessageAt?: string | null;
+  lastMessagePreview?: string | null;
+  unreadCount: number;
+  friendshipSince?: string | null;
+}
+
+export interface PrivateChatAttachment {
+  type: 'image' | 'link';
+  url: string;
+  title?: string;
+  imageUrl?: string;
+  isVideo?: boolean;
+}
+
+export interface PrivateChatMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  recipientId: string;
+  content: string;
+  attachment?: PrivateChatAttachment | null;
+  readAt?: string | null;
+  createdAt: string;
+}
 
 export type LibraryFilter = 'all' | 'collections' | 'links' | 'pinned' | 'tags';
 

@@ -211,7 +211,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           </div>
 
           {/* Yellow SAVING... pill */}
-          <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#FDC835] px-3.5 py-1 text-[11px] font-black tracking-wider text-black shadow-[1.5px_1.5px_0px_#000000] animate-pulse">
+          <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-[#F26398] px-3.5 py-1 text-[11px] font-black tracking-wider text-white shadow-[1.5px_1.5px_0px_#000000] animate-pulse">
             <Loader2 size={13} className="animate-spin text-black stroke-[3]" />
             <span>SAVING...</span>
           </div>
@@ -256,7 +256,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
         onMouseLeave={handleTouchCancel}
         onContextMenu={(e) => e.preventDefault()}
         className={`group relative flex flex-col justify-between overflow-visible rounded-2xl border-2.5 border-black bg-white shadow-[2.5px_2.5px_0px_#000000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none ${
-          isSelected ? 'ring-2.5 ring-[#FDC835] bg-amber-50/50' : ''
+          isSelected ? 'ring-2.5 ring-[#F26398] bg-pink-50/50' : ''
         }`}
       >
         {/* Selection Checkbox Overlay in Bulk Mode */}
@@ -264,7 +264,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           <div className="absolute top-2.5 left-2.5 z-20">
             <div
               className={`flex h-5 w-5 items-center justify-center rounded-full border-2 border-black shadow-xs transition-colors ${
-                isSelected ? 'bg-[#FDC835]' : 'bg-white'
+                isSelected ? 'bg-[#F26398]' : 'bg-white'
               }`}
             >
               {isSelected && <Check size={12} strokeWidth={3.2} className="text-black" />}
@@ -274,14 +274,14 @@ export const LinkCard: React.FC<LinkCardProps> = ({
 
         {/* NEW / NOVO Sticker Badge on the outer curved top-left corner */}
         {!isSelectMode && showNew && (
-          <span className="absolute -top-2.5 -left-2 z-20 rounded-md border-1.5 border-black bg-[#FFC436] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-black shadow-[2px_2px_0px_#000000] -rotate-6 pointer-events-none select-none">
+          <span className="absolute -top-2.5 -left-2 z-20 rounded-md border-1.5 border-black bg-[#F26398] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-[2px_2px_0px_#000000] -rotate-6 pointer-events-none select-none">
             {isBR ? 'NOVO' : 'NEW'}
           </span>
         )}
 
         {/* Pinned Badge on top-right */}
         {link.isPinned && (
-          <div className="absolute top-2.5 right-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-lg border-2 border-black bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000]">
+          <div className="absolute top-2.5 right-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-lg border-2 border-black bg-[#F26398] text-white shadow-[1.5px_1.5px_0px_#000000]">
             <Pin size={12} className="fill-black text-black" />
           </div>
         )}
@@ -403,7 +403,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
       onMouseLeave={handleTouchCancel}
       onContextMenu={(e) => e.preventDefault()}
       className={`group relative flex items-center justify-between gap-3 rounded-2xl border-2.5 border-black bg-white p-3 shadow-[2.5px_2.5px_0px_#000000] hover:translate-x-[-1px] hover:shadow-[3.5px_3.5px_0px_#000000] active:translate-x-[1px] active:shadow-[1px_1px_0px_#000000] cursor-pointer select-none transition-all ${
-        isSelected ? 'ring-2.5 ring-[#FDC835] bg-amber-50/50' : ''
+        isSelected ? 'ring-2.5 ring-[#F26398] bg-pink-50/50' : ''
       }`}
     >
       {/* Selection Checkbox */}
@@ -411,7 +411,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
         <div className="shrink-0">
           <div
             className={`flex h-5.5 w-5.5 items-center justify-center rounded-full border-2 border-black transition-colors ${
-              isSelected ? 'bg-[#FDC835]' : 'bg-white'
+              isSelected ? 'bg-[#F26398]' : 'bg-white'
             }`}
           >
             {isSelected && <Check size={13} strokeWidth={3.2} className="text-black" />}
@@ -435,7 +435,7 @@ export const LinkCard: React.FC<LinkCardProps> = ({
             }}
           />
         ) : (
-          <div className="tucky-fallback-thumb h-14 w-14 rounded-xl border-2 border-black bg-[#FAF6EE] flex items-center justify-center text-lg">
+          <div className="tucky-fallback-thumb h-14 w-14 rounded-xl border-2 border-black bg-[#FADCE8] flex items-center justify-center text-lg">
             🔗
           </div>
         )}
@@ -454,11 +454,11 @@ export const LinkCard: React.FC<LinkCardProps> = ({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 mb-0.5">
           {showNew && (
-            <span className="rounded-md border border-black bg-[#FDC835] px-1 text-[8px] font-black uppercase text-black">
+            <span className="rounded-md border border-black bg-[#F26398] px-1 text-[8px] font-black uppercase text-white">
               NEW
             </span>
           )}
-          {link.isPinned && <Pin size={10} className="fill-[#FDC835] text-black" />}
+          {link.isPinned && <Pin size={10} className="fill-[#F26398] text-black" />}
           <span className="text-[10px] font-bold text-neutral-500 truncate">
             {formatDomain()} · {intentionOpt.label} · {whenText}
           </span>
@@ -475,10 +475,10 @@ export const LinkCard: React.FC<LinkCardProps> = ({
               <Check size={10} strokeWidth={3} /> Fiz
             </span>
           )}
-          {link.tags.slice(0, 3).map((t) => (
+          {link.tags.slice(0, 3).map((t, idx) => (
             <span
-              key={t}
-              className="rounded-md border border-black/20 bg-amber-50 px-1.5 py-0.2 text-[8px] font-bold text-neutral-700"
+              key={`${t}-${idx}`}
+              className="rounded-md border border-black/20 bg-pink-50 px-1.5 py-0.2 text-[8px] font-bold text-neutral-700"
             >
               #{t}
             </span>

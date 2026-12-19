@@ -62,7 +62,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
       case 'IMPORTANT':
         return <span className="tucky-type-badge tucky-type-important px-2.5 py-1 rounded-lg text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300">IMPORTANTE</span>;
       case 'OFFER':
-        return <span className="tucky-type-badge tucky-type-offer px-2.5 py-1 rounded-lg text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">OFERTA PRO</span>;
+        return <span className="tucky-type-badge tucky-type-offer px-2.5 py-1 rounded-lg text-[10px] font-black bg-pink-100 text-pink-800 border border-pink-300">OFERTA PRO</span>;
       case 'MAINTENANCE':
         return <span className="tucky-type-badge tucky-type-maintenance px-2.5 py-1 rounded-lg text-[10px] font-black bg-orange-100 text-orange-800 border border-orange-300">MANUTENÇÃO</span>;
       case 'TIP':
@@ -83,7 +83,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-[#FFE600] shadow-[3px_3px_0px_#000000]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black bg-[#F26398] shadow-[3px_3px_0px_#000000]">
             <Megaphone size={22} className="text-black stroke-[2.5]" />
           </div>
           <div>
@@ -106,7 +106,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
             <div className="text-sm font-black text-rose-700 mb-2">{error}</div>
             <button
               onClick={() => announcementId && loadAnnouncementData(announcementId)}
-              className="px-4 py-2 rounded-2xl border-2 border-black bg-[#FFE600] text-xs font-black text-black shadow-[2px_2px_0px_#000000]"
+              className="px-4 py-2 rounded-2xl border-2 border-black bg-[#F26398] text-xs font-black text-white shadow-[2px_2px_0px_#000000]"
             >
               {isBR ? 'Tentar novamente' : 'Try again'}
             </button>
@@ -125,14 +125,14 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
 
             <h2 className="text-xl font-black text-neutral-900 leading-snug">{announcement.title}</h2>
 
-            <div className="p-5 rounded-2xl border-2 border-black bg-[#FAF6EE] text-xs sm:text-sm font-medium text-neutral-800 leading-relaxed whitespace-pre-wrap shadow-[inset_2px_2px_0px_rgba(0,0,0,0.05)]">
+            <div className="p-5 rounded-2xl border-2 border-black bg-[#FADCE8] text-xs sm:text-sm font-medium text-neutral-800 leading-relaxed whitespace-pre-wrap shadow-[inset_2px_2px_0px_rgba(0,0,0,0.05)]">
               {announcement.message}
             </div>
 
             <div className="pt-4 flex justify-end">
               <button
                 onClick={onClose}
-                className="w-full sm:w-auto rounded-2xl border-2 border-black bg-[#FFE600] px-6 py-3 text-xs font-black text-black shadow-[3px_3px_0px_#000000] hover:bg-[#FDD835] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                className="w-full sm:w-auto rounded-2xl border-2 border-black bg-[#F26398] px-6 py-3 text-xs font-black text-white shadow-[3px_3px_0px_#000000] hover:bg-[#F26398] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
               >
                 {isBR ? 'Entendido' : 'Got it'}
               </button>

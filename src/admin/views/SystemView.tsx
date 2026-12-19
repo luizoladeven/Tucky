@@ -87,7 +87,7 @@ export const SystemView: React.FC = () => {
         <div className="flex items-center gap-3">
           <div
             className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-black ${
-              isHealthy ? 'bg-emerald-100 text-emerald-800' : isDegraded ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
+              isHealthy ? 'bg-emerald-100 text-emerald-800' : isDegraded ? 'bg-pink-100 text-pink-800' : 'bg-rose-100 text-rose-800'
             } shadow-[2px_2px_0px_#000000]`}
           >
             <Activity size={24} />
@@ -100,7 +100,7 @@ export const SystemView: React.FC = () => {
                   isHealthy
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
                     : isDegraded
-                    ? 'border-amber-500 bg-amber-50 text-amber-700'
+                    ? 'border-pink-500 bg-pink-50 text-pink-700'
                     : 'border-rose-500 bg-rose-50 text-rose-700'
                 }`}
               >
@@ -128,7 +128,7 @@ export const SystemView: React.FC = () => {
           <button
             type="button"
             onClick={loadHealth}
-            className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#FFE600] px-3.5 py-2 text-xs font-black shadow-[2px_2px_0px_#000000] hover:bg-[#FDD835] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+            className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-[#F26398] px-3.5 py-2 text-xs font-black shadow-[2px_2px_0px_#000000] hover:bg-[#F26398] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
           >
             <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
             Testar Agora
@@ -146,7 +146,7 @@ export const SystemView: React.FC = () => {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center justify-between p-3.5 rounded-2xl border-2 border-black/10 bg-[#FAF6EE]">
+            <div className="flex items-center justify-between p-3.5 rounded-2xl border-2 border-black/10 bg-[#FADCE8]">
               <div>
                 <span className="text-xs font-bold text-neutral-600">Ping SQL (`SELECT 1`):</span>
                 <div className="text-2xl font-black text-neutral-900 mt-0.5">
@@ -158,7 +158,7 @@ export const SystemView: React.FC = () => {
                   health.postgres.pingLatencyMs < 200
                     ? 'bg-emerald-100 text-emerald-900'
                     : health.postgres.pingLatencyMs < 600
-                    ? 'bg-amber-100 text-amber-900'
+                    ? 'bg-pink-100 text-pink-900'
                     : 'bg-rose-100 text-rose-900'
                 }`}
               >
@@ -210,9 +210,9 @@ export const SystemView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl border-2 border-black bg-amber-50 text-amber-900">
-              <span className="text-[10px] font-bold text-amber-700 uppercase">Em Espera</span>
-              <div className="text-2xl font-black text-amber-900 mt-1">
+            <div className="p-3 rounded-2xl border-2 border-black bg-pink-50 text-pink-900">
+              <span className="text-[10px] font-bold text-pink-700 uppercase">Em Espera</span>
+              <div className="text-2xl font-black text-pink-900 mt-1">
                 {health.postgres.pool.waitingRequests}
               </div>
             </div>
@@ -234,7 +234,7 @@ export const SystemView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="p-3 rounded-2xl border-2 border-black bg-[#FAF6EE] text-center">
+          <div className="p-3 rounded-2xl border-2 border-black bg-[#FADCE8] text-center">
             <Users size={16} className="mx-auto text-neutral-600 mb-1" />
             <div className="text-xl font-black text-neutral-900">
               {health.postgres.tableRowCounts.users}
@@ -242,7 +242,7 @@ export const SystemView: React.FC = () => {
             <div className="text-[10px] font-bold text-neutral-500 uppercase mt-0.5">users</div>
           </div>
 
-          <div className="p-3 rounded-2xl border-2 border-black bg-[#FAF6EE] text-center">
+          <div className="p-3 rounded-2xl border-2 border-black bg-[#FADCE8] text-center">
             <Link2 size={16} className="mx-auto text-neutral-600 mb-1" />
             <div className="text-xl font-black text-neutral-900">
               {health.postgres.tableRowCounts.links}
@@ -250,7 +250,7 @@ export const SystemView: React.FC = () => {
             <div className="text-[10px] font-bold text-neutral-500 uppercase mt-0.5">links</div>
           </div>
 
-          <div className="p-3 rounded-2xl border-2 border-black bg-[#FAF6EE] text-center">
+          <div className="p-3 rounded-2xl border-2 border-black bg-[#FADCE8] text-center">
             <Folder size={16} className="mx-auto text-neutral-600 mb-1" />
             <div className="text-xl font-black text-neutral-900">
               {health.postgres.tableRowCounts.collections}
@@ -258,7 +258,7 @@ export const SystemView: React.FC = () => {
             <div className="text-[10px] font-bold text-neutral-500 uppercase mt-0.5">collections</div>
           </div>
 
-          <div className="p-3 rounded-2xl border-2 border-black bg-[#FAF6EE] text-center">
+          <div className="p-3 rounded-2xl border-2 border-black bg-[#FADCE8] text-center">
             <Tag size={16} className="mx-auto text-neutral-600 mb-1" />
             <div className="text-xl font-black text-neutral-900">
               {health.postgres.tableRowCounts.tags}
@@ -266,7 +266,7 @@ export const SystemView: React.FC = () => {
             <div className="text-[10px] font-bold text-neutral-500 uppercase mt-0.5">tags</div>
           </div>
 
-          <div className="p-3 rounded-2xl border-2 border-black bg-[#FAF6EE] text-center">
+          <div className="p-3 rounded-2xl border-2 border-black bg-[#FADCE8] text-center">
             <Monitor size={16} className="mx-auto text-neutral-600 mb-1" />
             <div className="text-xl font-black text-neutral-900">
               {health.postgres.tableRowCounts.userSessions}
@@ -274,7 +274,7 @@ export const SystemView: React.FC = () => {
             <div className="text-[10px] font-bold text-neutral-500 uppercase mt-0.5">sessions</div>
           </div>
 
-          <div className="p-3 rounded-2xl border-2 border-black bg-[#FAF6EE] text-center">
+          <div className="p-3 rounded-2xl border-2 border-black bg-[#FADCE8] text-center">
             <ScrollText size={16} className="mx-auto text-neutral-600 mb-1" />
             <div className="text-xl font-black text-neutral-900">
               {health.postgres.tableRowCounts.auditLogs}

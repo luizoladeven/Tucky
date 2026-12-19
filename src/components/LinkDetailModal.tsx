@@ -266,7 +266,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                 {/* Refreshing state overlay */}
                 {isRefreshing && (
                   <div className="absolute inset-0 bg-black/65 flex flex-col items-center justify-center gap-2 text-white z-20 backdrop-blur-xs">
-                    <RotateCw size={28} className="animate-spin text-[#FDC835]" />
+                    <RotateCw size={28} className="animate-spin text-[#F26398]" />
                     <span className="text-xs font-black tracking-wide">
                       {country === 'BR' ? 'Buscando nova pré-visualização...' : 'Fetching new preview...'}
                     </span>
@@ -340,7 +340,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                       />
                       <button
                         onClick={handleSaveTitle}
-                        className="p-2 rounded-xl border-2 border-black bg-[#FDC835] text-black shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
+                        className="p-2 rounded-xl border-2 border-black bg-[#F26398] text-white shadow-[1.5px_1.5px_0px_#000000] cursor-pointer"
                       >
                         <Check size={16} strokeWidth={3} />
                       </button>
@@ -388,7 +388,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
               )}
 
               {/* Intention, When, Status & Intention Note Editor */}
-              <div className="space-y-3 rounded-2xl border-2 border-black bg-[#FAF6EE] p-3.5">
+              <div className="space-y-3 rounded-2xl border-2 border-black bg-[#FADCE8] p-3.5">
                 {/* Quick Status Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -522,7 +522,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                       <button
                         type="button"
                         onClick={handleSaveAssociatedUrl}
-                        className="min-h-[38px] rounded-xl border-2 border-black bg-[#FDC835] px-3 py-1.5 text-xs font-black text-black cursor-pointer"
+                        className="min-h-[38px] rounded-xl border-2 border-black bg-[#F26398] px-3 py-1.5 text-xs font-black text-white cursor-pointer"
                       >
                         Salvar link
                       </button>
@@ -543,7 +543,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenExternal(link.url)}
-                    className="w-full flex items-center justify-start gap-2.5 rounded-2xl border-2.5 border-black bg-[#FDC835] px-4 py-3 text-xs sm:text-sm font-black text-neutral-900 shadow-[3px_3px_0px_#000000] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#ffcf3e] transition-all cursor-pointer"
+                    className="w-full flex items-center justify-start gap-2.5 rounded-2xl border-2.5 border-black bg-[#F26398] px-4 py-3 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0px_#000000] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-[1px_1px_0px_#000000] hover:bg-[#E04B83] transition-all cursor-pointer"
                     title="Abrir link original"
                   >
                     <ExternalLink size={18} strokeWidth={2.5} className="shrink-0 text-black" />
@@ -558,10 +558,10 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                   TAGS
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {link.tags.map((tag) => (
+                  {link.tags.map((tag, idx) => (
                     <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 rounded-lg border border-black/30 bg-amber-50 px-2 py-1 text-xs font-bold text-neutral-800"
+                      key={`${tag}-${idx}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-black/30 bg-pink-50 px-2 py-1 text-xs font-bold text-neutral-800"
                     >
                       #{tag}
                       <button
@@ -590,7 +590,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                       />
                       <button
                         onClick={handleAddTag}
-                        className="rounded-lg border border-black bg-[#FDC835] px-1.5 py-0.5 text-xs font-bold text-black"
+                        className="rounded-lg border border-black bg-[#F26398] px-1.5 py-0.5 text-xs font-bold text-white"
                       >
                         ✓
                       </button>
@@ -603,7 +603,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                       }}
                       className="inline-flex items-center gap-1 rounded-lg border border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-800 shadow-[1px_1px_0px_#000000] hover:bg-neutral-50 active:translate-x-[0.5px] active:translate-y-[0.5px] cursor-pointer"
                     >
-                      <Crown size={13} className="text-amber-500 fill-amber-500" />
+                      <Crown size={13} className="text-pink-500 fill-pink-500" />
                       <span>Add</span>
                     </button>
                   )}
@@ -631,7 +631,7 @@ export const LinkDetailModal: React.FC<LinkDetailModalProps> = ({
                     type="button"
                     onClick={() => onUpdateLink(link.id, { paperSticker: null })}
                     className={`flex h-10 shrink-0 items-center justify-center rounded-xl border-2 border-black px-2.5 text-[10px] font-black cursor-pointer ${
-                      !link.paperSticker ? 'bg-[#FDC835] text-black' : 'bg-white text-neutral-600'
+                      !link.paperSticker ? 'bg-[#F26398] text-white' : 'bg-white text-neutral-600'
                     }`}
                   >
                     {country === 'BR' ? 'Sem' : 'None'}

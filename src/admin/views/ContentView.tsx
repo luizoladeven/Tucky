@@ -222,7 +222,7 @@ export const ContentView: React.FC = () => {
           <button
             onClick={() => setSubTab('links')}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${
-              subTab === 'links' ? 'bg-[#FFE600] text-black shadow-[2px_2px_0px_#000000]' : 'text-neutral-600 hover:text-black'
+              subTab === 'links' ? 'bg-[#F26398] text-white shadow-[2px_2px_0px_#000000]' : 'text-neutral-600 hover:text-black'
             }`}
           >
             <ShieldAlert size={16} />
@@ -231,7 +231,7 @@ export const ContentView: React.FC = () => {
           <button
             onClick={() => setSubTab('blacklist')}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${
-              subTab === 'blacklist' ? 'bg-[#FFE600] text-black shadow-[2px_2px_0px_#000000]' : 'text-neutral-600 hover:text-black'
+              subTab === 'blacklist' ? 'bg-[#F26398] text-white shadow-[2px_2px_0px_#000000]' : 'text-neutral-600 hover:text-black'
             }`}
           >
             <Ban size={16} />
@@ -252,7 +252,7 @@ export const ContentView: React.FC = () => {
                   placeholder="Pesquisar por título, URL, domínio ou proprietário..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] pl-10 pr-4 py-2.5 text-sm font-bold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#FFE600]"
+                  className="w-full rounded-xl border-2 border-black bg-[#FADCE8] pl-10 pr-4 py-2.5 text-sm font-bold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#F26398]"
                 />
               </div>
 
@@ -264,7 +264,7 @@ export const ContentView: React.FC = () => {
                     const val = e.target.value;
                     setFilterFlagged(val === 'all' ? undefined : val === 'true');
                   }}
-                  className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-2.5 text-xs font-bold text-neutral-900 focus:outline-none"
+                  className="rounded-xl border-2 border-black bg-[#FADCE8] px-3 py-2.5 text-xs font-bold text-neutral-900 focus:outline-none"
                 >
                   <option value="all">Status: Todos</option>
                   <option value="true">⚠️ Apenas Sinalizados</option>
@@ -278,7 +278,7 @@ export const ContentView: React.FC = () => {
                     const val = e.target.value;
                     setFilterDeleted(val === 'active' ? undefined : val === 'true');
                   }}
-                  className="rounded-xl border-2 border-black bg-[#FAF6EE] px-3 py-2.5 text-xs font-bold text-neutral-900 focus:outline-none"
+                  className="rounded-xl border-2 border-black bg-[#FADCE8] px-3 py-2.5 text-xs font-bold text-neutral-900 focus:outline-none"
                 >
                   <option value="active">Visibilidade: Ativos</option>
                   <option value="true">🗑️ Apenas Excluídos (Soft Deleted)</option>
@@ -287,7 +287,7 @@ export const ContentView: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="flex items-center gap-2 rounded-xl border-2 border-black bg-[#FFE600] px-4 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all"
+                  className="flex items-center gap-2 rounded-xl border-2 border-black bg-[#F26398] px-4 py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all"
                 >
                   <RefreshCw size={14} />
                   Filtrar
@@ -315,13 +315,13 @@ export const ContentView: React.FC = () => {
                   <div
                     key={link.id}
                     className={`rounded-2xl border-2 border-black p-5 transition-all shadow-[4px_4px_0px_#000000] ${
-                      isDeleted ? 'bg-neutral-100 opacity-75' : link.isFlagged ? 'bg-[#FFFBEB]' : 'bg-white'
+                      isDeleted ? 'bg-neutral-100 opacity-75' : link.isFlagged ? 'bg-[#FFF5F9]' : 'bg-white'
                     }`}
                   >
                     <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                       <div className="space-y-2 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-lg border-2 border-black bg-[#FAF6EE] px-2 py-0.5 text-[10px] font-black text-neutral-800">
+                          <span className="rounded-lg border-2 border-black bg-[#FADCE8] px-2 py-0.5 text-[10px] font-black text-neutral-800">
                             {link.domain}
                           </span>
                           {link.isFlagged && (
@@ -337,7 +337,7 @@ export const ContentView: React.FC = () => {
                             </span>
                           )}
                           {link.isPinned && (
-                            <span className="rounded-lg border-2 border-black bg-[#FFE600] px-2 py-0.5 text-[10px] font-black text-black">
+                            <span className="rounded-lg border-2 border-black bg-[#F26398] px-2 py-0.5 text-[10px] font-black text-white">
                               Fixado
                             </span>
                           )}
@@ -357,8 +357,8 @@ export const ContentView: React.FC = () => {
                         </div>
 
                         {link.isFlagged && link.flagReason && (
-                          <div className="rounded-xl border-2 border-black bg-[#FEF3C2] p-3 text-xs font-bold text-amber-900 flex items-start gap-2">
-                            <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-700" />
+                          <div className="rounded-xl border-2 border-black bg-[#FEF3C2] p-3 text-xs font-bold text-pink-900 flex items-start gap-2">
+                            <AlertTriangle size={16} className="shrink-0 mt-0.5 text-pink-700" />
                             <div>
                               <span className="font-black">Motivo da Sinalização:</span> {link.flagReason}
                             </div>
@@ -385,7 +385,7 @@ export const ContentView: React.FC = () => {
                             setFlagReasonInput(link.flagReason || '');
                           }}
                           className={`flex items-center gap-1.5 rounded-xl border-2 border-black px-3 py-2 text-xs font-black shadow-[2px_2px_0px_#000000] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all ${
-                            link.isFlagged ? 'bg-[#D1FADF] text-black' : 'bg-[#FEF08A] text-black'
+                            link.isFlagged ? 'bg-[#D1FADF] text-black' : 'bg-[#FFD2E4] text-black'
                           }`}
                           title={link.isFlagged ? 'Remover Sinalização' : 'Sinalizar Link'}
                         >
@@ -440,7 +440,7 @@ export const ContentView: React.FC = () => {
                   placeholder="exemplo.com"
                   value={newDomain}
                   onChange={(e) => setNewDomain(e.target.value)}
-                  className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#FFE600]"
+                  className="w-full rounded-xl border-2 border-black bg-[#FADCE8] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#F26398]"
                   required
                 />
               </div>
@@ -452,7 +452,7 @@ export const ContentView: React.FC = () => {
                   placeholder="Ex: Disseminação de malware"
                   value={newDomainReason}
                   onChange={(e) => setNewDomainReason(e.target.value)}
-                  className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#FFE600]"
+                  className="w-full rounded-xl border-2 border-black bg-[#FADCE8] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#F26398]"
                 />
               </div>
 
@@ -460,7 +460,7 @@ export const ContentView: React.FC = () => {
                 <button
                   type="submit"
                   disabled={addingDomain}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#FFE600] px-4 py-2.5 text-xs font-black text-black shadow-[2px_2px_0px_#000000] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-50"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-[#F26398] px-4 py-2.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all disabled:opacity-50"
                 >
                   <Plus size={16} />
                   {addingDomain ? 'Bloqueando...' : 'Bloquear Domínio'}
@@ -485,7 +485,7 @@ export const ContentView: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b-2 border-black bg-[#FAF6EE]">
+                    <tr className="border-b-2 border-black bg-[#FADCE8]">
                       <th className="p-4 text-xs font-black text-neutral-900">Domínio Bloqueado</th>
                       <th className="p-4 text-xs font-black text-neutral-900">Motivo</th>
                       <th className="p-4 text-xs font-black text-neutral-900">Adicionado Por</th>
@@ -545,7 +545,7 @@ export const ContentView: React.FC = () => {
                 placeholder="Ex: Violação de diretrizes ou phishing"
                 value={flagReasonInput}
                 onChange={(e) => setFlagReasonInput(e.target.value)}
-                className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none"
+                className="w-full rounded-xl border-2 border-black bg-[#FADCE8] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none"
               />
             </div>
           )}
@@ -571,7 +571,7 @@ export const ContentView: React.FC = () => {
               placeholder="Ex: Solicitação do proprietário ou conteúdo ilegal"
               value={deleteReasonInput}
               onChange={(e) => setDeleteReasonInput(e.target.value)}
-              className="w-full rounded-xl border-2 border-black bg-[#FAF6EE] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none"
+              className="w-full rounded-xl border-2 border-black bg-[#FADCE8] px-4 py-2.5 text-sm font-bold text-neutral-900 focus:outline-none"
             />
           </div>
         </ConfirmModal>

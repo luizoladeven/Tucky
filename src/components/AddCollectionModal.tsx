@@ -9,7 +9,7 @@ import { useI18n } from '../context/I18nContext';
 interface AddCollectionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { name: string; color: string; icon: string; paperSticker?: string | null; id?: string; parentId?: string }) => void;
+  onSave: (data: { name: string; color: string; icon: string; paperSticker?: string | null; isPublic?: boolean; id?: string; parentId?: string }) => void;
   initialData?: Collection | null;
   parentCollection?: Collection | null;
 }
@@ -27,6 +27,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
   const [color, setColor] = useState(AVAILABLE_COLORS[0]);
   const [icon, setIcon] = useState('folder');
   const [paperSticker, setPaperSticker] = useState<string | null>(null);
+  const [isPublic, setIsPublic] = useState(false);
 
   useEffect(() => {
     if (initialData) {
@@ -34,11 +35,13 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
       setColor(initialData.color);
       setIcon(initialData.icon);
       setPaperSticker(initialData.paperSticker || null);
+      setIsPublic(Boolean(initialData.isPublic));
     } else {
       setName('');
       setColor(AVAILABLE_COLORS[Math.floor(Math.random() * 6)]);
       setIcon('folder');
       setPaperSticker(null);
+      setIsPublic(false);
     }
   }, [initialData, isOpen]);
 
@@ -58,6 +61,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
       color,
       icon,
       paperSticker: paperSticker || null,
+      isPublic: parentCollection ? Boolean(initialData?.isPublic) : isPublic,
       parentId: parentCollection ? parentCollection.id : (initialData?.parentId || undefined),
     });
     onClose();
@@ -224,7 +228,7 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
                     onClick={() => setPaperSticker(null)}
                     className={`flex h-11 shrink-0 items-center justify-center rounded-xl border-2 border-black px-2.5 text-[10px] font-black transition-all cursor-pointer ${
                       !paperSticker
-                        ? 'bg-[#FDC835] text-black shadow-[2px_2px_0px_#000000]'
+                        ? 'bg-[#F26398] text-white shadow-[2px_2px_0px_#000000]'
                         : 'bg-white text-neutral-600 hover:bg-neutral-50'
                     }`}
                   >
@@ -250,6 +254,41 @@ export const AddCollectionModal: React.FC<AddCollectionModalProps> = ({
                   })}
                 </div>
               </div>
+
+              {/* Public visibility toggle for root collections */}
+              {!parentCollection && !initialData?.parentId && (
+                <button
+                  type="button"
+                  onClick={() => setIsPublic((v) => !v)}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-black bg-[#FFF8FB] px-3.5 py-2.5 text-left shadow-[2px_2px_0px_#000000] cursor-pointer"
+                >
+                  <div>
+                    <div className="text-xs font-black text-neutral-900">
+                      {isBR ? 'Coleção pública no perfil' : 'Public collection on profile'}
+                    </div>
+                    <div className="text-[11px] font-semibold text-neutral-500">
+                      {isPublic
+                        ? isBR
+                          ? 'Aparece na aba Coleções do seu perfil.'
+                          : 'Shown on your public profile Collections tab.'
+                        : isBR
+                        ? 'Privada: visível apenas para você (a menos que publique no Feed).'
+                        : 'Private: visible only to you unless shared in Feed.'}
+                    </div>
+                  </div>
+                  <span
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black transition-colors ${
+                      isPublic ? 'bg-[#F26398]' : 'bg-neutral-200'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4.5 w-4.5 transform rounded-full border border-black bg-white transition-transform ${
+                        isPublic ? 'translate-x-5.5' : 'translate-x-1'
+                      }`}
+                    />
+                  </span>
+                </button>
+              )}
 
               {/* Submit Button */}
               <button

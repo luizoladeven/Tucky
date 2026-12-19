@@ -30,7 +30,7 @@ export const MobileFloatingMenu: React.FC<MobileFloatingMenuProps> = ({
       <div className="flex items-center gap-2 p-1.5 rounded-full border-3 border-black bg-white shadow-[4px_4px_0px_#111111]">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full border-2 border-black bg-[#FCF8ED] text-xs font-black text-neutral-900 active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full border-2 border-black bg-[#FADCE8] text-xs font-black text-neutral-900 active:scale-95 transition-all cursor-pointer"
         >
           {isOpen ? <X size={14} strokeWidth={3} /> : <span className="text-base font-mono">∷</span>}
           <span>{isBR ? 'Menu' : 'Menu'}</span>
@@ -38,7 +38,7 @@ export const MobileFloatingMenu: React.FC<MobileFloatingMenuProps> = ({
 
         <button
           onClick={onGetStarted}
-          className="flex items-center gap-1 px-4 py-2 rounded-full border-2 border-black bg-[#FFC400] text-xs font-black text-neutral-900 active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1 px-4 py-2 rounded-full border-2 border-black bg-[#F26398] text-xs font-black text-white active:scale-95 transition-all cursor-pointer"
         >
           <span>{isBR ? 'Começar' : 'Start'}</span>
           <ArrowRight size={14} strokeWidth={3} />
@@ -52,11 +52,11 @@ export const MobileFloatingMenu: React.FC<MobileFloatingMenuProps> = ({
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="fixed bottom-20 left-4 right-4 rounded-3xl border-3 border-black bg-[#FCF8ED] p-5 shadow-[8px_8px_0px_#111111] z-50 max-w-sm mx-auto"
+            className="fixed bottom-20 left-4 right-4 rounded-3xl border-3 border-black bg-[#FADCE8] p-5 shadow-[8px_8px_0px_#111111] z-50 max-w-sm mx-auto"
           >
             <div className="flex items-center justify-between pb-3 border-b-2 border-black mb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl border-2 border-black bg-[#FFC400] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl border-2 border-black bg-[#F26398] flex items-center justify-center">
                   <TuckyMascot size={20} expression="happy" />
                 </div>
                 <span className="text-sm font-black">Tucky</span>
