@@ -43,7 +43,6 @@ import {
   CoquetteBowAccent,
   DuotoneArrowLeftIcon,
   RareAnimatedSeal,
-  RareSealId,
   SOCIAL_PLATFORM_VISUALS,
   StopMotionLockIcon,
   StopMotionSocialIcon,
@@ -448,35 +447,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     ? `@${username.replace(/^@+/, '')}`
     : `@${(name || 'tucky').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'tucky'}`;
 
-  const rareSeals: { id: RareSealId; title: string; unlocked: boolean; onClick?: () => void }[] = [
-    {
-      id: 'pro-rose',
-      title: settings.isPro
-        ? isBR
-          ? 'Selo Tucky Pro Rose'
-          : 'Tucky Pro Rose Seal'
-        : isBR
-        ? 'Tucky Pro Rose (toque para desbloquear)'
-        : 'Tucky Pro Rose (tap to unlock)',
-      unlocked: Boolean(settings.isPro),
-      onClick: !settings.isPro ? onOpenPremium : undefined,
-    },
-    {
-      id: 'coquette-club',
-      title: isBR ? 'Selo Clube Coquette' : 'Coquette Club Seal',
-      unlocked: settings.theme === 'cozy-pink' || socialLinks.length > 0 || Boolean(bannerUrl),
-    },
-    {
-      id: 'collector',
-      title: isBR ? 'Selo Colecionadora' : 'Curator Seal',
-      unlocked: collections.length > 0,
-    },
-    {
-      id: 'achiever',
-      title: isBR ? 'Selo Realizadora' : 'Achiever Seal',
-      unlocked: completedFizCount > 0,
-    },
-  ];
+  const proSealTitle = settings.isPro
+    ? isBR
+      ? 'Tucky Pro'
+      : 'Tucky Pro'
+    : isBR
+    ? 'Tucky Pro (toque para desbloquear)'
+    : 'Tucky Pro (tap to unlock)';
 
   // Swipe right from Profile returns smoothly to Home
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -534,8 +511,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="px-4 sm:px-5 pt-4 space-y-4">
         {/* MAIN PROFILE HERO CARD (Structure inspired by reference, honors active Tucky theme) */}
         <div className="rounded-3xl border-3 border-black bg-white shadow-[5px_5px_0px_#000000] overflow-hidden">
-          {/* Cover Banner with TikTok-style Bottom Transparency Fade */}
-          <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-white">
+          {/* Cover Banner with TikTok-style Bottom Transparency Fade & Floating Edit Action */}
+          <div className="relative h-32 sm:h-38 w-full overflow-hidden bg-white">
             <div
               className="absolute inset-0"
               style={{
@@ -553,65 +530,50 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 />
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsEditing((v) => !v)}
+              className="absolute right-3 top-3 z-20 flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-black bg-white/95 px-3.5 py-1 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 transition-all cursor-pointer"
+            >
+              <Edit3 size={12.5} strokeWidth={2.5} />
+              <span>{isEditing ? (isBR ? 'Fechar' : 'Done') : (isBR ? 'Editar perfil' : 'Edit profile')}</span>
+            </button>
           </div>
 
-          {/* Avatar + "Editar perfil" Pill Row (NO Camera Icon Overlay on Avatar) */}
-          <div className="px-4 sm:px-5 pb-5 relative z-10">
-            <div className="flex items-end justify-between gap-2 -mt-11 mb-3">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="h-22 w-22 rounded-full border-3 border-black bg-[#FFE3EF] shadow-[3px_3px_0px_#000000] overflow-hidden shrink-0 ring-4 ring-white">
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt={name || 'Avatar'}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover pointer-events-none"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex items-center justify-center text-2xl font-black text-[#4A1D2F] bg-gradient-to-br from-[#FFD6E7] to-[#FF9BC2]">
-                      {(name || 'T').charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                </div>
-
-                {/* Fluffy White Cloud Thought Bubble beside Avatar */}
-                <div className="mb-3 hidden xs:block sm:block">
-                  <ProfileCloudThoughtBubble
-                    mood={dailyMood}
-                    isBR={isBR}
-                    onClick={() => {
-                      setMoodThoughtDraft(dailyMood.thought);
-                      setIsEditingMood(true);
-                      moodSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }}
+          {/* Avatar + Sculpted Thought Cloud Side-by-Side on ALL Screen Sizes */}
+          <div className="px-4 sm:px-5 pb-4 relative z-10">
+            <div className="flex items-center gap-5 -mt-11 mb-2.5">
+              <div className="h-20 w-20 sm:h-22 sm:w-22 rounded-full border-3 border-black bg-[#FFE3EF] shadow-[3px_3px_0px_#000000] overflow-hidden shrink-0 ring-4 ring-white">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={name || 'Avatar'}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover pointer-events-none"
                   />
-                </div>
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center text-2xl font-black text-[#4A1D2F] bg-gradient-to-br from-[#FFD6E7] to-[#FF9BC2]">
+                    {(name || 'T').charAt(0).toUpperCase()}
+                  </div>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setIsEditing((v) => !v)}
-                className="flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border-2 border-black bg-white px-4 py-1.5 text-xs font-black text-neutral-900 shadow-[2px_2px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none hover:bg-neutral-50 transition-all cursor-pointer"
-              >
-                <Edit3 size={13} strokeWidth={2.5} />
-                <span>{isEditing ? (isBR ? 'Fechar' : 'Done') : (isBR ? 'Editar perfil' : 'Edit profile')}</span>
-              </button>
+              {/* Fluffy Realistic Sculpted Cloud Thought Bubble RIGHT BESIDE Avatar */}
+              <div className="min-w-0 pt-2">
+                <ProfileCloudThoughtBubble
+                  mood={dailyMood}
+                  isBR={isBR}
+                  onClick={() => {
+                    setMoodThoughtDraft(dailyMood.thought);
+                    setIsEditingMood(true);
+                    moodSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }}
+                />
+              </div>
             </div>
 
-            {/* Mobile cloud bubble fallback on very narrow screens */}
-            <div className="mb-2.5 pl-4 sm:hidden">
-              <ProfileCloudThoughtBubble
-                mood={dailyMood}
-                isBR={isBR}
-                onClick={() => {
-                  setMoodThoughtDraft(dailyMood.thought);
-                  setIsEditingMood(true);
-                  moodSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }}
-              />
-            </div>
-
-            {/* Name + Animated Stop-Motion Lock (Icon Only) + Top Clickable Animated Social Icons */}
+            {/* Name + Lock + Social Icons */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <h1 className="text-xl font-black tracking-tight text-neutral-900 leading-tight truncate">
@@ -620,7 +582,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {isPrivate && <StopMotionLockIcon size={17} className="text-[#6B1237]" />}
               </div>
 
-              {/* Animated Clickable Social Link Icons Only (No Platform Text Names) */}
               {socialLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {socialLinks.map((item, idx) => {
@@ -644,27 +605,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               )}
             </div>
 
-            {/* @username + Rare Icon-Only Animated Seals Beside Username */}
-            <div className="mt-1 flex flex-wrap items-center gap-2">
+            {/* @username + Faceted Pro Diamond Seal + Mini Crystal Friends Badge (ALL Inline) */}
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <p className="text-xs font-bold text-neutral-500">{displayHandle}</p>
-              <div className="flex items-center gap-1.5">
-                {rareSeals
-                  .filter((s) => s.unlocked || s.id === 'pro-rose')
-                  .map((seal) => (
-                    <RareAnimatedSeal
-                      key={seal.id}
-                      sealId={seal.id}
-                      unlocked={seal.unlocked}
-                      size={22}
-                      title={seal.title}
-                      onClick={seal.onClick}
-                    />
-                  ))}
-              </div>
-            </div>
-
-            {/* Rare Pink & Gold Prism Friends Counter (Follower-style) */}
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <RareAnimatedSeal
+                sealId="pro-rose"
+                unlocked={Boolean(settings.isPro)}
+                size={20}
+                title={proSealTitle}
+                onClick={!settings.isPro ? onOpenPremium : undefined}
+              />
               <RareFriendsCounter
                 count={Math.max(mutualFriends.length, friendsCountServer)}
                 isBR={isBR}
@@ -676,20 +626,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               />
             </div>
 
-            {/* Bio */}
+            {/* Bio Directly Beneath @username */}
             {bio ? (
-              <p className="mt-3 text-xs sm:text-sm font-semibold leading-relaxed text-neutral-700 whitespace-pre-line">
+              <p className="mt-2 text-xs sm:text-sm font-semibold leading-relaxed text-neutral-700 whitespace-pre-line">
                 {bio}
               </p>
             ) : (
-              <p className="mt-3 text-xs font-medium text-neutral-400">
+              <p className="mt-2 text-xs font-medium text-neutral-400">
                 {isBR
                   ? 'Toque em Editar perfil para contar um pouco sobre você.'
                   : 'Tap Edit profile to share a short bio.'}
               </p>
             )}
 
-            {/* Retro Transparent MiniDisc / DVD 30s Music Widget near Bio */}
+            {/* Compact Transparent MiniDisc 30s Music Widget Directly Beneath Bio */}
             <ProfileMiniDiscPlayer
               music={profileMusic}
               isOwner

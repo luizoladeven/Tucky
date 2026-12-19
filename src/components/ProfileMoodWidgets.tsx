@@ -94,6 +94,7 @@ export const ProfileCloudThoughtBubble: React.FC<{
   isBR: boolean;
   onClick?: () => void;
 }> = ({ mood, isBR, onClick }) => {
+  const uid = React.useId().replace(/:/g, '');
   if (!mood || (!mood.thought?.trim() && !mood.mood)) return null;
   const meta = getMoodMeta(mood.mood);
   const text = mood.thought?.trim() || (isBR ? meta.labelPt : meta.labelEn);
@@ -103,45 +104,85 @@ export const ProfileCloudThoughtBubble: React.FC<{
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`tucky-cloud-bubble relative inline-flex max-w-[200px] sm:max-w-[240px] items-center gap-1.5 rounded-[22px] border-2 bg-white px-3 py-1.5 text-left transition-transform ${
+      className={`tucky-cloud-bubble relative inline-flex items-center pl-4 pr-4 pt-3.5 pb-3 max-w-[162px] sm:max-w-[232px] text-left transition-transform ${
         onClick ? 'cursor-pointer hover:scale-[1.03] active:scale-[0.98]' : ''
       }`}
       style={{
-        borderColor: meta.cloudTint,
-        boxShadow: `0 4px 12px ${meta.cloudTint}38, 0 2px 0 ${meta.cloudTint}`,
+        filter: `drop-shadow(0 4px 10px ${meta.cloudTint}44) drop-shadow(0 1.5px 0 ${meta.cloudTint}88)`,
       }}
       title={isBR ? 'Momento de hoje' : 'Today mood'}
     >
-      {/* Cute fluffy cloud bumps on top-left/top-right */}
+      {/* Realistic Sculpted Fluffy Cutout Cloud Backing with 3D Volume & Mood Tint */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 240 92"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <defs>
+          <linearGradient id={`tucky-cloud-vol-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="56%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor={meta.bg} />
+          </linearGradient>
+        </defs>
+        {/* Outer puffy cloud silhouette */}
+        <path
+          d="M36 74
+             C15 74 4 62 7 47
+             C9 35 20 27 33 29
+             C37 14 54 6 72 11
+             C82 2 106 1 122 10
+             C138 3 162 6 173 19
+             C188 15 207 21 213 34
+             C229 36 237 49 233 62
+             C229 73 214 78 197 76
+             C184 84 162 84 148 78
+             C131 86 105 86 89 78
+             C73 85 49 83 36 74 Z"
+          fill={`url(#tucky-cloud-vol-${uid})`}
+          stroke={meta.cloudTint}
+          strokeWidth="3.2"
+          strokeLinejoin="round"
+        />
+        {/* Soft inner top-puff highlight for plush 3D depth */}
+        <path
+          d="M44 26 C50 15 66 12 78 16 M102 10 C114 7 128 9 136 14 M176 24 C190 22 204 27 208 35"
+          stroke="#FFFFFF"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          opacity="0.95"
+        />
+      </svg>
+
+      {/* Puffy thought-trail droplets pointing toward the avatar on the left */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-2 left-4 h-3.5 w-5 rounded-full bg-white border-t-2 border-l-2"
-        style={{ borderColor: meta.cloudTint }}
+        className="pointer-events-none absolute -left-2.5 bottom-3 h-3 w-3 rounded-full border-1.5 shadow-xs"
+        style={{
+          background: `radial-gradient(circle at 30% 30%, #FFFFFF 35%, ${meta.bg} 100%)`,
+          borderColor: meta.cloudTint,
+        }}
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-2.5 left-8 h-4 w-6 rounded-full bg-white border-t-2 border-r-2"
-        style={{ borderColor: meta.cloudTint }}
-      />
-      {/* Thought trail dots leading toward avatar */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-2 bottom-2 h-2.5 w-2.5 rounded-full bg-white border-1.5"
-        style={{ borderColor: meta.cloudTint }}
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-4 bottom-0.5 h-1.5 w-1.5 rounded-full bg-white border"
-        style={{ borderColor: meta.cloudTint }}
+        className="pointer-events-none absolute -left-[18px] bottom-1 h-2 w-2 rounded-full border"
+        style={{
+          background: `radial-gradient(circle at 30% 30%, #FFFFFF 35%, ${meta.bg} 100%)`,
+          borderColor: meta.cloudTint,
+        }}
       />
 
       <span
-        className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
-        style={{ backgroundColor: meta.bg }}
+        className="relative z-10 mr-1.5 flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full border"
+        style={{
+          backgroundColor: meta.bg,
+          borderColor: `${meta.cloudTint}66`,
+        }}
       >
-        <MoodMiniIllustration moodId={mood.mood} size={17} />
+        <MoodMiniIllustration moodId={mood.mood} size={14} />
       </span>
-      <span className="relative z-10 min-w-0 line-clamp-2 text-[11px] font-black leading-tight text-[#4A1D2F]">
+      <span className="relative z-10 min-w-0 line-clamp-2 text-[10.5px] sm:text-[11px] font-black leading-tight text-[#4A1D2F]">
         {text}
       </span>
     </Tag>
@@ -160,24 +201,25 @@ export const RareFriendsCounter: React.FC<{
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`tucky-rare-friends-pill relative inline-flex items-center gap-2 overflow-hidden rounded-2xl border-2 border-[#4A1D2F] px-3 py-1.5 text-[#4A1D2F] ${
-        onClick ? 'cursor-pointer active:scale-95 transition-transform' : ''
+      aria-label={`${count} ${label}`}
+      title={`${count} ${label}`}
+      className={`tucky-rare-friends-crystal relative inline-flex items-center gap-1 overflow-hidden rounded-full border border-[#C03A70]/60 px-2 py-[2.5px] text-[#5B1734] ${
+        onClick ? 'cursor-pointer hover:brightness-105 active:scale-95 transition-all' : ''
       }`}
     >
-      <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#4A1D2F]/50 bg-white/85 shadow-inner">
-        <Users size={12} strokeWidth={2.6} className="text-[#4A1D2F]" />
+      <Users size={10.5} strokeWidth={2.5} className="relative z-10 text-[#C03A70] shrink-0" />
+      <span className="relative z-10 text-[10.5px] font-black tabular-nums leading-none">
+        {count}
       </span>
-      <span className="relative z-10 flex items-baseline gap-1">
-        <span className="text-sm font-black tabular-nums leading-none">{count}</span>
-        <span className="text-[10.5px] font-black uppercase tracking-wide opacity-90">{label}</span>
+      <span className="relative z-10 text-[9.5px] font-extrabold lowercase tracking-tight text-[#7A2347] leading-none">
+        {label}
       </span>
-      {/* Micro star accents inside prism counter */}
       <svg
         aria-hidden="true"
-        width="10"
-        height="10"
+        width="7"
+        height="7"
         viewBox="0 0 12 12"
-        className="relative z-10 shrink-0 text-white drop-shadow-[0_0_2px_rgba(242,99,152,0.85)]"
+        className="relative z-10 shrink-0 text-[#F26398]"
       >
         <path d="M6 0l1.4 4.6L12 6 7.4 7.4 6 12 4.6 7.4 0 6l4.6-1.4L6 0Z" fill="currentColor" />
       </svg>

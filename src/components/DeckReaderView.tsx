@@ -5,6 +5,7 @@ import { LinkItem, Collection, LinkIntention } from '../types';
 import { useI18n } from '../context/I18nContext';
 import { INTENTION_OPTIONS, getIntentionOption, getWhenLabel, isImageOnlyUrl } from '../utils/shareUtils';
 import { Paper2DIcon, isPaper2DIconId } from './Paper2DIcons';
+import { TuckyVideoPlayer } from './TuckyVideoPlayer';
 
 import { api } from '../services/api';
 
@@ -476,16 +477,18 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
         {/* Top Media / Auto-Playing Video Area (Autoplay strictly inside full-screen reader) */}
         <div className="relative aspect-[4/3] w-full bg-neutral-900 border-b-2.5 border-black overflow-hidden shrink-0">
           {canPlayActiveVideo && videoMedia.kind === 'direct' ? (
-            <video
-              ref={activeVideoRef}
+            <TuckyVideoPlayer
               key={`video-${link.id}-${videoMedia.src}`}
               src={videoMedia.src}
               poster={effectiveImageUrl}
+              isBR={isBR}
               autoPlay
-              muted={isMuted}
               loop
-              playsInline
-              onError={() => {
+              initialMuted={isMuted}
+              objectFit="cover"
+              containerClassName="w-full h-full"
+              externalVideoRef={activeVideoRef}
+              onFatalError={() => {
                 if (isInstagramUrl(link.url) && !resolvedState?.retried) {
                   setResolvedVideos((prev) => ({
                     ...prev,
@@ -498,9 +501,16 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                         setDirectVideoFailed(false);
                         setResolvedVideos((prev) => ({
                           ...prev,
-                          [link.id]: { videoUrl: res.videoUrl, imageUrl: res.imageUrl, status: 'ready', retried: true },
+                          [link.id]: {
+                            videoUrl: res.videoUrl,
+                            imageUrl: res.imageUrl,
+                            status: 'ready',
+                            retried: true,
+                          },
                         }));
-                        onUpdateLink?.(link.id, { videoUrl: res.videoUrl, isVideo: true }).catch(() => {});
+                        onUpdateLink?.(link.id, { videoUrl: res.videoUrl, isVideo: true }).catch(
+                          () => {}
+                        );
                       } else {
                         setDirectVideoFailed(true);
                         setResolvedVideos((prev) => ({
@@ -514,7 +524,6 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                   setDirectVideoFailed(true);
                 }
               }}
-              className="w-full h-full object-cover bg-black"
             />
           ) : canPlayActiveVideo &&
             (videoMedia.kind === 'youtube' ||
@@ -575,14 +584,14 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
             </div>
           )}
 
-          {/* Active Video Pause / Play & Mute Controls (Top Card) */}
-          {isTopCard && videoMedia ? (
+          {/* Active Video Pause / Play & Mute Controls (for Embeds / Fallbacks when not using TuckyVideoPlayer) */}
+          {isTopCard && videoMedia && !(canPlayActiveVideo && videoMedia.kind === 'direct') ? (
             <div
               className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 pointer-events-auto"
               onPointerDown={(e) => e.stopPropagation()}
             >
               {canPlayActiveVideo &&
-                (videoMedia.kind === 'direct' || videoMedia.kind === 'youtube' || videoMedia.kind === 'vimeo') && (
+                (videoMedia.kind === 'youtube' || videoMedia.kind === 'vimeo') && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -635,7 +644,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 </button>
               )}
             </div>
-          ) : (
+          ) : !isTopCard ? (
             link.isVideo && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="tucky-media-overlay-btn flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-black shadow-lg border-2 border-black">
@@ -643,7 +652,7 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
                 </div>
               </div>
             )
-          )}
+          ) : null}
 
           {/* 2D Paper Sticker on top-right of Deck Card */}
           {link.paperSticker && isPaper2DIconId(link.paperSticker) && (
@@ -652,8 +661,12 @@ export const DeckReaderView: React.FC<DeckReaderViewProps> = ({
             </div>
           )}
 
-          {/* Badges Bar (Bottom-Left: Platform & Collection) */}
-          <div className="absolute bottom-3 left-3 flex items-center gap-1.5 z-10 pointer-events-auto">
+          {/* Badges Bar (Top-Left when custom video player controls occupy bottom, otherwise Bottom-Left) */}
+          <div
+            className={`absolute left-3 flex items-center gap-1.5 z-10 pointer-events-auto ${
+              canPlayActiveVideo && videoMedia?.kind === 'direct' ? 'top-3' : 'bottom-3'
+            }`}
+          >
             {/* Platform pill */}
             <div className="tucky-deck-pill flex items-center gap-1.5 rounded-xl border-2 border-black bg-white px-2.5 py-1 text-xs font-black text-neutral-900 shadow-[1.5px_1.5px_0px_#000000]">
               {link.favicon ? (

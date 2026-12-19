@@ -4,13 +4,13 @@ import fs from 'fs';
 import path from 'path';
 import { z } from 'zod';
 import { requireUser } from '../middleware/auth.js';
-import { db } from '../db.js';
+import { db, normalizeProfileMusicRow, sanitizeProfileMusicPayload } from '../db.js';
 import { fetchUrlMetadata } from '../metadata.js';
 import { sendRealtimeEvent } from '../realtime.js';
 
 export const FEED_MEDIA_DIR = path.resolve(process.cwd(), 'data', 'feed-media');
 export const MAX_FEED_VIDEO_BYTES = 25 * 1024 * 1024;
-export const MAX_FEED_AUDIO_BYTES = 8 * 1024 * 1024;
+export const MAX_FEED_AUDIO_BYTES = 15 * 1024 * 1024;
 export const FEED_MEDIA_FILENAME_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(mp4|webm|mov|m4v|mp3|m4a|wav|ogg)$/i;
 
 export function getFeedVideoMimeType(filename: string): string {
@@ -45,7 +45,7 @@ function detectVideoFormat(buf: Buffer): { ext: 'mp4' | 'webm' | 'mov' | 'm4v'; 
   return null;
 }
 
-function detectAudioFormat(buf: Buffer): { ext: 'mp3' | 'm4a' | 'wav' | 'ogg'; mime: string } | null {
+export function detectAudioFormat(buf: Buffer): { ext: 'mp3' | 'm4a' | 'wav' | 'ogg'; mime: string } | null {
   if (!buf || buf.length < 12) return null;
   // ID3v2 header or MPEG frame sync (MP3)
   if (
@@ -531,6 +531,7 @@ function mapFeedPostRow(
     styledLink: r.styled_link || null,
     linkedCollection: r.linked_collection || null,
     mediaUrls: Array.isArray(r.media_urls) ? r.media_urls : [],
+    musicAttachment: normalizeProfileMusicRow(r.music_attachment),
     poll,
     likesCount: Number(r.likes_count || 0),
     commentsCount: Number(r.comments_count || 0),
@@ -705,7 +706,7 @@ feedRouter.post(
         return res.status(400).json({ error: 'Arquivo de áudio vazio ou inválido.' });
       }
       if (body.length > MAX_FEED_AUDIO_BYTES) {
-        return res.status(413).json({ error: 'O áudio deve ter no máximo 8 MB.' });
+        return res.status(413).json({ error: 'O áudio deve ter no máximo 15 MB.' });
       }
 
       const detected = detectAudioFormat(body);
@@ -900,6 +901,7 @@ const createPostSchema = z.object({
   styledLink: z.any().optional().nullable(),
   linkedCollection: z.any().optional().nullable(),
   mediaUrls: z.any().optional(),
+  musicAttachment: z.any().optional().nullable(),
   poll: z.any().optional().nullable(),
 });
 
@@ -918,18 +920,19 @@ feedRouter.post('/posts', async (req: Request, res: Response) => {
     const cleanStyledLink = await enrichYouTubeStyledLink(sanitizedStyledLink, cleanContent);
     const cleanCollection = sanitizeLinkedCollection(parsed.data.linkedCollection);
     const cleanMedia = sanitizeMediaUrls(parsed.data.mediaUrls);
+    const cleanMusic = sanitizeProfileMusicPayload(parsed.data.musicAttachment);
     const cleanPoll = sanitizePoll(parsed.data.poll);
 
-    if (!cleanContent && !cleanStyledLink && !cleanCollection && cleanMedia.length === 0 && !cleanPoll) {
-      return res.status(400).json({ error: 'Adicione texto, foto, coleção, link ou enquete para publicar.' });
+    if (!cleanContent && !cleanStyledLink && !cleanCollection && cleanMedia.length === 0 && !cleanMusic && !cleanPoll) {
+      return res.status(400).json({ error: 'Adicione texto, música, foto, coleção, link ou enquete para publicar.' });
     }
 
     const postId = `post-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
 
     await db.query(
       `INSERT INTO feed_posts (
-         id, user_id, content, audience, styled_link, linked_collection, media_urls, poll
-       ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb)`,
+         id, user_id, content, audience, styled_link, linked_collection, media_urls, music_attachment, poll
+       ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb)`,
       [
         postId,
         userId,
@@ -938,6 +941,7 @@ feedRouter.post('/posts', async (req: Request, res: Response) => {
         cleanStyledLink ? JSON.stringify(cleanStyledLink) : null,
         cleanCollection ? JSON.stringify(cleanCollection) : null,
         JSON.stringify(cleanMedia),
+        cleanMusic ? JSON.stringify(cleanMusic) : null,
         cleanPoll ? JSON.stringify(cleanPoll) : null,
       ]
     );
@@ -2071,33 +2075,7 @@ feedRouter.get('/users/:id/profile', async (req: Request, res: Response) => {
           }
         : null;
 
-    const profileMusic =
-      u.profile_music && typeof u.profile_music === 'object' && typeof u.profile_music.title === 'string'
-        ? {
-            sourceType: ['preset', 'url', 'upload', 'spotify'].includes(u.profile_music.sourceType)
-              ? u.profile_music.sourceType
-              : 'preset',
-            presetId: u.profile_music.presetId || null,
-            title: u.profile_music.title,
-            artist: typeof u.profile_music.artist === 'string' ? u.profile_music.artist : '',
-            audioUrl: typeof u.profile_music.audioUrl === 'string' ? u.profile_music.audioUrl : null,
-            coverUrl: typeof u.profile_music.coverUrl === 'string' ? u.profile_music.coverUrl : null,
-            startSec: Math.max(0, Number(u.profile_music.startSec || 0)),
-            durationSec: Number(u.profile_music.durationSec || 0) || undefined,
-            accentColor:
-              typeof u.profile_music.accentColor === 'string' ? u.profile_music.accentColor : undefined,
-            spotifyTrackId:
-              typeof u.profile_music.spotifyTrackId === 'string' ? u.profile_music.spotifyTrackId : null,
-            spotifyUri:
-              typeof u.profile_music.spotifyUri === 'string' ? u.profile_music.spotifyUri : null,
-            spotifyExternalUrl:
-              typeof u.profile_music.spotifyExternalUrl === 'string'
-                ? u.profile_music.spotifyExternalUrl
-                : null,
-            previewUrl:
-              typeof u.profile_music.previewUrl === 'string' ? u.profile_music.previewUrl : null,
-          }
-        : null;
+    const profileMusic = normalizeProfileMusicRow(u.profile_music);
 
     res.json({
       id: u.id,

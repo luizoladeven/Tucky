@@ -21,8 +21,7 @@ import {
   ProfileMoodState,
   ProfileMusicState,
   PublicUserProfile,
-  SpotifyStatusResponse,
-  SpotifyTrackItem,
+  TuckyMusicTrack,
   UrlMetadata,
   UserCommentActivity,
   UserReportRecord,
@@ -585,6 +584,7 @@ export const api = {
     styledLink?: FeedPost['styledLink'];
     linkedCollection?: FeedPost['linkedCollection'];
     mediaUrls?: FeedPost['mediaUrls'];
+    musicAttachment?: ProfileMusicState | null;
     poll?: { question: string; options: Array<string | { id: string; label: string; votes?: number }> } | null;
   }): Promise<FeedPost> {
     const res = await fetch(`${API_BASE}/feed/posts`, {
@@ -893,46 +893,41 @@ export const api = {
     return parseJsonResponse(res, 'Falha ao atualizar papel de parede');
   },
 
-  // =========================================================================
-  // Spotify Web API (App Client Credentials — Search & Suggestions)
-  // =========================================================================
-  async getSpotifyStatus(): Promise<SpotifyStatusResponse> {
-    const res = await fetch(`${API_BASE}/spotify/status`, {
+  // Tucky Music Catalog & User Submissions
+  async getTuckyMusicTracks(q?: string): Promise<TuckyMusicTrack[]> {
+    const query = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+    const res = await fetch(`${API_BASE}/music/tracks${query}`, { headers: getHeaders() });
+    const data = await parseJsonResponse<{ tracks: TuckyMusicTrack[] }>(
+      res,
+      'Falha ao carregar músicas do Tucky Music'
+    );
+    return Array.isArray(data.tracks) ? data.tracks : [];
+  },
+
+  async getMyTuckyMusicSubmissions(): Promise<TuckyMusicTrack[]> {
+    const res = await fetch(`${API_BASE}/music/my-submissions`, { headers: getHeaders() });
+    const data = await parseJsonResponse<{ submissions: TuckyMusicTrack[] }>(
+      res,
+      'Falha ao carregar envios para o Tucky Music'
+    );
+    return Array.isArray(data.submissions) ? data.submissions : [];
+  },
+
+  async submitTuckyMusicTrack(payload: {
+    title: string;
+    artist: string;
+    audioUrl: string;
+    coverUrl?: string | null;
+    durationSec?: number;
+    defaultStartSec?: number;
+    accentColor?: string;
+  }): Promise<{ track: TuckyMusicTrack; message: string }> {
+    const res = await fetch(`${API_BASE}/music/submissions`, {
+      method: 'POST',
       headers: getHeaders(),
+      body: JSON.stringify(payload),
     });
-    return parseJsonResponse(res, 'Falha ao verificar status do Spotify');
-  },
-
-  async getSpotifySuggestions(
-    vibe: 'all' | 'lofi' | 'pop' | 'indie' | 'rnb' = 'all'
-  ): Promise<{ vibe: string; tracks: SpotifyTrackItem[] }> {
-    const res = await fetch(
-      `${API_BASE}/spotify/suggestions?vibe=${encodeURIComponent(vibe)}`,
-      {
-        headers: getHeaders(),
-      }
-    );
-    return parseJsonResponse(res, 'Falha ao carregar sugestões do Spotify');
-  },
-
-  async searchSpotifyTracks(query: string): Promise<{ tracks: SpotifyTrackItem[] }> {
-    const res = await fetch(
-      `${API_BASE}/spotify/search?q=${encodeURIComponent(query)}`,
-      {
-        headers: getHeaders(),
-      }
-    );
-    return parseJsonResponse(res, 'Falha ao buscar músicas no Spotify');
-  },
-
-  async getSpotifyTrackById(id: string): Promise<{ track: SpotifyTrackItem }> {
-    const res = await fetch(
-      `${API_BASE}/spotify/tracks/${encodeURIComponent(id)}`,
-      {
-        headers: getHeaders(),
-      }
-    );
-    return parseJsonResponse(res, 'Falha ao carregar faixa do Spotify');
+    return parseJsonResponse(res, 'Falha ao enviar música para o Tucky Music');
   },
 };
 

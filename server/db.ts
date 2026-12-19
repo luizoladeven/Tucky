@@ -147,6 +147,95 @@ function mapLinkRow(r: any) {
   };
 }
 
+export function sanitizeProfileMusicPayload(raw: any) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rawSource = String(raw.sourceType || '');
+  const sourceType: 'tucky_music' | 'preset' | 'url' | 'upload' = [
+    'tucky_music',
+    'preset',
+    'url',
+    'upload',
+  ].includes(rawSource)
+    ? (rawSource as 'tucky_music' | 'preset' | 'url' | 'upload')
+    : raw.audioUrl
+    ? 'url'
+    : 'preset';
+
+  const safeUrl = (val?: string | null, allowDataImage = false) => {
+    if (!val || typeof val !== 'string') return null;
+    const t = val.trim();
+    if (!t) return null;
+    if (t.startsWith('/') && !t.startsWith('//')) return t.slice(0, 500);
+    if (allowDataImage && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(t) && t.length <= 1_200_000) {
+      return t;
+    }
+    try {
+      const parsed = new URL(t);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return t.slice(0, 1200);
+    } catch {}
+    return null;
+  };
+
+  const audioUrl = safeUrl(raw.audioUrl ?? raw.previewUrl, false);
+  if ((sourceType === 'url' || sourceType === 'upload' || sourceType === 'tucky_music') && !audioUrl && !raw.presetId) {
+    return null;
+  }
+
+  return {
+    sourceType,
+    trackId: raw.trackId ? String(raw.trackId).slice(0, 64) : null,
+    presetId: raw.presetId ? String(raw.presetId).slice(0, 48) : null,
+    title: String(raw.title || 'Faixa Tucky').trim().slice(0, 80) || 'Faixa Tucky',
+    artist: String(raw.artist || 'Tucky Music').trim().slice(0, 60) || 'Tucky Music',
+    audioUrl: sourceType === 'preset' ? audioUrl : audioUrl,
+    coverUrl: safeUrl(raw.coverUrl, true),
+    startSec: Math.max(0, Math.min(3600, Math.round(Number(raw.startSec || 0) * 10) / 10)),
+    durationSec: Number.isFinite(Number(raw.durationSec))
+      ? Math.max(0, Math.min(3600, Math.round(Number(raw.durationSec) * 10) / 10))
+      : undefined,
+    accentColor:
+      typeof raw.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.accentColor) && raw.accentColor !== '#1ED760'
+        ? raw.accentColor
+        : '#F26398',
+  };
+}
+
+export function normalizeProfileMusicRow(raw: any) {
+  if (!raw || typeof raw !== 'object' || typeof raw.title !== 'string') return null;
+  const rawSource = String(raw.sourceType || '');
+  const fallbackAudio =
+    typeof raw.audioUrl === 'string'
+      ? raw.audioUrl
+      : typeof raw.previewUrl === 'string'
+      ? raw.previewUrl
+      : null;
+  const sourceType: 'tucky_music' | 'preset' | 'url' | 'upload' = [
+    'tucky_music',
+    'preset',
+    'url',
+    'upload',
+  ].includes(rawSource)
+    ? (rawSource as 'tucky_music' | 'preset' | 'url' | 'upload')
+    : fallbackAudio
+    ? 'url'
+    : 'preset';
+  return {
+    sourceType,
+    trackId: typeof raw.trackId === 'string' ? raw.trackId : null,
+    presetId: raw.presetId || null,
+    title: raw.title,
+    artist: typeof raw.artist === 'string' ? raw.artist : '',
+    audioUrl: fallbackAudio,
+    coverUrl: typeof raw.coverUrl === 'string' ? raw.coverUrl : null,
+    startSec: Math.max(0, Number(raw.startSec || 0)),
+    durationSec: Number(raw.durationSec || 0) || undefined,
+    accentColor:
+      typeof raw.accentColor === 'string' && raw.accentColor !== '#1ED760'
+        ? raw.accentColor
+        : '#F26398',
+  };
+}
+
 export class StorageService {
   private pool: pg.Pool;
   public readonly isPooled: boolean;
@@ -1651,29 +1740,7 @@ export class StorageService {
           }
         : null;
 
-    const profileMusic =
-      r.profile_music && typeof r.profile_music === 'object' && typeof r.profile_music.title === 'string'
-        ? {
-            sourceType: ['preset', 'url', 'upload', 'spotify'].includes(r.profile_music.sourceType)
-              ? r.profile_music.sourceType
-              : 'preset',
-            presetId: r.profile_music.presetId || null,
-            title: r.profile_music.title,
-            artist: typeof r.profile_music.artist === 'string' ? r.profile_music.artist : '',
-            audioUrl: typeof r.profile_music.audioUrl === 'string' ? r.profile_music.audioUrl : null,
-            coverUrl: typeof r.profile_music.coverUrl === 'string' ? r.profile_music.coverUrl : null,
-            startSec: Math.max(0, Number(r.profile_music.startSec || 0)),
-            durationSec: Number(r.profile_music.durationSec || 0) || undefined,
-            accentColor:
-              typeof r.profile_music.accentColor === 'string' ? r.profile_music.accentColor : undefined,
-            spotifyTrackId:
-              typeof r.profile_music.spotifyTrackId === 'string' ? r.profile_music.spotifyTrackId : null,
-            spotifyUri: typeof r.profile_music.spotifyUri === 'string' ? r.profile_music.spotifyUri : null,
-            spotifyExternalUrl:
-              typeof r.profile_music.spotifyExternalUrl === 'string' ? r.profile_music.spotifyExternalUrl : null,
-            previewUrl: typeof r.profile_music.previewUrl === 'string' ? r.profile_music.previewUrl : null,
-          }
-        : null;
+    const profileMusic = normalizeProfileMusicRow(r.profile_music);
 
     return {
       id: r.id,
@@ -1727,10 +1794,6 @@ export class StorageService {
         startSec?: number;
         durationSec?: number;
         accentColor?: string;
-        spotifyTrackId?: string | null;
-        spotifyUri?: string | null;
-        spotifyExternalUrl?: string | null;
-        previewUrl?: string | null;
       } | null;
     }
   ) {
@@ -1835,74 +1898,11 @@ export class StorageService {
       if (data.profileMusic === null) {
         setClauses.push(`profile_music = NULL`);
       } else if (typeof data.profileMusic === 'object') {
-        const sourceType = ['preset', 'url', 'upload', 'spotify'].includes(String(data.profileMusic.sourceType || ''))
-          ? String(data.profileMusic.sourceType)
-          : 'preset';
-        const safeUrl = (raw?: string | null, allowDataImage = false) => {
-          if (!raw || typeof raw !== 'string') return null;
-          const t = raw.trim();
-          if (!t) return null;
-          if (t.startsWith('/') && !t.startsWith('//')) return t.slice(0, 500);
-          if (allowDataImage && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(t) && t.length <= 1_200_000) {
-            return t;
-          }
-          try {
-            const parsed = new URL(t);
-            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return t.slice(0, 1000);
-          } catch {}
-          return null;
-        };
-        const rawTrackId =
-          typeof data.profileMusic.spotifyTrackId === 'string'
-            ? data.profileMusic.spotifyTrackId.trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 64)
-            : '';
-        const rawSpotifyUri =
-          typeof data.profileMusic.spotifyUri === 'string' &&
-          /^spotify:track:[a-zA-Z0-9]{8,40}$/.test(data.profileMusic.spotifyUri.trim())
-            ? data.profileMusic.spotifyUri.trim()
-            : rawTrackId
-            ? `spotify:track:${rawTrackId}`
-            : null;
-        const safeSpotifyExternalUrl = (() => {
-          const checked = safeUrl(data.profileMusic.spotifyExternalUrl, false);
-          if (!checked) return rawTrackId ? `https://open.spotify.com/track/${rawTrackId}` : null;
-          try {
-            const u = new URL(checked);
-            return u.hostname === 'open.spotify.com' ? checked : null;
-          } catch {
-            return null;
-          }
-        })();
-        const safePreviewUrl = safeUrl(data.profileMusic.previewUrl, false);
-        const safeMusic = {
-          sourceType,
-          presetId: data.profileMusic.presetId ? String(data.profileMusic.presetId).slice(0, 48) : null,
-          title: String(data.profileMusic.title || 'Faixa Tucky').trim().slice(0, 80) || 'Faixa Tucky',
-          artist: String(data.profileMusic.artist || 'Perfil').trim().slice(0, 60) || 'Perfil',
-          audioUrl:
-            sourceType === 'preset'
-              ? null
-              : sourceType === 'spotify'
-              ? safePreviewUrl
-              : safeUrl(data.profileMusic.audioUrl, false),
-          coverUrl: safeUrl(data.profileMusic.coverUrl, true),
-          startSec: Math.max(0, Math.min(3600, Math.round(Number(data.profileMusic.startSec || 0) * 10) / 10)),
-          durationSec: Number.isFinite(Number(data.profileMusic.durationSec))
-            ? Math.max(0, Math.min(3600, Math.round(Number(data.profileMusic.durationSec) * 10) / 10))
-            : undefined,
-          accentColor:
-            typeof data.profileMusic.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.profileMusic.accentColor)
-              ? data.profileMusic.accentColor
-              : sourceType === 'spotify'
-              ? '#1ED760'
-              : '#F26398',
-          spotifyTrackId: sourceType === 'spotify' && rawTrackId ? rawTrackId : null,
-          spotifyUri: sourceType === 'spotify' ? rawSpotifyUri : null,
-          spotifyExternalUrl: sourceType === 'spotify' ? safeSpotifyExternalUrl : null,
-          previewUrl: sourceType === 'spotify' ? safePreviewUrl : null,
-        };
-        setClauses.push(`profile_music = $${idx++}::jsonb`);
-        values.push(JSON.stringify(safeMusic));
+        const safeMusic = sanitizeProfileMusicPayload(data.profileMusic);
+        if (safeMusic) {
+          setClauses.push(`profile_music = $${idx++}::jsonb`);
+          values.push(JSON.stringify(safeMusic));
+        }
       }
     }
 
@@ -2178,19 +2178,6 @@ export class StorageService {
         ADD COLUMN IF NOT EXISTS banner_url TEXT,
         ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE,
         ADD COLUMN IF NOT EXISTS social_links JSONB NOT NULL DEFAULT '[]'::jsonb;
-
-      CREATE TABLE IF NOT EXISTS spotify_tokens (
-        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-        spotify_user_id TEXT,
-        display_name TEXT,
-        product TEXT,
-        external_url TEXT,
-        scope TEXT NOT NULL DEFAULT '',
-        access_token TEXT NOT NULL,
-        refresh_token TEXT,
-        expires_at TIMESTAMPTZ NOT NULL,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
     `);
   }
 
@@ -2369,11 +2356,31 @@ export class StorageService {
 
       ALTER TABLE feed_posts
         ADD COLUMN IF NOT EXISTS engagement_score REAL NOT NULL DEFAULT 0,
-        ADD COLUMN IF NOT EXISTS recommendation_score REAL NOT NULL DEFAULT 0;
+        ADD COLUMN IF NOT EXISTS recommendation_score REAL NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS music_attachment JSONB;
 
       CREATE INDEX IF NOT EXISTS idx_feed_posts_recommendation
         ON feed_posts(recommendation_score DESC, engagement_score DESC, created_at DESC)
         WHERE deleted_at IS NULL;
+
+      CREATE TABLE IF NOT EXISTS tucky_music_tracks (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        artist TEXT NOT NULL,
+        cover_url TEXT,
+        audio_url TEXT NOT NULL,
+        duration_sec REAL NOT NULL DEFAULT 120,
+        default_start_sec REAL NOT NULL DEFAULT 0,
+        accent_color TEXT NOT NULL DEFAULT '#F26398',
+        status TEXT NOT NULL DEFAULT 'pending',
+        submitted_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        reviewed_by_admin_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        reviewed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_tucky_music_status ON tucky_music_tracks(status, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_tucky_music_submitter ON tucky_music_tracks(submitted_by_user_id, created_at DESC);
 
       CREATE TABLE IF NOT EXISTS feed_media (
         id TEXT PRIMARY KEY,
@@ -2758,79 +2765,6 @@ export class StorageService {
       imported++;
     }
     return imported;
-  }
-
-  async getSpotifyToken(userId: string) {
-    const res = await this.query(
-      `SELECT user_id, spotify_user_id, display_name, product, external_url, scope,
-              access_token, refresh_token, expires_at, updated_at
-       FROM spotify_tokens
-       WHERE user_id = $1
-       LIMIT 1`,
-      [userId]
-    );
-    if (res.rows.length === 0) return null;
-    const r = res.rows[0];
-    return {
-      userId: r.user_id as string,
-      spotifyUserId: (r.spotify_user_id as string) || '',
-      displayName: (r.display_name as string) || 'Spotify',
-      product: (r.product as string) || 'free',
-      externalUrl: (r.external_url as string) || 'https://open.spotify.com',
-      scope: (r.scope as string) || '',
-      accessToken: r.access_token as string,
-      refreshToken: (r.refresh_token as string) || null,
-      expiresAt: new Date(r.expires_at).getTime(),
-      updatedAt: new Date(r.updated_at).toISOString(),
-    };
-  }
-
-  async upsertSpotifyToken(
-    userId: string,
-    data: {
-      spotifyUserId: string;
-      displayName: string;
-      product: string;
-      externalUrl: string;
-      scope: string;
-      accessToken: string;
-      refreshToken?: string | null;
-      expiresAt: number;
-    }
-  ) {
-    await this.ensureUser(userId);
-    await this.query(
-      `INSERT INTO spotify_tokens (
-         user_id, spotify_user_id, display_name, product, external_url, scope,
-         access_token, refresh_token, expires_at, updated_at
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
-       ON CONFLICT (user_id) DO UPDATE SET
-         spotify_user_id = EXCLUDED.spotify_user_id,
-         display_name = EXCLUDED.display_name,
-         product = EXCLUDED.product,
-         external_url = EXCLUDED.external_url,
-         scope = EXCLUDED.scope,
-         access_token = EXCLUDED.access_token,
-         refresh_token = COALESCE(EXCLUDED.refresh_token, spotify_tokens.refresh_token),
-         expires_at = EXCLUDED.expires_at,
-         updated_at = NOW()`,
-      [
-        userId,
-        data.spotifyUserId,
-        data.displayName,
-        data.product,
-        data.externalUrl,
-        data.scope,
-        data.accessToken,
-        data.refreshToken || null,
-        new Date(data.expiresAt),
-      ]
-    );
-  }
-
-  async deleteSpotifyToken(userId: string) {
-    await this.query(`DELETE FROM spotify_tokens WHERE user_id = $1`, [userId]);
   }
 }
 

@@ -17,6 +17,7 @@ import { AnnouncementsView } from './views/AnnouncementsView';
 import { ReviewsAdminView } from './views/ReviewsAdminView';
 import { BlogAdminView } from './views/BlogAdminView';
 import { TuckyNotesAdminView } from './views/TuckyNotesAdminView';
+import { TuckyMusicAdminView } from './views/TuckyMusicAdminView';
 
 interface AdminAppProps {
   onExitAdmin: () => void;
@@ -48,19 +49,27 @@ export default function AdminApp({
     if (path.startsWith('/admin/reviews')) return 'reviews';
     if (path.startsWith('/admin/blog')) return 'blog';
     if (path.startsWith('/admin/notes')) return 'notes';
+    if (path.startsWith('/admin/music')) return 'music';
     return 'overview';
   });
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Unread feedback count state and polling for Admin Panel Indicator
+  // Unread feedback count & pending Tucky Music count
   const [unreadFeedbacksCount, setUnreadFeedbacksCount] = useState<number>(0);
+  const [pendingMusicCount, setPendingMusicCount] = useState<number>(0);
 
   const fetchUnreadCount = useCallback(async () => {
     try {
-      const res = await adminApi.getFeedbacks({ limit: 1 });
-      setUnreadFeedbacksCount(res.unreadTotal || 0);
+      const [fbRes, musicRes] = await Promise.all([
+        adminApi.getFeedbacks({ limit: 1 }),
+        adminApi.getMusicTracks({ status: 'pending' }).catch(() => null),
+      ]);
+      setUnreadFeedbacksCount(fbRes.unreadTotal || 0);
+      if (musicRes?.counts) {
+        setPendingMusicCount(musicRes.counts.pending || 0);
+      }
     } catch (err) {
       console.error('Failed to fetch admin unread feedbacks count:', err);
     }
@@ -129,6 +138,7 @@ export default function AdminApp({
       else if (path.startsWith('/admin/reviews')) setCurrentTab('reviews');
       else if (path.startsWith('/admin/blog')) setCurrentTab('blog');
       else if (path.startsWith('/admin/notes')) setCurrentTab('notes');
+      else if (path.startsWith('/admin/music')) setCurrentTab('music');
       else if (path.startsWith('/admin')) setCurrentTab('overview');
       else {
         onExitAdmin();
@@ -254,6 +264,7 @@ export default function AdminApp({
         isOpenMobile={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
         unreadFeedbackCount={unreadFeedbacksCount}
+        pendingMusicCount={pendingMusicCount}
       />
 
       {/* Main Content Area */}
@@ -278,6 +289,9 @@ export default function AdminApp({
           {currentTab === 'reviews' && <ReviewsAdminView />}
           {currentTab === 'blog' && <BlogAdminView />}
           {currentTab === 'notes' && <TuckyNotesAdminView />}
+          {currentTab === 'music' && (
+            <TuckyMusicAdminView onPendingCountChange={setPendingMusicCount} />
+          )}
         </main>
       </div>
     </div>

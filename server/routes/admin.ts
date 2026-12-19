@@ -1,10 +1,16 @@
-import { Router, Request, Response } from 'express';
+import express, { Router, Request, Response } from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { requireAdmin, requireSuperAdmin } from '../middleware/auth.js';
 import { adminRateLimiter } from '../middleware/rateLimit.js';
 import { adminService } from '../services/adminService.js';
 import { announcementService } from '../services/announcementService.js';
 import { reviewService } from '../services/reviewService.js';
 import { notesCatalogService } from '../services/notesCatalogService.js';
+import { db } from '../db.js';
+import { FEED_MEDIA_DIR, detectAudioFormat } from './feed.js';
+import { mapTuckyMusicRow, sanitizeMusicMediaUrl } from './music.js';
 
 export const adminRouter = Router();
 
@@ -937,6 +943,321 @@ adminRouter.delete('/notes/themes/:id', requireAdmin, async (req: Request, res: 
     res.status(status).json({ error: err.message || 'Erro ao remover tema' });
   }
 });
+
+/**
+ * TUCKY MUSIC STUDIO & CURATION (/api/admin/music/*)
+ */
+adminRouter.post(
+  '/music/upload-audio',
+  requireAdmin,
+  express.raw({
+    type: () => true,
+    limit: '16mb',
+  }),
+  async (req: Request, res: Response) => {
+    try {
+      const body = req.body;
+      if (!Buffer.isBuffer(body) || body.length === 0) {
+        return res.status(400).json({ error: 'Arquivo de áudio vazio ou inválido.' });
+      }
+      if (body.length > 16 * 1024 * 1024) {
+        return res.status(413).json({ error: 'O áudio deve ter no máximo 16 MB.' });
+      }
+
+      const detected = detectAudioFormat(body);
+      if (!detected) {
+        return res.status(415).json({ error: 'Formato não suportado. Use MP3, M4A, WAV ou OGG.' });
+      }
+
+      const rawDuration = Number(req.headers['x-audio-duration']);
+      const safeDuration =
+        Number.isFinite(rawDuration) && rawDuration > 0
+          ? Math.min(3600, Math.round(rawDuration * 10) / 10)
+          : 120;
+
+      const filename = `${crypto.randomUUID()}.${detected.ext}`;
+      await db.query(
+        `INSERT INTO feed_media (id, user_id, mime_type, size_bytes, duration_sec, data)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (id) DO NOTHING`,
+        [filename, req.user!.id, detected.mime, body.length, safeDuration, body]
+      );
+
+      try {
+        await fs.promises.mkdir(FEED_MEDIA_DIR, { recursive: true });
+        const targetPath = path.resolve(FEED_MEDIA_DIR, filename);
+        if (targetPath.startsWith(FEED_MEDIA_DIR + path.sep)) {
+          await fs.promises.writeFile(targetPath, body);
+        }
+      } catch {}
+
+      res.status(201).json({
+        url: `/api/feed/media/${filename}`,
+        type: 'audio',
+        durationSec: safeDuration,
+        mimeType: detected.mime,
+      });
+    } catch (err: any) {
+      console.error('[Admin Music Upload Error]:', err);
+      res.status(500).json({ error: 'Falha ao salvar o arquivo de áudio.' });
+    }
+  }
+);
+
+adminRouter.get('/music/tracks', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const statusFilter = typeof req.query.status === 'string' ? req.query.status.trim() : 'all';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+
+    const params: any[] = [];
+    const where: string[] = [];
+
+    if (['pending', 'approved', 'rejected'].includes(statusFilter)) {
+      params.push(statusFilter);
+      where.push(`t.status = $${params.length}`);
+    }
+    if (q) {
+      params.push(`%${q}%`);
+      where.push(`(LOWER(t.title) LIKE $${params.length} OR LOWER(t.artist) LIKE $${params.length})`);
+    }
+
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+
+    const [tracksRes, countsRes] = await Promise.all([
+      db.query(
+        `SELECT t.*,
+                u.name AS submitter_name,
+                u.email AS submitter_email,
+                u.username AS submitter_username
+         FROM tucky_music_tracks t
+         LEFT JOIN users u ON u.id = t.submitted_by_user_id
+         ${whereSql}
+         ORDER BY
+           CASE WHEN t.status = 'pending' THEN 0 WHEN t.status = 'approved' THEN 1 ELSE 2 END ASC,
+           t.created_at DESC
+         LIMIT 250`,
+        params
+      ),
+      db.query(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE status = 'pending')::int AS pending,
+           COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+           COUNT(*) FILTER (WHERE status = 'rejected')::int AS rejected
+         FROM tucky_music_tracks`
+      ),
+    ]);
+
+    const c = countsRes.rows[0] || {};
+    res.json({
+      tracks: tracksRes.rows.map(mapTuckyMusicRow),
+      counts: {
+        all: Number(c.total || 0),
+        pending: Number(c.pending || 0),
+        approved: Number(c.approved || 0),
+        rejected: Number(c.rejected || 0),
+      },
+    });
+  } catch (err: any) {
+    console.error('[Admin List Music Tracks Error]:', err);
+    res.status(500).json({ error: 'Erro ao carregar catálogo do Tucky Music.' });
+  }
+});
+
+adminRouter.post('/music/tracks', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const title = String(req.body?.title || '').trim().slice(0, 80);
+    const artist = String(req.body?.artist || '').trim().slice(0, 60);
+    const audioUrl = sanitizeMusicMediaUrl(req.body?.audioUrl, false);
+    const coverUrl = req.body?.coverUrl ? sanitizeMusicMediaUrl(req.body.coverUrl, true) : null;
+    const durationSec = Math.max(5, Math.min(3600, Math.round(Number(req.body?.durationSec || 120))));
+    const defaultStartSec = Math.max(
+      0,
+      Math.min(Math.max(0, durationSec - 5), Math.round(Number(req.body?.defaultStartSec || 0)))
+    );
+    const accentColor =
+      typeof req.body?.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(req.body.accentColor)
+        ? req.body.accentColor
+        : '#F26398';
+
+    if (!title || !artist || !audioUrl) {
+      return res.status(400).json({ error: 'Título, artista e áudio são obrigatórios.' });
+    }
+
+    const trackId = `tmus-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+    const inserted = await db.query(
+      `INSERT INTO tucky_music_tracks (
+         id, title, artist, cover_url, audio_url, duration_sec, default_start_sec, accent_color,
+         status, submitted_by_user_id, reviewed_by_admin_id, reviewed_at, created_at, updated_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'approved', $9, $9, NOW(), NOW(), NOW())
+       RETURNING *`,
+      [trackId, title, artist, coverUrl, audioUrl, durationSec, defaultStartSec, accentColor, req.user!.id]
+    );
+
+    await db.query(
+      `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, created_at)
+       VALUES ($1, $2, 'TUCKY_MUSIC_PUBLISH', 'tucky_music', $3, $4::jsonb, NOW())`,
+      [
+        `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+        req.user!.id,
+        trackId,
+        JSON.stringify({ title, artist }),
+      ]
+    ).catch(() => {});
+
+    res.status(201).json({ success: true, track: mapTuckyMusicRow(inserted.rows[0]) });
+  } catch (err: any) {
+    console.error('[Admin Publish Music Track Error]:', err);
+    res.status(500).json({ error: 'Erro ao publicar música no Tucky Music.' });
+  }
+});
+
+adminRouter.patch('/music/tracks/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const trackId = String(req.params.id || '').trim();
+    const existingRes = await db.query(`SELECT * FROM tucky_music_tracks WHERE id = $1 LIMIT 1`, [trackId]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Música não encontrada.' });
+    }
+
+    const setClauses: string[] = [];
+    const values: any[] = [trackId];
+    let idx = 2;
+
+    if (typeof req.body?.title === 'string') {
+      const title = req.body.title.trim().slice(0, 80);
+      if (!title) return res.status(400).json({ error: 'Título não pode ficar vazio.' });
+      setClauses.push(`title = $${idx++}`);
+      values.push(title);
+    }
+    if (typeof req.body?.artist === 'string') {
+      const artist = req.body.artist.trim().slice(0, 60);
+      if (!artist) return res.status(400).json({ error: 'Artista não pode ficar vazio.' });
+      setClauses.push(`artist = $${idx++}`);
+      values.push(artist);
+    }
+    if (req.body?.coverUrl !== undefined) {
+      const coverUrl = req.body.coverUrl ? sanitizeMusicMediaUrl(req.body.coverUrl, true) : null;
+      setClauses.push(`cover_url = $${idx++}`);
+      values.push(coverUrl);
+    }
+    if (typeof req.body?.audioUrl === 'string' && req.body.audioUrl.trim()) {
+      const audioUrl = sanitizeMusicMediaUrl(req.body.audioUrl, false);
+      if (!audioUrl) return res.status(400).json({ error: 'URL de áudio inválida.' });
+      setClauses.push(`audio_url = $${idx++}`);
+      values.push(audioUrl);
+    }
+    if (req.body?.durationSec !== undefined) {
+      const durationSec = Math.max(5, Math.min(3600, Math.round(Number(req.body.durationSec) || 120)));
+      setClauses.push(`duration_sec = $${idx++}`);
+      values.push(durationSec);
+    }
+    if (req.body?.defaultStartSec !== undefined) {
+      const defaultStartSec = Math.max(0, Math.min(3600, Math.round(Number(req.body.defaultStartSec) || 0)));
+      setClauses.push(`default_start_sec = $${idx++}`);
+      values.push(defaultStartSec);
+    }
+    if (typeof req.body?.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(req.body.accentColor)) {
+      setClauses.push(`accent_color = $${idx++}`);
+      values.push(req.body.accentColor);
+    }
+    let nextStatus: string | null = null;
+    if (typeof req.body?.status === 'string' && ['pending', 'approved', 'rejected'].includes(req.body.status)) {
+      nextStatus = req.body.status;
+      setClauses.push(`status = $${idx++}`);
+      values.push(nextStatus);
+      setClauses.push(`reviewed_by_admin_id = $${idx++}`);
+      values.push(req.user!.id);
+      setClauses.push(`reviewed_at = NOW()`);
+    }
+
+    if (setClauses.length === 0) {
+      return res.json({ success: true, track: mapTuckyMusicRow(existingRes.rows[0]) });
+    }
+
+    setClauses.push(`updated_at = NOW()`);
+
+    const updated = await db.query(
+      `UPDATE tucky_music_tracks
+       SET ${setClauses.join(', ')}
+       WHERE id = $1
+       RETURNING *`,
+      values
+    );
+
+    const hydrated = await db.query(
+      `SELECT t.*,
+              u.name AS submitter_name,
+              u.email AS submitter_email,
+              u.username AS submitter_username
+       FROM tucky_music_tracks t
+       LEFT JOIN users u ON u.id = t.submitted_by_user_id
+       WHERE t.id = $1`,
+      [trackId]
+    );
+
+    const action =
+      nextStatus === 'approved'
+        ? 'TUCKY_MUSIC_APPROVE'
+        : nextStatus === 'rejected'
+        ? 'TUCKY_MUSIC_REJECT'
+        : 'TUCKY_MUSIC_UPDATE';
+
+    await db.query(
+      `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, created_at)
+       VALUES ($1, $2, $3, 'tucky_music', $4, $5::jsonb, NOW())`,
+      [
+        `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+        req.user!.id,
+        action,
+        trackId,
+        JSON.stringify({
+          title: updated.rows[0].title,
+          artist: updated.rows[0].artist,
+          status: updated.rows[0].status,
+        }),
+      ]
+    ).catch(() => {});
+
+    res.json({
+      success: true,
+      track: mapTuckyMusicRow(hydrated.rows[0] || updated.rows[0]),
+    });
+  } catch (err: any) {
+    console.error('[Admin Update Music Track Error]:', err);
+    res.status(500).json({ error: 'Erro ao atualizar música.' });
+  }
+});
+
+adminRouter.delete('/music/tracks/:id', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const trackId = String(req.params.id || '').trim();
+    const deleted = await db.query(
+      `DELETE FROM tucky_music_tracks WHERE id = $1 RETURNING id, title, artist`,
+      [trackId]
+    );
+    if (deleted.rows.length === 0) {
+      return res.status(404).json({ error: 'Música não encontrada.' });
+    }
+
+    await db.query(
+      `INSERT INTO admin_audit_logs (id, admin_id, action, target_type, target_id, details, created_at)
+       VALUES ($1, $2, 'TUCKY_MUSIC_DELETE', 'tucky_music', $3, $4::jsonb, NOW())`,
+      [
+        `log_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+        req.user!.id,
+        trackId,
+        JSON.stringify({ title: deleted.rows[0].title, artist: deleted.rows[0].artist }),
+      ]
+    ).catch(() => {});
+
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('[Admin Delete Music Track Error]:', err);
+    res.status(500).json({ error: 'Erro ao remover música.' });
+  }
+});
+
 
 
 

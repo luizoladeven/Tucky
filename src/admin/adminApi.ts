@@ -17,8 +17,9 @@ import {
   AdminNoteBannerItem,
   AdminNoteThemeItem,
   NotesCatalogStatus,
+  AdminMusicTracksResponse,
 } from './types';
-import { AuthUser, UserRole, UserAccountStatus } from '../types';
+import { AuthUser, UserRole, UserAccountStatus, TuckyMusicTrack } from '../types';
 
 const ADMIN_API_BASE = '/api/admin';
 
@@ -789,6 +790,87 @@ export const adminApi = {
       headers: getAdminHeaders(),
     });
     return handleResponse<{ success: boolean }>(res, 'Falha ao remover tema');
+  },
+
+  /**
+   * Tucky Music Studio & Curation
+   */
+  async uploadMusicAudio(
+    file: File,
+    durationSec: number
+  ): Promise<{ url: string; type: 'audio'; durationSec: number; mimeType: string }> {
+    const authHeaders = getAdminHeaders();
+    const headers: Record<string, string> = {
+      'Content-Type': file.type || 'audio/mpeg',
+      'X-Audio-Duration': String(Math.round((durationSec || 0) * 10) / 10),
+    };
+    if (authHeaders['Authorization']) headers['Authorization'] = authHeaders['Authorization'];
+    if (authHeaders['x-user-id']) headers['x-user-id'] = authHeaders['x-user-id'];
+
+    const res = await fetch(`${ADMIN_API_BASE}/music/upload-audio`, {
+      method: 'POST',
+      headers,
+      body: file,
+    });
+    return handleResponse(res, 'Falha ao enviar áudio');
+  },
+
+  async getMusicTracks(params?: { status?: string; q?: string }): Promise<AdminMusicTracksResponse> {
+    const query = new URLSearchParams();
+    if (params?.status) query.set('status', params.status);
+    if (params?.q?.trim()) query.set('q', params.q.trim());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    const res = await fetch(`${ADMIN_API_BASE}/music/tracks${qs}`, {
+      method: 'GET',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<AdminMusicTracksResponse>(res, 'Falha ao carregar Tucky Music');
+  },
+
+  async publishMusicTrack(data: {
+    title: string;
+    artist: string;
+    audioUrl: string;
+    coverUrl?: string | null;
+    durationSec?: number;
+    defaultStartSec?: number;
+    accentColor?: string;
+  }): Promise<{ success: boolean; track: TuckyMusicTrack }> {
+    const res = await fetch(`${ADMIN_API_BASE}/music/tracks`, {
+      method: 'POST',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res, 'Falha ao publicar música');
+  },
+
+  async updateMusicTrack(
+    id: string,
+    data: {
+      title?: string;
+      artist?: string;
+      coverUrl?: string | null;
+      audioUrl?: string;
+      durationSec?: number;
+      defaultStartSec?: number;
+      accentColor?: string;
+      status?: 'pending' | 'approved' | 'rejected';
+    }
+  ): Promise<{ success: boolean; track: TuckyMusicTrack }> {
+    const res = await fetch(`${ADMIN_API_BASE}/music/tracks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res, 'Falha ao atualizar música');
+  },
+
+  async deleteMusicTrack(id: string): Promise<{ success: boolean }> {
+    const res = await fetch(`${ADMIN_API_BASE}/music/tracks/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<{ success: boolean }>(res, 'Falha ao remover música');
   },
 };
 

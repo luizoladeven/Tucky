@@ -43,7 +43,6 @@ import {
   StopMotionLockIcon,
 } from './DuotoneIcons';
 import { TuckyMascot } from './TuckyMascot';
-import { SpotifyIconMark } from './SpotifyBrand';
 import { GoProFeatureModal } from './GoProFeatureModal';
 import { PWAInstallModal } from './PWAInstallModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -708,28 +707,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </button>
           </div>
         )}
-
-        {/* SPOTIFY INFORMATIONAL BADGE (APP-MANAGED, NO USER LOGIN REQUIRED) */}
-        <div>
-          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
-            {isBR ? 'Música no Perfil' : 'Profile Music'}
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black bg-[#191414]">
-              <SpotifyIconMark size={22} variant="brand" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-black text-neutral-900">
-                {isBR ? 'Catálogo Spotify integrado' : 'Spotify catalog built in'}
-              </div>
-              <div className="text-[10.5px] font-semibold text-neutral-500 leading-snug">
-                {isBR
-                  ? 'Busque músicas e capas oficiais direto no MiniDisc do seu perfil sem precisar conectar sua conta.'
-                  : 'Search official songs and album covers right inside your profile MiniDisc with no account login needed.'}
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* DOWNLOAD / INSTALL SECTION - Friendly wording, no visible technical PWA jargon */}
         {!isPWAInstalled && (

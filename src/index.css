@@ -252,7 +252,7 @@ body {
   color: #4A1D2F !important;
 }
 
-/* Library Search Hero Card in Cozy Pink (EXACT pink preserved + rare golden glitter inside) */
+/* Library Search Hero Card (EXACT pink preserved + visible rose-pink & pearl micro-glitter inside) */
 .tucky-library-card {
   position: relative;
   overflow: hidden;
@@ -266,18 +266,18 @@ body {
   z-index: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 12% 24%, rgba(255, 245, 178, 0.92) 0 1.4px, transparent 2.4px),
-    radial-gradient(circle at 28% 72%, rgba(244, 200, 74, 0.85) 0 1.2px, transparent 2.2px),
-    radial-gradient(circle at 42% 30%, rgba(255, 238, 150, 0.78) 0 1px, transparent 2px),
-    radial-gradient(circle at 56% 80%, rgba(238, 190, 56, 0.88) 0 1.3px, transparent 2.3px),
-    radial-gradient(circle at 69% 18%, rgba(255, 248, 196, 0.9) 0 1.2px, transparent 2.2px),
-    radial-gradient(circle at 79% 64%, rgba(246, 204, 82, 0.82) 0 1.1px, transparent 2.1px),
-    radial-gradient(circle at 90% 34%, rgba(255, 242, 168, 0.95) 0 1.4px, transparent 2.4px),
-    radial-gradient(circle at 19% 54%, rgba(255, 232, 128, 0.65) 0 0.9px, transparent 1.8px),
-    radial-gradient(circle at 51% 48%, rgba(255, 248, 202, 0.7) 0 0.9px, transparent 1.9px),
-    radial-gradient(circle at 84% 82%, rgba(240, 194, 64, 0.8) 0 1px, transparent 2px);
-  opacity: 0.72;
-  animation: tuckyGoldDustPulse 4.6s ease-in-out infinite;
+    radial-gradient(circle at 9% 22%, rgba(255, 255, 255, 0.96) 0 1.8px, transparent 3px),
+    radial-gradient(circle at 22% 76%, rgba(255, 61, 139, 0.88) 0 1.6px, transparent 2.8px),
+    radial-gradient(circle at 38% 26%, rgba(255, 240, 247, 0.95) 0 1.5px, transparent 2.6px),
+    radial-gradient(circle at 52% 82%, rgba(242, 99, 152, 0.92) 0 1.7px, transparent 2.9px),
+    radial-gradient(circle at 67% 19%, rgba(255, 255, 255, 0.95) 0 1.6px, transparent 2.8px),
+    radial-gradient(circle at 79% 66%, rgba(255, 77, 148, 0.88) 0 1.5px, transparent 2.7px),
+    radial-gradient(circle at 91% 32%, rgba(255, 255, 255, 0.98) 0 1.9px, transparent 3.1px),
+    radial-gradient(circle at 16% 52%, rgba(255, 92, 158, 0.82) 0 1.3px, transparent 2.4px),
+    radial-gradient(circle at 49% 46%, rgba(255, 255, 255, 0.86) 0 1.3px, transparent 2.4px),
+    radial-gradient(circle at 85% 84%, rgba(255, 61, 139, 0.88) 0 1.4px, transparent 2.6px);
+  opacity: 0.92;
+  animation: tuckyPinkDustPulse 3.8s ease-in-out infinite;
 }
 
 .tucky-library-card::after {
@@ -289,18 +289,18 @@ body {
   background: linear-gradient(
     112deg,
     transparent 34%,
-    rgba(255, 244, 184, 0.08) 43%,
-    rgba(255, 230, 128, 0.34) 50%,
-    rgba(255, 248, 208, 0.14) 56%,
+    rgba(255, 255, 255, 0.14) 43%,
+    rgba(255, 194, 224, 0.42) 50%,
+    rgba(255, 255, 255, 0.24) 56%,
     transparent 66%
   );
-  animation: tuckyGoldRibbonSweep 5.8s ease-in-out infinite;
+  animation: tuckyPinkRibbonSweep 4.8s ease-in-out infinite;
 }
 
 [data-theme="cozy-pink"] .tucky-library-card {
   background: linear-gradient(145deg, #FFD2E4 0%, #FFB7D4 100%) !important;
   color: #4A1D2F !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 238, 168, 0.55), 3.5px 3.5px 0px #5B243A !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 3.5px 3.5px 0px #5B243A !important;
 }
 
 [data-theme="cozy-pink"] .tucky-library-card h1,
@@ -1387,216 +1387,63 @@ img.pointer-events-none {
 }
 
 /* ==========================================================================
-   RARE GOLDEN GLITTER (SUA BIBLIOTECA & PLANS SPARKLES)
+   RARE ROSE-PINK MICRO GLITTER (SUA BIBLIOTECA SPARKLES)
    ========================================================================== */
-@keyframes tuckyGoldDustPulse {
-  0%, 100% { opacity: 0.48; }
-  50% { opacity: 0.92; }
+@keyframes tuckyPinkDustPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
 }
 
-@keyframes tuckyGoldRibbonSweep {
+@keyframes tuckyPinkRibbonSweep {
   0% { transform: translateX(-35%) rotate(0deg); opacity: 0; }
-  20% { opacity: 0.85; }
-  55%, 100% { transform: translateX(35%) rotate(0deg); opacity: 0; }
+  22% { opacity: 0.92; }
+  58%, 100% { transform: translateX(35%) rotate(0deg); opacity: 0; }
 }
 
-@keyframes tuckyGoldGlintTwinkle {
-  0%, 100% { opacity: 0.28; transform: scale(0.75) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1.18) rotate(16deg); }
+@keyframes tuckyPinkGlintTwinkle {
+  0%, 100% { opacity: 0.48; transform: scale(0.82) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.26) rotate(18deg); }
+}
+
+.tucky-pink-glint {
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 5px rgba(242, 99, 152, 0.75));
+  animation: tuckyPinkGlintTwinkle 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .tucky-gold-glint {
   filter: drop-shadow(0 0 3px rgba(255, 224, 112, 0.85));
-  animation: tuckyGoldGlintTwinkle 2.8s ease-in-out infinite;
+  animation: tuckyPinkGlintTwinkle 2.8s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
-.tucky-gold-glint-1 { animation-delay: 0s; animation-duration: 2.6s; }
-.tucky-gold-glint-2 { animation-delay: -0.9s; animation-duration: 3.1s; }
-.tucky-gold-glint-3 { animation-delay: -1.6s; animation-duration: 2.4s; }
-.tucky-gold-glint-4 { animation-delay: -2.1s; animation-duration: 3.4s; }
+.tucky-pink-glint-1,
+.tucky-gold-glint-1 { animation-delay: 0s; animation-duration: 2.2s; }
+.tucky-pink-glint-2,
+.tucky-gold-glint-2 { animation-delay: -0.7s; animation-duration: 2.7s; }
+.tucky-pink-glint-3,
+.tucky-gold-glint-3 { animation-delay: -1.4s; animation-duration: 2.1s; }
+.tucky-pink-glint-4,
+.tucky-gold-glint-4 { animation-delay: -1.9s; animation-duration: 2.9s; }
 
 /* ==========================================================================
-   RETRO Y2K TRANSPARENT MINIDISC / DVD JEWEL CASE PLAYER
+   FACETED ROSE-PRISM DIAMOND PRO SEAL
    ========================================================================== */
-@keyframes tuckyDiscSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.tucky-minidisc-shell {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(255, 232, 243, 0.28) 45%,
-    rgba(218, 228, 245, 0.36) 100%
-  );
-  border: 1.5px solid rgba(74, 29, 47, 0.55);
-  box-shadow:
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
-    inset 0 -2px 4px rgba(74, 29, 47, 0.22),
-    inset 2px 0 3px rgba(255, 255, 255, 0.5),
-    0 5px 12px rgba(74, 29, 47, 0.16),
-    2px 2px 0px rgba(74, 29, 47, 0.72);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-}
-
-.tucky-minidisc-spin {
-  animation: tuckyDiscSpin 5.6s linear infinite;
-  will-change: transform;
-}
-
-.tucky-minidisc-shutter {
-  background: linear-gradient(
-    180deg,
-    #F5F7FA 0%,
-    #CFD6DF 26%,
-    #E7ECF2 50%,
-    #AEB8C5 78%,
-    #DCE2EA 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset -1px 0 2px rgba(74, 29, 47, 0.18),
-    -1px 1px 3px rgba(20, 12, 24, 0.22);
-}
-
-.tucky-minidisc-glare {
-  background:
-    linear-gradient(
-      128deg,
-      rgba(255, 255, 255, 0.52) 0%,
-      rgba(255, 255, 255, 0.12) 22%,
-      transparent 40%,
-      rgba(255, 198, 226, 0.16) 66%,
-      rgba(255, 255, 255, 0.28) 84%,
-      transparent 100%
-    );
-}
-
-/* ==========================================================================
-   PROFILE CLOUD THOUGHT BUBBLE & RARE PINK-GOLD FRIENDS COUNTER
-   ========================================================================== */
-@keyframes tuckyCloudDrift {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-2.5px); }
-}
-
-.tucky-cloud-bubble {
-  animation: tuckyCloudDrift 3.6s ease-in-out infinite;
-  background-image: radial-gradient(circle at 22% 18%, #FFFFFF 0%, #FFFDFE 70%, #FFF3F8 100%);
-}
-
-@keyframes tuckyPrismFriendsShift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-.tucky-rare-friends-pill {
-  background: linear-gradient(
-    120deg,
-    #FFE5F1 0%,
-    #FFC5DE 28%,
-    #FFF3B8 52%,
-    #FFB5D6 76%,
-    #FFE8F2 100%
-  );
-  background-size: 220% 220%;
-  animation: tuckyPrismFriendsShift 4.8s ease infinite;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
-    0 4px 12px rgba(242, 99, 152, 0.26),
-    0 0 10px rgba(248, 210, 92, 0.24),
-    2px 2px 0px #4A1D2F;
-}
-
-.tucky-rare-friends-pill::after {
-  content: '';
-  position: absolute;
-  inset: -40% -50%;
-  background: linear-gradient(
-    105deg,
-    transparent 36%,
-    rgba(255, 250, 215, 0.72) 50%,
-    transparent 64%
-  );
-  animation: tuckyRareSweep 3.4s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* ==========================================================================
-   PLANS SCREENS — COQUETTE PINK EFFECT
-   ========================================================================== */
-.tucky-plans-pink-surface {
-  background:
-    radial-gradient(circle at 12% 4%, rgba(255, 200, 224, 0.55) 0%, transparent 42%),
-    radial-gradient(circle at 92% 16%, rgba(242, 99, 152, 0.18) 0%, transparent 38%),
-    linear-gradient(180deg, #FFF0F7 0%, #FFF8FB 35%, #FFFFFF 100%) !important;
-}
-
-.tucky-plans-pink-hero {
-  background:
-    radial-gradient(circle at 50% 42%, rgba(242, 99, 152, 0.22) 0%, rgba(255, 205, 227, 0.34) 44%, transparent 74%),
-    linear-gradient(180deg, #FFE1EF 0%, #FFF5F9 82%, transparent 100%);
-  border-bottom: 1.5px dashed rgba(242, 99, 152, 0.35);
-}
-
-.tucky-plans-logo-halo {
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(255, 214, 232, 0.78) 54%,
-    rgba(242, 99, 152, 0.12) 100%
-  );
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.8),
-    0 0 28px rgba(242, 99, 152, 0.34),
-    inset 0 0 18px rgba(255, 240, 246, 0.9);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tucky-library-card::before,
-  .tucky-library-card::after,
-  .tucky-gold-glint,
-  .tucky-minidisc-spin,
-  .tucky-cloud-bubble,
-  .tucky-rare-friends-pill,
-  .tucky-rare-friends-pill::after {
-    animation: none !important;
+@keyframes tuckyDiamondPrismPulse {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 1px 4px rgba(242, 99, 152, 0.45));
+  }
+  50% {
+    transform: translateY(-1px) scale(1.06);
+    filter: drop-shadow(0 2px 7px rgba(255, 79, 154, 0.7));
   }
 }
 
-
-/* ==========================================================================
-   RARE GOLDEN GLITTER (SUA BIBLIOTECA & PLANS SPARKLES)
-   ========================================================================== */
-@keyframes tuckyGoldDustPulse {
-  0%, 100% { opacity: 0.48; }
-  50% { opacity: 0.92; }
+.tucky-pro-diamond {
+  animation: tuckyDiamondPrismPulse 3.2s ease-in-out infinite;
+  will-change: transform, filter;
 }
-
-@keyframes tuckyGoldRibbonSweep {
-  0% { transform: translateX(-35%) rotate(0deg); opacity: 0; }
-  20% { opacity: 0.85; }
-  55%, 100% { transform: translateX(35%) rotate(0deg); opacity: 0; }
-}
-
-@keyframes tuckyGoldGlintTwinkle {
-  0%, 100% { opacity: 0.28; transform: scale(0.75) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1.18) rotate(16deg); }
-}
-
-.tucky-gold-glint {
-  filter: drop-shadow(0 0 3px rgba(255, 224, 112, 0.85));
-  animation: tuckyGoldGlintTwinkle 2.8s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.tucky-gold-glint-1 { animation-delay: 0s; animation-duration: 2.6s; }
-.tucky-gold-glint-2 { animation-delay: -0.9s; animation-duration: 3.1s; }
-.tucky-gold-glint-3 { animation-delay: -1.6s; animation-duration: 2.4s; }
-.tucky-gold-glint-4 { animation-delay: -2.1s; animation-duration: 3.4s; }
 
 /* ==========================================================================
    RETRO Y2K TRANSPARENT MINIDISC / DVD JEWEL CASE PLAYER
@@ -1609,17 +1456,17 @@ img.pointer-events-none {
 .tucky-minidisc-shell {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(255, 232, 243, 0.28) 45%,
-    rgba(218, 228, 245, 0.36) 100%
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 232, 243, 0.34) 45%,
+    rgba(218, 228, 245, 0.42) 100%
   );
-  border: 1.5px solid rgba(74, 29, 47, 0.55);
+  border: 1.5px solid rgba(74, 29, 47, 0.58);
   box-shadow:
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.94),
     inset 0 -2px 4px rgba(74, 29, 47, 0.22),
-    inset 2px 0 3px rgba(255, 255, 255, 0.5),
-    0 5px 12px rgba(74, 29, 47, 0.16),
-    2px 2px 0px rgba(74, 29, 47, 0.72);
+    inset 2px 0 3px rgba(255, 255, 255, 0.55),
+    0 3px 8px rgba(74, 29, 47, 0.14),
+    1.5px 1.5px 0px rgba(74, 29, 47, 0.72);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
@@ -1658,52 +1505,41 @@ img.pointer-events-none {
 }
 
 /* ==========================================================================
-   PROFILE CLOUD THOUGHT BUBBLE & RARE PINK-GOLD FRIENDS COUNTER
+   PROFILE SCULPTED CLOUD THOUGHT BUBBLE & MINI CRYSTAL FRIENDS BADGE
    ========================================================================== */
 @keyframes tuckyCloudDrift {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-2.5px); }
+  50% { transform: translateY(-2px); }
 }
 
 .tucky-cloud-bubble {
-  animation: tuckyCloudDrift 3.6s ease-in-out infinite;
-  background-image: radial-gradient(circle at 22% 18%, #FFFFFF 0%, #FFFDFE 70%, #FFF3F8 100%);
+  animation: tuckyCloudDrift 3.8s ease-in-out infinite;
 }
 
-@keyframes tuckyPrismFriendsShift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-.tucky-rare-friends-pill {
+.tucky-rare-friends-crystal {
   background: linear-gradient(
-    120deg,
-    #FFE5F1 0%,
-    #FFC5DE 28%,
-    #FFF3B8 52%,
-    #FFB5D6 76%,
-    #FFE8F2 100%
+    135deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 222, 237, 0.92) 48%,
+    rgba(255, 186, 217, 0.88) 100%
   );
-  background-size: 220% 220%;
-  animation: tuckyPrismFriendsShift 4.8s ease infinite;
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
-    0 4px 12px rgba(242, 99, 152, 0.26),
-    0 0 10px rgba(248, 210, 92, 0.24),
-    2px 2px 0px #4A1D2F;
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 2px rgba(242, 99, 152, 0.26),
+    0 2px 6px rgba(242, 99, 152, 0.22);
 }
 
-.tucky-rare-friends-pill::after {
+.tucky-rare-friends-crystal::after {
   content: '';
   position: absolute;
-  inset: -40% -50%;
+  inset: -40% -60%;
   background: linear-gradient(
-    105deg,
-    transparent 36%,
-    rgba(255, 250, 215, 0.72) 50%,
-    transparent 64%
+    110deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.82) 50%,
+    transparent 65%
   );
-  animation: tuckyRareSweep 3.4s ease-in-out infinite;
+  animation: tuckyRareSweep 4s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -1740,11 +1576,11 @@ img.pointer-events-none {
 @media (prefers-reduced-motion: reduce) {
   .tucky-library-card::before,
   .tucky-library-card::after,
-  .tucky-gold-glint,
+  .tucky-pink-glint,
+  .tucky-pro-diamond,
   .tucky-minidisc-spin,
   .tucky-cloud-bubble,
-  .tucky-rare-friends-pill,
-  .tucky-rare-friends-pill::after {
+  .tucky-rare-friends-crystal::after {
     animation: none !important;
   }
 }

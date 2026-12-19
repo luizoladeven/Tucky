@@ -1139,6 +1139,107 @@ export const RareAnimatedSeal: React.FC<{
   title?: string;
   onClick?: () => void;
 }> = ({ sealId, unlocked = true, size = 28, title, onClick }) => {
+  const uid = React.useId().replace(/:/g, '');
+
+  if (sealId === 'pro-rose') {
+    const diamondW = Math.max(18, Math.round(size * 1.05));
+    const diamondH = Math.max(18, Math.round(size * 0.98));
+    const diamondBody = (
+      <svg
+        width={diamondW}
+        height={diamondH}
+        viewBox="0 0 28 26"
+        fill="none"
+        aria-hidden="true"
+        className={`block ${unlocked ? 'tucky-pro-diamond' : 'opacity-65 grayscale-[35%]'}`}
+      >
+        <defs>
+          <linearGradient id={`tucky-dia-top-${uid}`} x1="4" y1="3" x2="24" y2="11" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFF5FA" />
+            <stop offset="48%" stopColor="#FF9ECA" />
+            <stop offset="100%" stopColor="#F26398" />
+          </linearGradient>
+          <linearGradient id={`tucky-dia-bot-${uid}`} x1="3" y1="10" x2="23" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFB8D8" />
+            <stop offset="50%" stopColor="#F26398" />
+            <stop offset="100%" stopColor="#BE185D" />
+          </linearGradient>
+        </defs>
+
+        {/* Outer faceted diamond silhouette */}
+        <path
+          d="M7.2 4.2h13.6L25.5 10.4 14 23.8 2.5 10.4 7.2 4.2Z"
+          fill={`url(#tucky-dia-bot-${uid})`}
+          stroke="#4A1D2F"
+          strokeWidth="1.65"
+          strokeLinejoin="round"
+        />
+        {/* Crown upper facets */}
+        <path
+          d="M7.2 4.2h13.6L25.5 10.4H2.5L7.2 4.2Z"
+          fill={`url(#tucky-dia-top-${uid})`}
+        />
+        {/* Table center facet */}
+        <path
+          d="M10.3 4.2h7.4l2.1 6.2H8.2l2.1-6.2Z"
+          fill="#FFF0F7"
+          fillOpacity="0.88"
+        />
+        {/* Left & right prism facet highlights */}
+        <path
+          d="M2.5 10.4h5.7L14 23.8 2.5 10.4Z"
+          fill="#FFD1E6"
+          fillOpacity="0.45"
+        />
+        <path
+          d="M19.8 10.4h5.7L14 23.8l5.8-13.4Z"
+          fill="#9D174D"
+          fillOpacity="0.28"
+        />
+        {/* Facet cut lines */}
+        <path
+          d="M2.5 10.4h23M10.3 4.2 8.2 10.4 14 23.8 19.8 10.4 17.7 4.2"
+          stroke="#4A1D2F"
+          strokeOpacity="0.65"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+        {/* Specular prism sparkle */}
+        <path
+          d="M22.2 1.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z"
+          fill="#FFFFFF"
+          stroke="#F26398"
+          strokeWidth="0.65"
+        />
+      </svg>
+    );
+
+    if (!onClick) {
+      return (
+        <span
+          role="img"
+          title={title}
+          aria-label={title}
+          className="relative inline-flex items-center justify-center shrink-0 cursor-default"
+        >
+          {diamondBody}
+        </span>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        title={title}
+        aria-label={title}
+        className="relative inline-flex items-center justify-center shrink-0 cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+      >
+        {diamondBody}
+      </button>
+    );
+  }
+
   const sealConfig: Record<
     RareSealId,
     { rarityClass: string; bg: string; color: string; border: string }
@@ -1181,18 +1282,6 @@ export const RareAnimatedSeal: React.FC<{
 
   const renderGlyph = () => {
     switch (sealId) {
-      case 'pro-rose':
-        return (
-          <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M3.5 8.5 7 12l5-6 5 6 3.5-3.5-1.5 9.5h-14L3.5 8.5Z"
-              fill="currentColor"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-          </svg>
-        );
       case 'coquette-club':
         return <CoquetteBowAccent size={Math.round(size * 0.6)} />;
       case 'collector':

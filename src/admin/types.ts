@@ -1,4 +1,4 @@
-import { UserRole, UserAccountStatus } from '../types';
+import { UserRole, UserAccountStatus, TuckyMusicTrack } from '../types';
 
 export interface AdminOverview {
   users: {
@@ -375,7 +375,17 @@ export interface AdminAnnouncementRecipientsResult {
   offset: number;
 }
 
-export type AdminTab = 'overview' | 'users' | 'billing' | 'content' | 'audit' | 'system' | 'feedbacks' | 'announcements' | 'reviews' | 'blog' | 'notes';
+export type AdminTab = 'overview' | 'users' | 'billing' | 'content' | 'audit' | 'system' | 'feedbacks' | 'announcements' | 'reviews' | 'blog' | 'notes' | 'music';
+
+export interface AdminMusicTracksResponse {
+  tracks: TuckyMusicTrack[];
+  counts: {
+    all: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+  };
+}
 
 export type NotesCatalogStatus = 'draft' | 'published';
 

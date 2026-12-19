@@ -72,6 +72,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           title: 'Tucky Notes Studio',
           subtitle: 'Livros criados, banners por categoria e editor de temas multicoloridos',
         };
+      case 'music':
+        return {
+          title: 'Tucky Music',
+          subtitle: 'Publicação oficial de músicas e curadoria de envios da comunidade',
+        };
       default:
         return {
           title: 'Painel Administrativo',

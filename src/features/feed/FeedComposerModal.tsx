@@ -3,12 +3,17 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   BarChart3,
   Check,
+  Disc3,
   Film,
   FolderOpen,
   ImagePlus,
   Link2,
   Loader2,
+  Music2,
+  Pause,
+  Play,
   Plus,
+  Search,
   Trash2,
   Users,
   X,
@@ -18,7 +23,9 @@ import {
   FeedAudience,
   FeedLinkedCollection,
   LinkItem,
+  ProfileMusicState,
   StyledLinkAttachment,
+  TuckyMusicTrack,
   UserProfile,
 } from '../../types';
 import { api } from '../../services/api';
@@ -26,6 +33,11 @@ import { compressImageFile } from '../../utils/shareUtils';
 import { IconRenderer } from '../../components/IconRenderer';
 import { HandDrawnEarthIcon } from '../../components/DuotoneIcons';
 import { PAPER_2D_ICONS, Paper2DIcon, isPaper2DIconId } from '../../components/Paper2DIcons';
+import {
+  PROFILE_MUSIC_PRESETS,
+  ProfileMiniDiscPlayer,
+} from '../../components/ProfileMiniDiscPlayer';
+import { TuckyVideoPlayer } from '../../components/TuckyVideoPlayer';
 import { extractFirstYouTubeFromText } from '../../utils/youtubeUtils';
 import { StyledLinkCard, YouTubePreviewCard } from './feedStyles';
 import { StyledLinkComposerSheet } from './StyledLinkComposerSheet';
@@ -41,6 +53,7 @@ export interface FeedPostCreatePayload {
     durationSec?: number;
     sticker?: string | null;
   }>;
+  musicAttachment?: ProfileMusicState | null;
   poll?: { question: string; options: string[] } | null;
 }
 
@@ -127,6 +140,14 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
 
   const [showCollectionPicker, setShowCollectionPicker] = useState(false);
   const [showLinkComposer, setShowLinkComposer] = useState(false);
+  const [musicAttachment, setMusicAttachment] = useState<ProfileMusicState | null>(null);
+  const [showMusicPicker, setShowMusicPicker] = useState(false);
+  const [tuckyTracks, setTuckyTracks] = useState<TuckyMusicTrack[]>([]);
+  const [loadingTuckyTracks, setLoadingTuckyTracks] = useState(false);
+  const [musicSearch, setMusicSearch] = useState('');
+  const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
+  const musicPreviewRef = useRef<HTMLAudioElement | null>(null);
+
   const [stickerTargetIdx, setStickerTargetIdx] = useState<number | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishStep, setPublishStep] = useState<'idle' | 'uploading_video' | 'saving'>('idle');
@@ -135,8 +156,21 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
   const videoInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const stopMusicPreview = () => {
+    if (musicPreviewRef.current) {
+      try {
+        musicPreviewRef.current.pause();
+      } catch {}
+      musicPreviewRef.current = null;
+    }
+    setPreviewTrackId(null);
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      stopMusicPreview();
+      return;
+    }
     setContent('');
     setAudience('everyone');
     setStyledLink(null);
@@ -151,6 +185,10 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
     setPollOptions(['', '']);
     setShowCollectionPicker(false);
     setShowLinkComposer(false);
+    setMusicAttachment(null);
+    setShowMusicPicker(false);
+    setMusicSearch('');
+    stopMusicPreview();
     setStickerTargetIdx(null);
     setPublishStep('idle');
     const timer = setTimeout(() => textareaRef.current?.focus(), 320);
@@ -158,7 +196,31 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
+    if (!showMusicPicker) {
+      stopMusicPreview();
+      return;
+    }
+    let cancelled = false;
+    setLoadingTuckyTracks(true);
+    api
+      .getTuckyMusicTracks()
+      .then((list) => {
+        if (!cancelled) setTuckyTracks(list);
+      })
+      .catch(() => {
+        if (!cancelled) setTuckyTracks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTuckyTracks(false);
+      });
     return () => {
+      cancelled = true;
+    };
+  }, [showMusicPicker]);
+
+  useEffect(() => {
+    return () => {
+      stopMusicPreview();
       if (pendingVideo) {
         URL.revokeObjectURL(pendingVideo.previewUrl);
       }
@@ -171,6 +233,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
     content.trim().length > 0 ||
     Boolean(styledLink) ||
     Boolean(linkedCollection) ||
+    Boolean(musicAttachment) ||
     mediaUrls.length > 0 ||
     Boolean(pendingVideo) ||
     hasValidPoll;
@@ -320,6 +383,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
         styledLink,
         linkedCollection,
         mediaUrls: finalMedia,
+        musicAttachment,
         poll: hasValidPoll
           ? {
               question: pollQuestion.trim(),
@@ -632,16 +696,15 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
                   : 'Add up to 4 photos (with paper stickers) OR one video up to 30 seconds.'}
               </p>
 
-              {/* Video Preview */}
+              {/* Video Preview with Custom Tucky Video Player */}
               {pendingVideo && (
-                <div className="relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#2D101C] shadow-[2.5px_2.5px_0px_#4A1D2F]">
-                  <video
+                <div className="relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#190910] shadow-[2.5px_2.5px_0px_#4A1D2F]">
+                  <TuckyVideoPlayer
                     src={pendingVideo.previewUrl}
-                    controls
-                    playsInline
-                    className="w-full max-h-72 bg-black object-contain"
+                    durationHintSec={pendingVideo.durationSec}
+                    isBR={isBR}
                   />
-                  <div className="absolute left-2 top-2 flex items-center gap-1.5">
+                  <div className="absolute left-2.5 top-2.5 z-30 flex items-center gap-1.5">
                     <span className="rounded-full border border-white/30 bg-[#4A1D2F]/85 px-2.5 py-0.5 text-[10px] font-black text-white tabular-nums">
                       {Math.round(pendingVideo.durationSec)}s / 30s
                     </span>
@@ -798,6 +861,79 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
                 onChange={handleVideoUpload}
                 className="hidden"
               />
+            </div>
+
+            {/* Tucky Music MiniDisc Section (Same compact MiniDisc as Profile Bio) */}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black text-[#4A1D2F]">
+                  Tucky Music
+                </span>
+                <span className="flex-1 border-b border-dotted border-[#4A1D2F]/25" />
+                {musicAttachment && (
+                  <span className="text-[11px] font-black text-[#E04382]">
+                    MiniDisc 30s
+                  </span>
+                )}
+              </div>
+
+              {!musicAttachment ? (
+                <button
+                  type="button"
+                  onClick={() => setShowMusicPicker(true)}
+                  className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-full border-2 border-[#4A1D2F] bg-[#FFF8FB] px-4 py-2 text-xs font-black text-[#4A1D2F] shadow-[2px_2px_0px_#4A1D2F] hover:bg-[#FFEAF2] cursor-pointer"
+                >
+                  <Disc3 size={16} strokeWidth={2.3} className="text-[#F26398]" />
+                  <span>
+                    {isBR ? 'Adicionar música do Tucky Music' : 'Add song from Tucky Music'}
+                  </span>
+                </button>
+              ) : (
+                <div className="space-y-2">
+                  <ProfileMiniDiscPlayer
+                    music={musicAttachment}
+                    isOwner={false}
+                    isBR={isBR}
+                    compactMargin
+                  />
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <div className="flex-1 flex items-center gap-2">
+                      <span className="text-[10px] font-black text-[#7C475C] shrink-0">
+                        {isBR ? 'Trecho:' : 'Clip:'} {Math.floor(musicAttachment.startSec / 60)}:
+                        {(musicAttachment.startSec % 60).toString().padStart(2, '0')}
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={Math.max(30, (musicAttachment.durationSec || 120) - 30)}
+                        step={1}
+                        value={musicAttachment.startSec}
+                        onChange={(e) =>
+                          setMusicAttachment((prev) =>
+                            prev ? { ...prev, startSec: Number(e.target.value) } : prev
+                          )
+                        }
+                        className="flex-1 accent-[#F26398]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowMusicPicker(true)}
+                      className="rounded-full border border-[#4A1D2F]/30 bg-white px-2.5 py-1 text-[10.5px] font-black text-[#4A1D2F] hover:bg-[#FFEAF2] cursor-pointer"
+                    >
+                      {isBR ? 'Trocar' : 'Change'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMusicAttachment(null)}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-rose-300 bg-rose-50 text-rose-600 cursor-pointer"
+                      aria-label={isBR ? 'Remover música' : 'Remove music'}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Extras: Enquete ou Pergunta */}
@@ -957,6 +1093,210 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
                       );
                     })
                   )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tucky Music Picker Drawer */}
+          {showMusicPicker && (
+            <div
+              className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
+              onClick={() => setShowMusicPicker(false)}
+            >
+              <div
+                className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border-3 border-[#4A1D2F] bg-[#FADCE8] p-5 shadow-xl max-h-[82vh] flex flex-col"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Music2 size={17} className="text-[#E04382]" />
+                    <h3 className="text-sm font-black text-[#4A1D2F]">
+                      {isBR ? 'Escolher no Tucky Music' : 'Pick from Tucky Music'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowMusicPicker(false)}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#4A1D2F] bg-[#FFF8FB] text-[#4A1D2F] cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="relative mb-3">
+                  <Search
+                    size={14}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7C475C]"
+                  />
+                  <input
+                    type="text"
+                    value={musicSearch}
+                    onChange={(e) => setMusicSearch(e.target.value)}
+                    placeholder={
+                      isBR ? 'Buscar música ou artista...' : 'Search song or artist...'
+                    }
+                    className="w-full min-h-[40px] rounded-xl border-2 border-[#4A1D2F]/25 bg-[#FFF8FB] pl-9 pr-3 py-1.5 text-xs font-bold text-[#4A1D2F] placeholder:text-[#7C475C]/60 focus:border-[#F26398] focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
+                  {loadingTuckyTracks ? (
+                    <div className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#4A1D2F]/25 bg-[#FFF8FB] py-8 text-xs font-bold text-[#7C475C]">
+                      <Loader2 size={16} className="animate-spin text-[#F26398]" />
+                      <span>{isBR ? 'Carregando Tucky Music...' : 'Loading Tucky Music...'}</span>
+                    </div>
+                  ) : (() => {
+                    const q = musicSearch.trim().toLowerCase();
+                    const filtered = q
+                      ? tuckyTracks.filter(
+                          (t) =>
+                            t.title.toLowerCase().includes(q) ||
+                            t.artist.toLowerCase().includes(q)
+                        )
+                      : tuckyTracks;
+
+                    return (
+                      <>
+                        {filtered.length > 0 ? (
+                          filtered.map((track) => {
+                            const selected =
+                              musicAttachment?.sourceType === 'tucky_music' &&
+                              musicAttachment.trackId === track.id;
+                            const isPreviewing = previewTrackId === track.id;
+                            return (
+                              <div
+                                key={track.id}
+                                onClick={() => {
+                                  stopMusicPreview();
+                                  setMusicAttachment({
+                                    sourceType: 'tucky_music',
+                                    trackId: track.id,
+                                    presetId: null,
+                                    title: track.title,
+                                    artist: track.artist,
+                                    audioUrl: track.audioUrl,
+                                    coverUrl: track.coverUrl || null,
+                                    startSec: track.defaultStartSec || 0,
+                                    durationSec: track.durationSec || 120,
+                                    accentColor: track.accentColor || '#F26398',
+                                  });
+                                  setShowMusicPicker(false);
+                                }}
+                                className={`flex items-center gap-2.5 rounded-2xl border-2 p-2.5 text-left transition-all cursor-pointer ${
+                                  selected
+                                    ? 'border-[#4A1D2F] bg-[#FFE3EF] shadow-[2px_2px_0px_#4A1D2F]'
+                                    : 'border-[#4A1D2F]/25 bg-[#FFF8FB] hover:bg-[#FFEAF2]'
+                                }`}
+                              >
+                                <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#4A1D2F]/25 bg-[#FFD6E8] flex items-center justify-center">
+                                  {track.coverUrl ? (
+                                    <img
+                                      src={track.coverUrl}
+                                      alt={track.title}
+                                      referrerPolicy="no-referrer"
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <Disc3 size={20} className="text-[#4A1D2F]/70" />
+                                  )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="truncate text-xs font-black text-[#4A1D2F]">
+                                    {track.title}
+                                  </div>
+                                  <div className="truncate text-[10.5px] font-bold text-[#7C475C]">
+                                    {track.artist}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isPreviewing) {
+                                      stopMusicPreview();
+                                      return;
+                                    }
+                                    stopMusicPreview();
+                                    const audio = new Audio(track.audioUrl);
+                                    audio.crossOrigin = 'anonymous';
+                                    audio.volume = 0.65;
+                                    audio.onended = () => setPreviewTrackId(null);
+                                    audio.onerror = () => setPreviewTrackId(null);
+                                    musicPreviewRef.current = audio;
+                                    setPreviewTrackId(track.id);
+                                    audio.play().catch(() => setPreviewTrackId(null));
+                                  }}
+                                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#4A1D2F]/30 bg-white text-[#4A1D2F] hover:bg-[#F26398] hover:text-white cursor-pointer"
+                                  aria-label={isPreviewing ? 'Pausar' : 'Ouvir'}
+                                >
+                                  {isPreviewing ? (
+                                    <Pause size={12} fill="currentColor" />
+                                  ) : (
+                                    <Play size={12} fill="currentColor" className="ml-0.5" />
+                                  )}
+                                </button>
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div className="rounded-2xl border border-dashed border-[#4A1D2F]/25 bg-[#FFF8FB] p-4 text-center text-xs font-bold text-[#7C475C]">
+                            {q
+                              ? isBR
+                                ? 'Nenhuma música encontrada.'
+                                : 'No songs found.'
+                              : isBR
+                              ? 'Nenhuma música publicada no Tucky Music ainda.'
+                              : 'No tracks published in Tucky Music yet.'}
+                          </div>
+                        )}
+
+                        <div className="pt-2 space-y-1.5">
+                          <span className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C]">
+                            Tucky Tapes (offline)
+                          </span>
+                          <div className="grid grid-cols-2 gap-2">
+                            {PROFILE_MUSIC_PRESETS.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => {
+                                  stopMusicPreview();
+                                  setMusicAttachment({
+                                    sourceType: 'preset',
+                                    trackId: null,
+                                    presetId: p.id,
+                                    title: p.title,
+                                    artist: p.artist,
+                                    audioUrl: null,
+                                    coverUrl: null,
+                                    startSec: 0,
+                                    durationSec: 120,
+                                    accentColor: p.accentColor,
+                                  });
+                                  setShowMusicPicker(false);
+                                }}
+                                className="flex items-center gap-2 rounded-2xl border-2 border-[#4A1D2F]/25 bg-[#FFF8FB] p-2 text-left hover:bg-[#FFEAF2] cursor-pointer"
+                              >
+                                <span
+                                  className="h-7 w-7 rounded-lg border border-white shrink-0"
+                                  style={{ background: p.coverGradient }}
+                                />
+                                <div className="min-w-0">
+                                  <div className="truncate text-[11px] font-black text-[#4A1D2F]">
+                                    {p.title}
+                                  </div>
+                                  <div className="truncate text-[9.5px] font-bold text-[#7C475C]">
+                                    {p.artist}
+                                  </div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

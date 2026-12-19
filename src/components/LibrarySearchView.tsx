@@ -313,31 +313,46 @@ export const LibrarySearchView: React.FC<LibrarySearchViewProps> = ({
       </div>
 
       <div className="px-5 py-4 space-y-6">
-        {/* 2. "YOUR LIBRARY" PINK CARD WITH RARE GOLDEN GLITTER INSIDE */}
+        {/* 2. "YOUR LIBRARY" PINK CARD WITH VISIBLE ROSE-PINK MICRO-GLITTER INSIDE */}
         <div className="tucky-library-card relative overflow-hidden rounded-2xl border-2.5 border-black bg-[#F26398] p-4 text-white shadow-[3.5px_3.5px_0px_#000000]">
-          {/* Rare internal golden glitter sparkles (clipped strictly inside the card) */}
+          {/* Rare internal rose-pink & pearl micro-glitter sparkles (clipped strictly inside the card) */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
-            <svg className="tucky-gold-glint tucky-gold-glint-1 absolute left-[8%] top-[14%] h-3 w-3" viewBox="0 0 24 24" fill="none">
-              <path d="M12 1L14.4 9.6L23 12L14.4 14.4L12 23L9.6 14.4L1 12L9.6 9.6L12 1Z" fill="#FFF3B0" />
+            <svg className="tucky-pink-glint tucky-pink-glint-1 absolute left-[6%] top-[14%] h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 0.5L14.3 9.7L23.5 12L14.3 14.3L12 23.5L9.7 14.3L0.5 12L9.7 9.7L12 0.5Z" fill="#FFFFFF" />
             </svg>
-            <svg className="tucky-gold-glint tucky-gold-glint-2 absolute left-[44%] top-[10%] h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" fill="#F8D25C" />
+            <svg className="tucky-pink-glint tucky-pink-glint-2 absolute left-[34%] top-[11%] h-3 w-3" viewBox="0 0 24 24" fill="none">
+              <path d="M12 1L14.2 9.8L23 12L14.2 14.2L12 23L9.8 14.2L1 12L9.8 9.8L12 1Z" fill="#FF3D8B" />
             </svg>
-            <svg className="tucky-gold-glint tucky-gold-glint-3 absolute right-[10%] top-[18%] h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
-              <path d="M12 0.5L14.2 9.8L23.5 12L14.2 14.2L12 23.5L9.8 14.2L0.5 12L9.8 9.8L12 0.5Z" fill="#FFE794" />
+            <svg className="tucky-pink-glint tucky-pink-glint-3 absolute left-[57%] top-[16%] h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 1.5L14.2 9.8L22.5 12L14.2 14.2L12 22.5L9.8 14.2L1.5 12L9.8 9.8L12 1.5Z" fill="#FFF0F7" />
             </svg>
-            <svg className="tucky-gold-glint tucky-gold-glint-4 absolute left-[24%] bottom-[16%] h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L14.1 9.9L22 12L14.1 14.1L12 22L9.9 14.1L2 12L9.9 9.9L12 2Z" fill="#FFF7C8" />
+            <svg className="tucky-pink-glint tucky-pink-glint-4 absolute right-[9%] top-[15%] h-4 w-4" viewBox="0 0 24 24" fill="none">
+              <path d="M12 0.5L14.4 9.6L23.5 12L14.4 14.4L12 23.5L9.6 14.4L0.5 12L9.6 9.6L12 0.5Z" fill="#FFFFFF" />
             </svg>
-            <svg className="tucky-gold-glint tucky-gold-glint-2 absolute right-[28%] bottom-[12%] h-2 w-2" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" fill="#E8B93A" />
+            <svg className="tucky-pink-glint tucky-pink-glint-2 absolute left-[19%] bottom-[14%] h-3 w-3" viewBox="0 0 24 24" fill="none">
+              <path d="M12 1L14.3 9.7L23 12L14.3 14.3L12 23L9.7 14.3L1 12L9.7 9.7L12 1Z" fill="#FF4D94" />
             </svg>
-            <span className="tucky-gold-glint tucky-gold-glint-3 absolute left-[18%] top-[36%] h-1 w-1 rounded-full bg-[#FFF3B0]" />
-            <span className="tucky-gold-glint tucky-gold-glint-1 absolute left-[62%] top-[28%] h-1 w-1 rounded-full bg-[#F7D154]" />
-            <span className="tucky-gold-glint tucky-gold-glint-4 absolute right-[18%] top-[52%] h-1.5 w-1.5 rounded-full bg-[#FFF6C4]/90" />
-            <span className="tucky-gold-glint tucky-gold-glint-2 absolute left-[35%] bottom-[26%] h-1 w-1 rounded-full bg-[#F2C341]" />
-            <span className="tucky-gold-glint tucky-gold-glint-1 absolute right-[6%] bottom-[22%] h-1 w-1 rounded-full bg-[#FFF3B0]" />
-            <span className="tucky-gold-glint tucky-gold-glint-3 absolute left-[5%] bottom-[30%] h-1 w-1 rounded-full bg-[#F8D25C]" />
+            <svg className="tucky-pink-glint tucky-pink-glint-1 absolute left-[46%] bottom-[12%] h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 1.5L14.2 9.8L22.5 12L14.2 14.2L12 22.5L9.8 14.2L1.5 12L9.8 9.8L12 1.5Z" fill="#FFFFFF" />
+            </svg>
+            <svg className="tucky-pink-glint tucky-pink-glint-3 absolute right-[24%] bottom-[13%] h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 0.5L14.3 9.7L23.5 12L14.3 14.3L12 23.5L9.7 14.3L0.5 12L9.7 9.7L12 0.5Z" fill="#FF5C9E" />
+            </svg>
+            <svg className="tucky-pink-glint tucky-pink-glint-4 absolute right-[6%] bottom-[22%] h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
+              <path d="M12 1.5L14.1 9.9L22.5 12L14.1 14.1L12 22.5L9.9 14.1L1.5 12L9.9 9.9L12 1.5Z" fill="#FFF0F7" />
+            </svg>
+
+            {/* Micro-glitter dots */}
+            <span className="tucky-pink-glint tucky-pink-glint-3 absolute left-[14%] top-[44%] h-1.5 w-1.5 rounded-full bg-white" />
+            <span className="tucky-pink-glint tucky-pink-glint-1 absolute left-[28%] top-[28%] h-1.5 w-1.5 rounded-full bg-[#FF3D8B]" />
+            <span className="tucky-pink-glint tucky-pink-glint-4 absolute left-[41%] top-[62%] h-1.5 w-1.5 rounded-full bg-[#FFE6F2]" />
+            <span className="tucky-pink-glint tucky-pink-glint-2 absolute left-[64%] top-[34%] h-1.5 w-1.5 rounded-full bg-[#FF4D94]" />
+            <span className="tucky-pink-glint tucky-pink-glint-1 absolute right-[17%] top-[48%] h-2 w-2 rounded-full bg-white" />
+            <span className="tucky-pink-glint tucky-pink-glint-3 absolute left-[8%] bottom-[28%] h-1.5 w-1.5 rounded-full bg-[#FF3D8B]" />
+            <span className="tucky-pink-glint tucky-pink-glint-2 absolute left-[54%] bottom-[28%] h-1.5 w-1.5 rounded-full bg-white/95" />
+            <span className="tucky-pink-glint tucky-pink-glint-4 absolute right-[32%] top-[20%] h-1.5 w-1.5 rounded-full bg-[#FF6BA8]" />
+            <span className="tucky-pink-glint tucky-pink-glint-1 absolute right-[11%] bottom-[44%] h-1.5 w-1.5 rounded-full bg-[#FF3D8B]" />
+            <span className="tucky-pink-glint tucky-pink-glint-2 absolute left-[72%] bottom-[16%] h-1.5 w-1.5 rounded-full bg-white" />
           </div>
 
           {/* Card Label */}

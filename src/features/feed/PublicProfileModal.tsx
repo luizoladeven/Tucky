@@ -177,113 +177,112 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                     />
                   )}
                 </div>
-              </div>
 
-              <div className="px-4 sm:px-5 pb-5 relative z-10">
-                <div className="flex items-end justify-between -mt-10 mb-3 gap-2">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="h-20 w-20 rounded-full border-3 border-black bg-[#FFE3EF] shadow-[3px_3px_0px_#000000] overflow-hidden shrink-0 ring-4 ring-white">
-                      {profile.avatarUrl ? (
-                        <img
-                          src={profile.avatarUrl}
-                          alt={profile.name}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="h-full w-full flex items-center justify-center text-2xl font-black text-[#4A1D2F] bg-gradient-to-br from-[#FFD6E7] to-[#FF9BC2]">
-                          {(profile.name || 'T').charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-
-                    {profile.dailyMood && (
-                      <div className="mb-2 hidden sm:block">
-                        <ProfileCloudThoughtBubble mood={profile.dailyMood} isBR={isBR} />
-                      </div>
+                {/* Mutual Friendship Actions Floating Cleanly in Top-Right of Banner */}
+                {!isOwnProfile && (
+                  <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">
+                    {profile.friendshipStatus === 'none' && (
+                      <button
+                        type="button"
+                        disabled={isMutatingFriend}
+                        onClick={() => runFriendAction(onSendFriendRequest)}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-black bg-[#F26398] px-3.5 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#000000] cursor-pointer"
+                      >
+                        <UserPlus size={13.5} />
+                        <span>{isBR ? 'Adicionar amigo' : 'Add friend'}</span>
+                      </button>
                     )}
-                  </div>
 
-                  {/* Mutual Friendship Button */}
-                  {!isOwnProfile && (
-                    <div className="flex items-center gap-1.5">
-                      {profile.friendshipStatus === 'none' && (
+                    {profile.friendshipStatus === 'pending_sent' && (
+                      <button
+                        type="button"
+                        disabled={isMutatingFriend}
+                        onClick={() => runFriendAction(onRemoveFriend)}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-black bg-white/95 px-3 py-1 text-xs font-black text-neutral-800 shadow-[2px_2px_0px_#000000] cursor-pointer"
+                      >
+                        <Clock size={13.5} />
+                        <span>{isBR ? 'Solicitado' : 'Requested'}</span>
+                      </button>
+                    )}
+
+                    {profile.friendshipStatus === 'pending_received' && (
+                      <>
                         <button
                           type="button"
                           disabled={isMutatingFriend}
-                          onClick={() => runFriendAction(onSendFriendRequest)}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-black bg-[#F26398] px-4 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#000000] cursor-pointer"
+                          onClick={() => runFriendAction(onAcceptFriendRequest)}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-full border-2 border-[#4A1D2F] bg-[#F26398] px-3 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#4A1D2F] cursor-pointer"
                         >
-                          <UserPlus size={14} />
-                          <span>{isBR ? 'Adicionar amigo' : 'Add friend'}</span>
+                          <Check size={13.5} strokeWidth={2.8} />
+                          <span>{isBR ? 'Aceitar' : 'Accept'}</span>
                         </button>
-                      )}
-
-                      {profile.friendshipStatus === 'pending_sent' && (
                         <button
                           type="button"
                           disabled={isMutatingFriend}
                           onClick={() => runFriendAction(onRemoveFriend)}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-black bg-neutral-100 px-3.5 py-1.5 text-xs font-black text-neutral-800 shadow-[2px_2px_0px_#000000] cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center justify-center rounded-full border-2 border-black bg-white px-2.5 text-xs font-black text-neutral-700 cursor-pointer"
+                          aria-label={isBR ? 'Recusar' : 'Decline'}
                         >
-                          <Clock size={14} />
-                          <span>{isBR ? 'Solicitado' : 'Requested'}</span>
+                          <X size={13.5} />
                         </button>
-                      )}
+                      </>
+                    )}
 
-                      {profile.friendshipStatus === 'pending_received' && (
-                        <>
+                    {profile.friendshipStatus === 'accepted' && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isMutatingFriend}
+                          onClick={() => runFriendAction(onRemoveFriend)}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-[#4A1D2F] bg-[#FFE1EE] px-3 py-1 text-xs font-black text-[#4A1D2F] shadow-[2px_2px_0px_#4A1D2F] cursor-pointer group"
+                          title={isBR ? 'Toque para desfazer amizade' : 'Tap to unfriend'}
+                        >
+                          <span aria-hidden="true" className="text-sm leading-none group-hover:hidden">
+                            🫂
+                          </span>
+                          <UserMinus size={13.5} className="hidden group-hover:block text-rose-700" />
+                          <span>{isBR ? 'Amigo' : 'Friend'}</span>
+                        </button>
+
+                        {onOpenChat && (
                           <button
                             type="button"
-                            disabled={isMutatingFriend}
-                            onClick={() => runFriendAction(onAcceptFriendRequest)}
-                            className="inline-flex min-h-[40px] items-center gap-1 rounded-full border-2 border-[#4A1D2F] bg-[#F26398] px-3.5 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#4A1D2F] cursor-pointer"
+                            onClick={() => onOpenChat(profile.id)}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border-2 border-[#4A1D2F] bg-[#F26398] px-3 py-1 text-xs font-black text-white shadow-[2px_2px_0px_#4A1D2F] hover:bg-[#E04B83] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
+                            aria-label={isBR ? 'Enviar mensagem' : 'Send message'}
+                            title={isBR ? 'Abrir chat privado' : 'Open private chat'}
                           >
-                            <Check size={14} strokeWidth={2.8} />
-                            <span>{isBR ? 'Aceitar' : 'Accept'}</span>
+                            <MessageCircle size={14} strokeWidth={2.4} />
+                            <span>{isBR ? 'Chat' : 'Chat'}</span>
                           </button>
-                          <button
-                            type="button"
-                            disabled={isMutatingFriend}
-                            onClick={() => runFriendAction(onRemoveFriend)}
-                            className="inline-flex min-h-[40px] items-center justify-center rounded-full border-2 border-black bg-white px-2.5 text-xs font-black text-neutral-700 cursor-pointer"
-                            aria-label={isBR ? 'Recusar' : 'Decline'}
-                          >
-                            <X size={14} />
-                          </button>
-                        </>
-                      )}
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
 
-                      {profile.friendshipStatus === 'accepted' && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={isMutatingFriend}
-                            onClick={() => runFriendAction(onRemoveFriend)}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-[#4A1D2F] bg-[#FFE1EE] px-3.5 py-1.5 text-xs font-black text-[#4A1D2F] shadow-[2px_2px_0px_#4A1D2F] cursor-pointer group"
-                            title={isBR ? 'Toque para desfazer amizade' : 'Tap to unfriend'}
-                          >
-                            <span aria-hidden="true" className="text-sm leading-none group-hover:hidden">
-                              🫂
-                            </span>
-                            <UserMinus size={14} className="hidden group-hover:block text-rose-700" />
-                            <span>{isBR ? 'Amigo' : 'Friend'}</span>
-                          </button>
+              <div className="px-4 sm:px-5 pb-4 relative z-10">
+                {/* Avatar + Sculpted Thought Cloud Side-by-Side on ALL Screen Sizes */}
+                <div className="flex items-center gap-5 -mt-10 mb-2.5">
+                  <div className="h-20 w-20 rounded-full border-3 border-black bg-[#FFE3EF] shadow-[3px_3px_0px_#000000] overflow-hidden shrink-0 ring-4 ring-white">
+                    {profile.avatarUrl ? (
+                      <img
+                        src={profile.avatarUrl}
+                        alt={profile.name}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-full w-full flex items-center justify-center text-2xl font-black text-[#4A1D2F] bg-gradient-to-br from-[#FFD6E7] to-[#FF9BC2]">
+                        {(profile.name || 'T').charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
 
-                          {onOpenChat && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenChat(profile.id)}
-                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-[#4A1D2F] bg-[#F26398] px-3.5 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#4A1D2F] hover:bg-[#E04B83] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
-                              aria-label={isBR ? 'Enviar mensagem' : 'Send message'}
-                              title={isBR ? 'Abrir chat privado' : 'Open private chat'}
-                            >
-                              <MessageCircle size={15} strokeWidth={2.4} />
-                              <span>{isBR ? 'Chat' : 'Chat'}</span>
-                            </button>
-                          )}
-                        </>
-                      )}
+                  {profile.dailyMood && (
+                    <div className="min-w-0 pt-2">
+                      <ProfileCloudThoughtBubble mood={profile.dailyMood} isBR={isBR} />
                     </div>
                   )}
                 </div>
@@ -322,31 +321,23 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({
                   )}
                 </div>
 
-                {profile.dailyMood && (
-                  <div className="mb-2 pl-4 sm:hidden">
-                    <ProfileCloudThoughtBubble mood={profile.dailyMood} isBR={isBR} />
-                  </div>
-                )}
-
-                <div className="mt-1 flex items-center gap-2">
+                {/* @username + Faceted Pro Diamond Seal + Mini Crystal Friends Badge Inline */}
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-bold text-neutral-500">{handleDisplay}</span>
                   {profile.isPro && (
                     <RareAnimatedSeal sealId="pro-rose" unlocked size={20} title="Tucky Pro" />
                   )}
-                </div>
-
-                {/* Rare Pink & Gold Prism Friends Counter */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <RareFriendsCounter count={Number(profile.friendsCount || 0)} isBR={isBR} />
                 </div>
 
+                {/* Bio Directly Beneath @username */}
                 {profile.bio && (
-                  <p className="mt-2.5 text-xs sm:text-sm font-semibold text-neutral-700 whitespace-pre-line">
+                  <p className="mt-2 text-xs sm:text-sm font-semibold text-neutral-700 whitespace-pre-line">
                     {profile.bio}
                   </p>
                 )}
 
-                {/* Auto-playing 30s MiniDisc Music Widget with slow Spotify-Wrapped fade-in */}
+                {/* Compact Auto-playing 30s MiniDisc Music Widget Directly Beneath Bio */}
                 {profile.profileMusic && (
                   <ProfileMiniDiscPlayer
                     music={profile.profileMusic}

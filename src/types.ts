@@ -88,7 +88,8 @@ export interface ProfileMoodState {
 }
 
 export interface ProfileMusicState {
-  sourceType: 'preset' | 'url' | 'upload' | 'spotify';
+  sourceType: 'tucky_music' | 'preset' | 'url' | 'upload';
+  trackId?: string | null;
   presetId?: string | null;
   title: string;
   artist: string;
@@ -97,27 +98,29 @@ export interface ProfileMusicState {
   startSec: number;
   durationSec?: number;
   accentColor?: string;
-  spotifyTrackId?: string | null;
-  spotifyUri?: string | null;
-  spotifyExternalUrl?: string | null;
-  previewUrl?: string | null;
 }
 
-export interface SpotifyTrackItem {
+export interface TuckyMusicTrack {
   id: string;
-  uri: string;
-  name: string;
-  artists: string;
-  albumName: string;
-  albumImageUrl: string | null;
-  durationMs: number;
-  previewUrl: string | null;
-  externalUrl: string;
-}
-
-export interface SpotifyStatusResponse {
-  configured: boolean;
-  quotaPausedUntil?: string | null;
+  title: string;
+  artist: string;
+  coverUrl?: string | null;
+  audioUrl: string;
+  durationSec: number;
+  defaultStartSec: number;
+  accentColor: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submittedByUserId?: string | null;
+  submittedBy?: {
+    id: string;
+    name: string;
+    email?: string | null;
+    username?: string | null;
+  } | null;
+  reviewedByAdminId?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface BlockedUserRecord {
@@ -303,6 +306,7 @@ export interface FeedPost {
     durationSec?: number;
     sticker?: string | null;
   }>;
+  musicAttachment?: ProfileMusicState | null;
   poll?: FeedPoll | null;
   likesCount: number;
   commentsCount: number;

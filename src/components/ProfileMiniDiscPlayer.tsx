@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Check,
   Disc3,
   Edit3,
-  ExternalLink,
   ImagePlus,
   Link2,
   Loader2,
@@ -10,15 +10,15 @@ import {
   Pause,
   Play,
   Search,
+  Send,
   Trash2,
   Upload,
   Volume2,
   X,
 } from 'lucide-react';
-import { ProfileMusicState, SpotifyTrackItem } from '../types';
+import { ProfileMusicState, TuckyMusicTrack } from '../types';
 import { api } from '../services/api';
 import { compressImageFile } from '../utils/shareUtils';
-import { SpotifyBadgeLink, SpotifyIconMark } from './SpotifyBrand';
 
 interface PresetTrack {
   id: string;
@@ -74,16 +74,6 @@ export const PROFILE_MUSIC_PRESETS: PresetTrack[] = [
   },
 ];
 
-type SpotifyVibe = 'all' | 'lofi' | 'pop' | 'indie' | 'rnb';
-
-const SPOTIFY_VIBES: Array<{ id: SpotifyVibe; labelPt: string; labelEn: string }> = [
-  { id: 'all', labelPt: 'Sugestões', labelEn: 'Picks' },
-  { id: 'lofi', labelPt: 'Lo-fi', labelEn: 'Lo-fi' },
-  { id: 'pop', labelPt: 'Pop', labelEn: 'Pop' },
-  { id: 'indie', labelPt: 'Indie', labelEn: 'Indie' },
-  { id: 'rnb', labelPt: 'R&B', labelEn: 'R&B' },
-];
-
 const CLIP_DURATION_SEC = 30;
 const FADE_IN_MS = 4000;
 const MAX_VOLUME = 0.65;
@@ -100,6 +90,8 @@ interface ProfileMiniDiscPlayerProps {
   isOwner: boolean;
   isBR: boolean;
   autoPlayOnMount?: boolean;
+  compactMargin?: boolean;
+  stopClickPropagation?: boolean;
   onSaveMusic?: (next: ProfileMusicState | null) => Promise<void>;
   onShowToast?: (msg: string, type?: 'success' | 'error') => void;
 }
@@ -109,53 +101,40 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
   isOwner,
   isBR,
   autoPlayOnMount = false,
+  compactMargin = false,
+  stopClickPropagation = false,
   onSaveMusic,
   onShowToast,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
-  const [showSpotifyEmbed, setShowSpotifyEmbed] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
 
-  // Editor state
-  const [sourceType, setSourceType] = useState<'preset' | 'spotify' | 'url' | 'upload'>(
-    music?.sourceType || 'preset'
+  // Source editor state: tucky_music | preset | upload | url
+  const [sourceType, setSourceType] = useState<'tucky_music' | 'preset' | 'url' | 'upload'>(
+    music?.sourceType || 'tucky_music'
   );
+  const [trackId, setTrackId] = useState<string | null>(music?.trackId || null);
   const [presetId, setPresetId] = useState<string>(music?.presetId || PROFILE_MUSIC_PRESETS[0].id);
   const [title, setTitle] = useState(music?.title || PROFILE_MUSIC_PRESETS[0].title);
   const [artist, setArtist] = useState(music?.artist || PROFILE_MUSIC_PRESETS[0].artist);
   const [audioUrl, setAudioUrl] = useState(music?.audioUrl || '');
   const [coverUrl, setCoverUrl] = useState(music?.coverUrl || '');
+  const [accentColor, setAccentColor] = useState(music?.accentColor || '#F26398');
   const [startSec, setStartSec] = useState(music?.startSec || 0);
   const [durationSec, setDurationSec] = useState(music?.durationSec || 120);
   const [pendingAudioFile, setPendingAudioFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Spotify picker state (uses app server credentials — no user OAuth needed)
-  const [spotifyVibe, setSpotifyVibe] = useState<SpotifyVibe>('all');
-  const [spotifySearchQuery, setSpotifySearchQuery] = useState('');
-  const [spotifySearchResults, setSpotifySearchResults] = useState<SpotifyTrackItem[]>([]);
-  const [spotifySuggestions, setSpotifySuggestions] = useState<SpotifyTrackItem[]>([]);
-  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
-  const [isSearchingSpotify, setIsSearchingSpotify] = useState(false);
-  const [spotifyEditorError, setSpotifyEditorError] = useState<string | null>(null);
-  const [selectedSpotifyTrack, setSelectedSpotifyTrack] = useState<SpotifyTrackItem | null>(
-    music?.sourceType === 'spotify' && music.spotifyTrackId
-      ? {
-          id: music.spotifyTrackId,
-          uri: music.spotifyUri || `spotify:track:${music.spotifyTrackId}`,
-          name: music.title,
-          artists: music.artist,
-          albumName: '',
-          albumImageUrl: music.coverUrl || null,
-          durationMs: (music.durationSec || 180) * 1000,
-          previewUrl: music.previewUrl || null,
-          externalUrl:
-            music.spotifyExternalUrl || `https://open.spotify.com/track/${music.spotifyTrackId}`,
-        }
-      : null
-  );
+  // Tucky Music DB catalog & inline submission state
+  const [tuckyTracks, setTuckyTracks] = useState<TuckyMusicTrack[]>([]);
+  const [loadingTuckyTracks, setLoadingTuckyTracks] = useState(false);
+  const [tuckySearch, setTuckySearch] = useState('');
+  const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
+  const [isSubmittingToTucky, setIsSubmittingToTucky] = useState(false);
+  const [submittedToTucky, setSubmittedToTucky] = useState(false);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -190,6 +169,13 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
         audioElRef.current.pause();
       } catch {}
     }
+    if (previewAudioRef.current) {
+      try {
+        previewAudioRef.current.pause();
+      } catch {}
+      previewAudioRef.current = null;
+    }
+    setPreviewTrackId(null);
     if (audioCtxRef.current) {
       try {
         audioCtxRef.current.close();
@@ -338,21 +324,8 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
       const startAt = Math.max(0, Number(music.startSec || 0));
       let started = false;
 
-      if (music.sourceType === 'spotify') {
-        const preview =
-          music.previewUrl ||
-          (music.audioUrl && !music.audioUrl.includes('open.spotify.com') ? music.audioUrl : null);
-
-        if (preview) {
-          started = await startHtmlAudioPlayback(preview, 0, withFade, isAutoVisitorMount);
-        }
-        if (!started) {
-          // Open compact official Spotify Embed player seamlessly
-          setShowSpotifyEmbed(true);
-          return;
-        }
-      } else if ((music.sourceType === 'url' || music.sourceType === 'upload') && music.audioUrl) {
-        started = await startHtmlAudioPlayback(music.audioUrl, startAt, withFade, false);
+      if (music.audioUrl) {
+        started = await startHtmlAudioPlayback(music.audioUrl, startAt, withFade, isAutoVisitorMount);
       } else {
         started = startSynthPlayback(music, withFade);
       }
@@ -377,10 +350,6 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
   // Auto-play preview with slow fade-in when another user visits this profile
   useEffect(() => {
     if (!autoPlayOnMount || !music) return;
-    if (music.sourceType === 'spotify' && music.spotifyTrackId && !music.previewUrl) {
-      setShowSpotifyEmbed(true);
-      return;
-    }
     const timer = window.setTimeout(() => {
       startPlayback(true, true);
     }, 350);
@@ -389,112 +358,95 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
       stopPlayback();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlayOnMount, music?.title, music?.audioUrl, music?.presetId, music?.startSec, music?.spotifyTrackId]);
+  }, [autoPlayOnMount, music?.title, music?.audioUrl, music?.presetId, music?.startSec]);
 
   useEffect(() => {
     return () => stopPlayback();
   }, [stopPlayback]);
 
-  // Load curated Spotify suggestions using app server credentials whenever Spotify tab or vibe opens
-  useEffect(() => {
-    if (!isEditorOpen || sourceType !== 'spotify') return;
-    let active = true;
-    setIsLoadingSuggestions(true);
-    setSpotifyEditorError(null);
-    api
-      .getSpotifySuggestions(spotifyVibe)
-      .then((res) => {
-        if (!active) return;
-        setSpotifySuggestions(Array.isArray(res.tracks) ? res.tracks : []);
-      })
-      .catch((err: any) => {
-        if (!active) return;
-        setSpotifyEditorError(
-          err?.message || (isBR ? 'Erro ao carregar sugestões do Spotify.' : 'Failed to load Spotify picks.')
-        );
-      })
-      .finally(() => {
-        if (active) setIsLoadingSuggestions(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isEditorOpen, sourceType, spotifyVibe, isBR]);
+  const stopEditorPreview = useCallback(() => {
+    if (previewAudioRef.current) {
+      try {
+        previewAudioRef.current.pause();
+      } catch {}
+      previewAudioRef.current = null;
+    }
+    setPreviewTrackId(null);
+  }, []);
 
-  // Debounced Spotify catalog search using app server credentials
   useEffect(() => {
-    if (!isEditorOpen || sourceType !== 'spotify') return;
-    const q = spotifySearchQuery.trim();
-    if (!q) {
-      setSpotifySearchResults([]);
+    if (!isEditorOpen) {
+      stopEditorPreview();
       return;
     }
-    const timer = window.setTimeout(async () => {
-      setIsSearchingSpotify(true);
-      setSpotifyEditorError(null);
-      try {
-        const res = await api.searchSpotifyTracks(q);
-        setSpotifySearchResults(Array.isArray(res.tracks) ? res.tracks : []);
-      } catch (err: any) {
-        setSpotifyEditorError(err?.message || (isBR ? 'Erro ao buscar no Spotify.' : 'Spotify search failed.'));
-      } finally {
-        setIsSearchingSpotify(false);
-      }
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [spotifySearchQuery, isEditorOpen, sourceType, isBR]);
+    let cancelled = false;
+    setLoadingTuckyTracks(true);
+    api
+      .getTuckyMusicTracks()
+      .then((list) => {
+        if (!cancelled) {
+          setTuckyTracks(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setTuckyTracks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTuckyTracks(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditorOpen, stopEditorPreview]);
+
+  const toggleEditorPreview = (track: TuckyMusicTrack) => {
+    if (previewTrackId === track.id) {
+      stopEditorPreview();
+      return;
+    }
+    stopEditorPreview();
+    stopPlayback();
+    const audio = new Audio(track.audioUrl);
+    audio.crossOrigin = 'anonymous';
+    audio.volume = MAX_VOLUME;
+    audio.onended = () => setPreviewTrackId(null);
+    audio.onerror = () => setPreviewTrackId(null);
+    previewAudioRef.current = audio;
+    setPreviewTrackId(track.id);
+    audio.play().catch(() => {
+      setPreviewTrackId(null);
+    });
+  };
 
   const openEditor = () => {
-    setSourceType(music?.sourceType || 'preset');
+    setSourceType(music?.sourceType || 'tucky_music');
+    setTrackId(music?.trackId || null);
     setPresetId(music?.presetId || PROFILE_MUSIC_PRESETS[0].id);
     setTitle(music?.title || PROFILE_MUSIC_PRESETS[0].title);
     setArtist(music?.artist || PROFILE_MUSIC_PRESETS[0].artist);
     setAudioUrl(music?.audioUrl || '');
     setCoverUrl(music?.coverUrl || '');
+    setAccentColor(music?.accentColor || '#F26398');
     setStartSec(music?.startSec || 0);
     setDurationSec(music?.durationSec || 120);
     setPendingAudioFile(null);
-    setSpotifyEditorError(null);
-    setSelectedSpotifyTrack(
-      music?.sourceType === 'spotify' && music.spotifyTrackId
-        ? {
-            id: music.spotifyTrackId,
-            uri: music.spotifyUri || `spotify:track:${music.spotifyTrackId}`,
-            name: music.title,
-            artists: music.artist,
-            albumName: '',
-            albumImageUrl: music.coverUrl || null,
-            durationMs: (music.durationSec || 180) * 1000,
-            previewUrl: music.previewUrl || null,
-            externalUrl:
-              music.spotifyExternalUrl || `https://open.spotify.com/track/${music.spotifyTrackId}`,
-          }
-        : null
-    );
+    setTuckySearch('');
+    setSubmittedToTucky(false);
     setIsEditorOpen(true);
-  };
-
-  const handleSelectSpotifyTrack = (track: SpotifyTrackItem) => {
-    const dur = Math.max(30, Math.round((track.durationMs || 180000) / 1000));
-    setSelectedSpotifyTrack(track);
-    setTitle(track.name);
-    setArtist(track.artists);
-    setCoverUrl(track.albumImageUrl || '');
-    setDurationSec(dur);
-    setStartSec((prev) => Math.min(prev, Math.max(0, dur - CLIP_DURATION_SEC)));
-    setSpotifyEditorError(null);
   };
 
   const handleAudioFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) {
-      onShowToast?.(isBR ? 'O áudio deve ter no máximo 8 MB.' : 'Audio must be under 8 MB.', 'error');
+    if (file.size > 15 * 1024 * 1024) {
+      onShowToast?.(isBR ? 'O áudio deve ter no máximo 15 MB.' : 'Audio must be under 15 MB.', 'error');
       return;
     }
     setPendingAudioFile(file);
     setSourceType('upload');
+    setTrackId(null);
+    setSubmittedToTucky(false);
     if (!title.trim() || PROFILE_MUSIC_PRESETS.some((p) => p.title === title)) {
       setTitle(file.name.replace(/\.[^.]+$/, '').slice(0, 60));
     }
@@ -527,8 +479,70 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
     try {
       const { dataUrl } = await compressImageFile(file, 480, 0.84);
       setCoverUrl(dataUrl);
+      setSubmittedToTucky(false);
     } catch {
       onShowToast?.(isBR ? 'Erro ao carregar capa.' : 'Failed to load cover.', 'error');
+    }
+  };
+
+  const handleSubmitToTuckyMusic = async () => {
+    if (isSubmittingToTucky || submittedToTucky) return;
+    const cleanTitle = title.trim();
+    const cleanArtist = artist.trim();
+    if (!cleanTitle || !cleanArtist) {
+      onShowToast?.(
+        isBR ? 'Preencha o nome da música e do artista.' : 'Enter track title and artist.',
+        'error'
+      );
+      return;
+    }
+
+    setIsSubmittingToTucky(true);
+    try {
+      let finalUrl = audioUrl.trim();
+      if (sourceType === 'upload' && pendingAudioFile) {
+        const uploaded = await api.uploadFeedAudio(pendingAudioFile, durationSec);
+        finalUrl = uploaded.url;
+        setAudioUrl(uploaded.url);
+        setPendingAudioFile(null);
+      }
+
+      if (!finalUrl) {
+        onShowToast?.(
+          isBR ? 'Selecione um arquivo ou link de áudio válido primeiro.' : 'Choose a valid audio file or URL first.',
+          'error'
+        );
+        return;
+      }
+
+      if (sourceType === 'url' && !/^https?:\/\//i.test(finalUrl)) {
+        onShowToast?.(isBR ? 'Informe um link http/https válido.' : 'Enter a valid http/https URL.', 'error');
+        return;
+      }
+
+      await api.submitTuckyMusicTrack({
+        title: cleanTitle,
+        artist: cleanArtist,
+        audioUrl: finalUrl,
+        coverUrl: coverUrl.trim() || null,
+        durationSec,
+        defaultStartSec: Math.max(0, startSec),
+        accentColor: accentColor || '#F26398',
+      });
+
+      setSubmittedToTucky(true);
+      onShowToast?.(
+        isBR
+          ? 'Enviada! O administrador vai analisar para publicar no Tucky Music.'
+          : 'Sent! The admin will review to publish on Tucky Music.'
+      );
+    } catch (err: any) {
+      onShowToast?.(
+        err?.message || (isBR ? 'Não foi possível enviar para o Tucky Music.' : 'Failed to submit track.'),
+        'error'
+      );
+    } finally {
+      setIsSubmittingToTucky(false);
     }
   };
 
@@ -537,14 +551,37 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
     setIsSaving(true);
     try {
       let finalAudioUrl: string | null = null;
-      let finalAccent = '#F26398';
 
-      if (sourceType === 'preset') {
+      if (sourceType === 'tucky_music') {
+        const chosenTrack =
+          tuckyTracks.find((t) => t.id === trackId) ||
+          (audioUrl ? { id: trackId || '', title, artist, audioUrl, coverUrl, durationSec, accentColor } : null);
+        if (!chosenTrack || !chosenTrack.audioUrl) {
+          onShowToast?.(
+            isBR ? 'Escolha uma música do catálogo Tucky Music.' : 'Select a track from Tucky Music.',
+            'error'
+          );
+          setIsSaving(false);
+          return;
+        }
+        await onSaveMusic({
+          sourceType: 'tucky_music',
+          trackId: chosenTrack.id || null,
+          presetId: null,
+          title: title.trim() || chosenTrack.title,
+          artist: artist.trim() || chosenTrack.artist,
+          audioUrl: chosenTrack.audioUrl,
+          coverUrl: coverUrl.trim() || chosenTrack.coverUrl || null,
+          startSec: Math.max(0, startSec),
+          durationSec: durationSec || chosenTrack.durationSec || 120,
+          accentColor: accentColor || chosenTrack.accentColor || '#F26398',
+        });
+      } else if (sourceType === 'preset') {
         const chosen =
           PROFILE_MUSIC_PRESETS.find((p) => p.id === presetId) || PROFILE_MUSIC_PRESETS[0];
-        finalAccent = chosen.accentColor;
         await onSaveMusic({
           sourceType: 'preset',
+          trackId: null,
           presetId: chosen.id,
           title: title.trim() || chosen.title,
           artist: artist.trim() || chosen.artist,
@@ -552,35 +589,7 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
           coverUrl: coverUrl.trim() || null,
           startSec: Math.max(0, startSec),
           durationSec: 120,
-          accentColor: finalAccent,
-          spotifyTrackId: null,
-          spotifyUri: null,
-          spotifyExternalUrl: null,
-          previewUrl: null,
-        });
-      } else if (sourceType === 'spotify') {
-        if (!selectedSpotifyTrack) {
-          onShowToast?.(
-            isBR ? 'Selecione uma música do Spotify primeiro.' : 'Select a Spotify track first.',
-            'error'
-          );
-          setIsSaving(false);
-          return;
-        }
-        await onSaveMusic({
-          sourceType: 'spotify',
-          presetId: null,
-          title: selectedSpotifyTrack.name,
-          artist: selectedSpotifyTrack.artists,
-          audioUrl: selectedSpotifyTrack.previewUrl,
-          coverUrl: selectedSpotifyTrack.albumImageUrl || coverUrl.trim() || null,
-          startSec: Math.max(0, startSec),
-          durationSec: Math.max(30, Math.round((selectedSpotifyTrack.durationMs || 180000) / 1000)),
-          accentColor: '#1ED760',
-          spotifyTrackId: selectedSpotifyTrack.id,
-          spotifyUri: selectedSpotifyTrack.uri,
-          spotifyExternalUrl: selectedSpotifyTrack.externalUrl,
-          previewUrl: selectedSpotifyTrack.previewUrl,
+          accentColor: chosen.accentColor,
         });
       } else if (sourceType === 'upload') {
         finalAudioUrl = audioUrl || null;
@@ -595,6 +604,7 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
         }
         await onSaveMusic({
           sourceType: 'upload',
+          trackId: null,
           presetId: null,
           title: title.trim() || 'Minha música',
           artist: artist.trim() || (isBR ? 'Perfil' : 'Profile'),
@@ -602,11 +612,7 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
           coverUrl: coverUrl.trim() || null,
           startSec: Math.max(0, startSec),
           durationSec,
-          accentColor: '#F26398',
-          spotifyTrackId: null,
-          spotifyUri: null,
-          spotifyExternalUrl: null,
-          previewUrl: null,
+          accentColor: accentColor || '#F26398',
         });
       } else {
         finalAudioUrl = audioUrl.trim();
@@ -617,6 +623,7 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
         }
         await onSaveMusic({
           sourceType: 'url',
+          trackId: null,
           presetId: null,
           title: title.trim() || 'Faixa externa',
           artist: artist.trim() || 'Link',
@@ -624,14 +631,11 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
           coverUrl: coverUrl.trim() || null,
           startSec: Math.max(0, startSec),
           durationSec,
-          accentColor: '#F26398',
-          spotifyTrackId: null,
-          spotifyUri: null,
-          spotifyExternalUrl: null,
-          previewUrl: null,
+          accentColor: accentColor || '#F26398',
         });
       }
 
+      stopEditorPreview();
       setIsEditorOpen(false);
       onShowToast?.(isBR ? 'MiniDisc salvo no seu perfil!' : 'MiniDisc saved to your profile!');
     } catch (err: any) {
@@ -643,44 +647,55 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
 
   if (!music && !isOwner) return null;
 
-  const isSpotifyTrack = music?.sourceType === 'spotify' && Boolean(music?.spotifyTrackId);
   const displayTitle = music?.title || (isBR ? 'Adicionar som do perfil' : 'Add profile track');
   const displayArtist = music?.artist || (isBR ? 'MiniDisc retrô · 30s' : 'Retro MiniDisc · 30s');
-  const accent = music?.accentColor || (isSpotifyTrack ? '#1ED760' : activePreset.accentColor) || '#F26398';
+  const accent = music?.accentColor || activePreset.accentColor || '#F26398';
   const coverStyleBg = music?.coverUrl
     ? undefined
     : activePreset?.coverGradient || 'linear-gradient(135deg, #FFD6E8, #F26398)';
   const clipProgress = Math.min(100, (elapsed / CLIP_DURATION_SEC) * 100);
   const clipStart = Math.max(0, music?.startSec || 0);
-  const spotifyList = spotifySearchQuery.trim() ? spotifySearchResults : spotifySuggestions;
-  const isSpotifyListBusy = spotifySearchQuery.trim() ? isSearchingSpotify : isLoadingSuggestions;
+
+  const normalizedSearch = tuckySearch.trim().toLowerCase();
+  const filteredTuckyTracks = normalizedSearch
+    ? tuckyTracks.filter(
+        (t) =>
+          t.title.toLowerCase().includes(normalizedSearch) ||
+          t.artist.toLowerCase().includes(normalizedSearch)
+      )
+    : tuckyTracks;
+
+  const isTuckyTab = sourceType === 'tucky_music' || sourceType === 'preset';
+  const canOfferTuckySubmission =
+    (sourceType === 'upload' || sourceType === 'url') &&
+    Boolean(pendingAudioFile || audioUrl.trim());
 
   return (
-    <div className="mt-3">
-      {/* Compact Transparent Y2K MiniDisc / DVD Jewel Case Widget */}
-      <div className="relative rounded-2xl border-2 border-[#4A1D2F]/20 bg-gradient-to-r from-[#FFF7FB] via-white to-[#FFF0F6] p-2.5 shadow-[0_6px_16px_rgba(74,29,47,0.08)]">
-        <div className="flex items-center gap-3">
-          {/* Jewel Case Outer Transparent Shell */}
+    <div
+      className={compactMargin ? '' : 'mt-2.5'}
+      onClick={stopClickPropagation ? (e) => e.stopPropagation() : undefined}
+    >
+      {/* Sleek Instagram-Style Compact Transparent Y2K MiniDisc Player */}
+      <div className="relative rounded-xl border-1.5 border-[#4A1D2F]/20 bg-gradient-to-r from-[#FFF7FB] via-white to-[#FFF0F6] px-2.5 py-1.5 shadow-[0_3px_10px_rgba(74,29,47,0.06)]">
+        <div className="flex items-center gap-2.5">
+          {/* Compact Jewel Case Outer Transparent Shell (~54px so cover + translucent MD stay crisp) */}
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              if (stopClickPropagation) e.stopPropagation();
               if (!music) {
                 if (isOwner) openEditor();
-                return;
-              }
-              if (isSpotifyTrack && !music?.previewUrl) {
-                setShowSpotifyEmbed((v) => !v);
                 return;
               }
               if (isPlaying) stopPlayback();
               else startPlayback(true, false);
             }}
-            className="tucky-minidisc-shell relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[12px] cursor-pointer active:scale-95 transition-transform"
+            className="tucky-minidisc-shell relative h-[54px] w-[54px] shrink-0 overflow-hidden rounded-[10px] cursor-pointer active:scale-95 transition-transform"
             aria-label={isPlaying ? (isBR ? 'Pausar música' : 'Pause track') : (isBR ? 'Tocar prévia de 30s' : 'Play 30s preview')}
           >
-            {/* Underlying album cover visible THROUGH the transparent acrylic case */}
+            {/* Underlying album cover clearly visible THROUGH the transparent acrylic case */}
             <div
-              className="absolute inset-[5px] rounded-[7px] overflow-hidden"
+              className="absolute inset-[3.5px] rounded-[6.5px] overflow-hidden"
               style={{ background: coverStyleBg }}
             >
               {music?.coverUrl ? (
@@ -692,59 +707,47 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
                 />
               ) : (
                 <div className="h-full w-full flex items-center justify-center">
-                  <Disc3 size={28} className="text-white/80" />
+                  <Disc3 size={22} className="text-white/85" />
                 </div>
               )}
             </div>
 
             {/* Rotating transparent disc layer with rainbow foil iridescence */}
             <div
-              className={`absolute inset-[9px] rounded-full border border-white/55 pointer-events-none ${
-                isPlaying || (isSpotifyTrack && showSpotifyEmbed) ? 'tucky-minidisc-spin' : ''
+              className={`absolute inset-[6.5px] rounded-full border border-white/60 pointer-events-none ${
+                isPlaying ? 'tucky-minidisc-spin' : ''
               }`}
               style={{
                 background:
-                  'conic-gradient(from 35deg, rgba(255,255,255,0.22), rgba(255,155,212,0.34), rgba(145,255,220,0.28), rgba(160,208,255,0.32), rgba(255,236,158,0.30), rgba(255,255,255,0.22))',
-                boxShadow: 'inset 0 0 8px rgba(255,255,255,0.65)',
+                  'conic-gradient(from 35deg, rgba(255,255,255,0.18), rgba(255,155,212,0.32), rgba(145,255,220,0.26), rgba(160,208,255,0.30), rgba(255,236,158,0.28), rgba(255,255,255,0.18))',
+                boxShadow: 'inset 0 0 6px rgba(255,255,255,0.65)',
               }}
             >
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[22px] w-[22px] rounded-full border border-white/85 bg-gradient-to-br from-white/75 via-neutral-200/70 to-neutral-400/60 shadow-inner flex items-center justify-center">
-                <div className="h-[8px] w-[8px] rounded-full border border-[#4A1D2F]/40 bg-[#4A1D2F]/25" />
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[15px] w-[15px] rounded-full border border-white/85 bg-gradient-to-br from-white/75 via-neutral-200/70 to-neutral-400/60 shadow-inner flex items-center justify-center">
+                <div className="h-[5.5px] w-[5.5px] rounded-full border border-[#4A1D2F]/40 bg-[#4A1D2F]/25" />
               </div>
             </div>
 
             {/* Right-side brushed metallic MiniDisc shutter slider */}
-            <div className="tucky-minidisc-shutter pointer-events-none absolute right-[2px] top-[24px] h-[28px] w-[24px] rounded-l-[4px] border border-white/70 border-r-0 shadow-sm flex items-center justify-center">
-              <span className="h-3.5 w-[1.5px] rounded-full bg-[#4A1D2F]/20 mr-1" />
-              <span className="h-3.5 w-[1.5px] rounded-full bg-[#4A1D2F]/15" />
+            <div className="tucky-minidisc-shutter pointer-events-none absolute right-[1.5px] top-[17px] h-[20px] w-[16px] rounded-l-[3px] border border-white/75 border-r-0 shadow-xs flex items-center justify-center">
+              <span className="h-2.5 w-[1.2px] rounded-full bg-[#4A1D2F]/22 mr-0.5" />
+              <span className="h-2.5 w-[1.2px] rounded-full bg-[#4A1D2F]/16" />
             </div>
-
-            <div className="pointer-events-none absolute left-[3px] top-[5px] flex flex-col gap-[3px]">
-              <span className="h-[1.5px] w-[6px] rounded-full bg-white/75" />
-              <span className="h-[1.5px] w-[4px] rounded-full bg-white/55" />
-            </div>
-            <span className="pointer-events-none absolute left-[7px] top-[6px] text-[6.5px] font-black tracking-tight text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-              MD·30s
-            </span>
 
             <div className="tucky-minidisc-glare pointer-events-none absolute inset-0" />
           </button>
 
-          {/* Track info + 30s timeline + Mini Controls */}
+          {/* Compact Track Info + Slim 30s Bar + Inline Controls */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  {isSpotifyTrack ? (
-                    <SpotifyIconMark size={14} variant="brand" className="shrink-0" />
-                  ) : (
-                    <Music2 size={12} style={{ color: accent }} className="shrink-0" strokeWidth={2.5} />
-                  )}
-                  <span className="truncate text-xs font-black text-[#4A1D2F]">
+                <div className="flex items-center gap-1 min-w-0">
+                  <Music2 size={11} style={{ color: accent }} className="shrink-0" strokeWidth={2.5} />
+                  <span className="truncate text-[11.5px] font-black text-[#4A1D2F] leading-tight">
                     {displayTitle}
                   </span>
                 </div>
-                <p className="truncate text-[10.5px] font-bold text-[#7C475C] mt-0.5">
+                <p className="truncate text-[10px] font-bold text-[#7C475C] leading-tight mt-0.5">
                   {displayArtist}
                   {music && (
                     <span className="text-[#7C475C]/70">
@@ -760,33 +763,23 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      if (isSpotifyTrack && !music?.previewUrl) {
-                        setShowSpotifyEmbed((v) => !v);
-                        return;
-                      }
                       if (isPlaying) stopPlayback();
                       else startPlayback(true, false);
                     }}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#4A1D2F] shadow-[1.5px_1.5px_0px_#4A1D2F] active:translate-y-[1px] cursor-pointer ${
-                      isSpotifyTrack ? 'bg-[#1ED760] text-[#191414]' : 'bg-[#F26398] text-white'
-                    }`}
-                    aria-label={isPlaying || (isSpotifyTrack && showSpotifyEmbed) ? (isBR ? 'Pausar' : 'Pause') : (isBR ? 'Tocar' : 'Play')}
+                    className="flex h-8 w-8 items-center justify-center rounded-full border-1.5 border-[#4A1D2F] bg-[#F26398] text-white shadow-[1px_1px_0px_#4A1D2F] active:translate-y-[1px] cursor-pointer"
+                    aria-label={isPlaying ? (isBR ? 'Pausar' : 'Pause') : (isBR ? 'Tocar' : 'Play')}
                     title={
                       autoplayBlocked
                         ? isBR ? 'Toque para ouvir' : 'Tap to listen'
-                        : isSpotifyTrack && !music?.previewUrl
-                        ? showSpotifyEmbed
-                          ? isBR ? 'Fechar player Spotify' : 'Hide Spotify player'
-                          : isBR ? 'Abrir player Spotify' : 'Open Spotify player'
                         : isPlaying
                         ? isBR ? 'Pausar música' : 'Pause music'
                         : isBR ? 'Ouvir 30s' : 'Play 30s'
                     }
                   >
-                    {isPlaying || (isSpotifyTrack && showSpotifyEmbed && !music?.previewUrl) ? (
-                      <Pause size={13} fill="currentColor" />
+                    {isPlaying ? (
+                      <Pause size={12} fill="currentColor" />
                     ) : (
-                      <Play size={13} fill="currentColor" className="ml-0.5" />
+                      <Play size={12} fill="currentColor" className="ml-0.5" />
                     )}
                   </button>
                 )}
@@ -795,26 +788,26 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
                   <button
                     type="button"
                     onClick={openEditor}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#4A1D2F]/40 bg-white text-[#4A1D2F] hover:bg-[#FFE3EF] cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border-1.5 border-[#4A1D2F]/35 bg-white text-[#4A1D2F] hover:bg-[#FFE3EF] cursor-pointer"
                     aria-label={isBR ? 'Configurar MiniDisc' : 'Edit MiniDisc'}
                     title={isBR ? 'Escolher música de 30s' : 'Pick 30s track'}
                   >
-                    <Edit3 size={13} strokeWidth={2.4} />
+                    <Edit3 size={12} strokeWidth={2.4} />
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Slim 30s Progress Bar */}
+            {/* Ultra-slim 30s Progress Bar */}
             {music ? (
-              <div className="mt-2 flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#4A1D2F]/12">
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#4A1D2F]/12">
                   <div
                     className="h-full rounded-full transition-[width] duration-200"
                     style={{ width: `${clipProgress}%`, backgroundColor: accent }}
                   />
                 </div>
-                <span className="text-[9.5px] font-black text-[#7C475C] tabular-nums shrink-0">
+                <span className="text-[9px] font-black text-[#7C475C] tabular-nums shrink-0 leading-none">
                   {isPlaying ? `${formatSec(elapsed)} / 0:30` : '0:30'}
                 </span>
               </div>
@@ -823,59 +816,24 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
                 <button
                   type="button"
                   onClick={openEditor}
-                  className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[#4A1D2F]/30 bg-[#FFE3EF] px-2.5 py-0.5 text-[10px] font-black text-[#4A1D2F] cursor-pointer"
+                  className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#4A1D2F]/25 bg-[#FFE3EF] px-2 py-0.5 text-[9.5px] font-black text-[#4A1D2F] cursor-pointer"
                 >
-                  <Volume2 size={11} />
+                  <Volume2 size={10} />
                   <span>{isBR ? 'Escolher trecho de 30s' : 'Pick 30s clip'}</span>
                 </button>
               )
             )}
 
-            {/* Official Spotify Attribution & Compact Player Toggle */}
-            {isSpotifyTrack && (
-              <div className="mt-1.5 flex items-center justify-between gap-2 flex-wrap">
-                <SpotifyBadgeLink
-                  href={music?.spotifyExternalUrl}
-                  label={isBR ? 'Ouvir no Spotify' : 'Listen on Spotify'}
-                  compact
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowSpotifyEmbed((v) => !v)}
-                  className="text-[10px] font-black text-[#4A1D2F]/80 hover:text-[#4A1D2F] underline cursor-pointer"
-                >
-                  {showSpotifyEmbed
-                    ? isBR ? 'Ocultar player Spotify' : 'Hide Spotify player'
-                    : isBR ? 'Player Spotify' : 'Spotify player'}
-                </button>
-              </div>
-            )}
-
             {autoplayBlocked && music && (
-              <p className="mt-1 text-[9.5px] font-bold text-[#E04382]">
-                {isBR ? 'Toque em play para ouvir o som do perfil.' : 'Tap play to listen.'}
+              <p className="mt-0.5 text-[9px] font-bold text-[#E04382]">
+                {isBR ? 'Toque em play para ouvir.' : 'Tap play to listen.'}
               </p>
             )}
           </div>
         </div>
-
-        {/* Compact Official Spotify Embed Player */}
-        {isSpotifyTrack && showSpotifyEmbed && music?.spotifyTrackId && (
-          <div className="mt-2.5 overflow-hidden rounded-xl border border-[#191414]/15 bg-[#191414]">
-            <iframe
-              title={`Spotify Player - ${displayTitle}`}
-              src={`https://open.spotify.com/embed/track/${encodeURIComponent(music.spotifyTrackId)}?utm_source=generator&theme=0`}
-              width="100%"
-              height="80"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              loading="lazy"
-              className="block border-0"
-            />
-          </div>
-        )}
       </div>
 
-      {/* Editor Sheet for Owner */}
+      {/* Editor Sheet for Owner (Manual Sources Only: Tucky Presets | MP3 | Link) */}
       {isEditorOpen && isOwner && (
         <div
           className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4"
@@ -903,215 +861,184 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
-              {/* Source Tabs: Tucky | Spotify | MP3 | Link */}
-              <div className="grid grid-cols-4 gap-1 rounded-2xl border-2 border-[#4A1D2F]/15 bg-white p-1">
+              {/* Source Tabs: Tucky Music | MP3 | Link */}
+              <div className="grid grid-cols-3 gap-1 rounded-2xl border-2 border-[#4A1D2F]/15 bg-white p-1">
                 {(
                   [
-                    { id: 'preset', label: 'Tucky', icon: <Music2 size={13} /> },
-                    { id: 'spotify', label: 'Spotify', icon: <SpotifyIconMark size={13} variant="brand" /> },
+                    { id: 'tucky_music', label: 'Tucky Music', icon: <Music2 size={13} /> },
                     { id: 'upload', label: 'MP3', icon: <Upload size={13} /> },
                     { id: 'url', label: 'Link', icon: <Link2 size={13} /> },
                   ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSourceType(tab.id)}
-                    className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl text-[11px] font-black whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                      sourceType === tab.id
-                        ? tab.id === 'spotify'
-                          ? 'bg-[#191414] text-[#1ED760] shadow-xs'
-                          : 'bg-[#F26398] text-white shadow-xs'
-                        : 'text-[#7C475C] hover:text-[#4A1D2F]'
-                    }`}
-                  >
-                    {tab.icon}
-                    <span>{tab.label}</span>
-                  </button>
-                ))}
+                ).map((tab) => {
+                  const active =
+                    tab.id === 'tucky_music' ? isTuckyTab : sourceType === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setSourceType(tab.id);
+                        setSubmittedToTucky(false);
+                      }}
+                      className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-[11px] font-black whitespace-nowrap shrink-0 transition-all cursor-pointer px-1.5 ${
+                        active
+                          ? 'bg-[#F26398] text-white shadow-xs'
+                          : 'text-[#7C475C] hover:text-[#4A1D2F]'
+                      }`}
+                    >
+                      {tab.icon}
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {sourceType === 'preset' && (
-                <div className="grid grid-cols-2 gap-2">
-                  {PROFILE_MUSIC_PRESETS.map((p) => {
-                    const selected = presetId === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setPresetId(p.id);
-                          setTitle(p.title);
-                          setArtist(p.artist);
-                        }}
-                        className={`flex items-center gap-2 rounded-2xl border-2 p-2.5 text-left transition-all cursor-pointer ${
-                          selected
-                            ? 'border-[#4A1D2F] bg-[#FFE3EF] shadow-[2px_2px_0px_#4A1D2F]'
-                            : 'border-[#4A1D2F]/15 bg-white'
-                        }`}
-                      >
-                        <span
-                          className="h-8 w-8 rounded-lg border border-white shrink-0"
-                          style={{ background: p.coverGradient }}
-                        />
-                        <div className="min-w-0">
-                          <div className="truncate text-[11px] font-black text-[#4A1D2F]">{p.title}</div>
-                          <div className="truncate text-[9.5px] font-bold text-[#7C475C]">{p.artist}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {sourceType === 'spotify' && (
-                <div className="space-y-2.5">
+              {isTuckyTab && (
+                <div className="space-y-3">
+                  {/* Tucky Music Search */}
                   <div className="relative">
                     <Search
                       size={14}
                       className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7C475C]"
                     />
                     <input
-                      type="search"
-                      value={spotifySearchQuery}
-                      onChange={(e) => setSpotifySearchQuery(e.target.value)}
+                      type="text"
+                      value={tuckySearch}
+                      onChange={(e) => setTuckySearch(e.target.value)}
                       placeholder={
                         isBR
-                          ? 'Buscar música ou artista no Spotify...'
-                          : 'Search song or artist on Spotify...'
+                          ? 'Buscar música ou artista no Tucky Music...'
+                          : 'Search song or artist on Tucky Music...'
                       }
-                      className="w-full min-h-[44px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white pl-8 pr-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#1ED760] focus:outline-none"
+                      className="w-full min-h-[40px] rounded-xl border-2 border-[#4A1D2F]/20 bg-white pl-9 pr-3 py-1.5 text-xs font-bold text-[#4A1D2F] placeholder:text-[#7C475C]/60 focus:border-[#F26398] focus:outline-none"
                     />
                   </div>
 
-                  {/* Quick Vibe Suggestion Filter Tabs */}
-                  {!spotifySearchQuery.trim() && (
-                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
-                      {SPOTIFY_VIBES.map((vibe) => {
-                        const active = spotifyVibe === vibe.id;
+                  {/* Tucky Music Database Catalog */}
+                  {loadingTuckyTracks ? (
+                    <div className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#4A1D2F]/20 bg-white py-5 text-xs font-bold text-[#7C475C]">
+                      <Loader2 size={15} className="animate-spin text-[#F26398]" />
+                      <span>{isBR ? 'Carregando Tucky Music...' : 'Loading Tucky Music...'}</span>
+                    </div>
+                  ) : filteredTuckyTracks.length > 0 ? (
+                    <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
+                      {filteredTuckyTracks.map((t) => {
+                        const selected = sourceType === 'tucky_music' && trackId === t.id;
+                        const isPreviewing = previewTrackId === t.id;
                         return (
-                          <button
-                            key={vibe.id}
-                            type="button"
-                            onClick={() => setSpotifyVibe(vibe.id)}
-                            className={`min-h-[36px] px-3 rounded-xl border text-[11px] font-black whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                              active
-                                ? 'border-[#191414] bg-[#191414] text-[#1ED760]'
-                                : 'border-[#4A1D2F]/15 bg-white text-[#7C475C] hover:text-[#4A1D2F]'
+                          <div
+                            key={t.id}
+                            onClick={() => {
+                              setSourceType('tucky_music');
+                              setTrackId(t.id);
+                              setTitle(t.title);
+                              setArtist(t.artist);
+                              setAudioUrl(t.audioUrl);
+                              setCoverUrl(t.coverUrl || '');
+                              setAccentColor(t.accentColor || '#F26398');
+                              setStartSec(t.defaultStartSec || 0);
+                              setDurationSec(t.durationSec || 120);
+                            }}
+                            className={`flex items-center gap-2.5 rounded-2xl border-2 p-2 transition-all cursor-pointer ${
+                              selected
+                                ? 'border-[#4A1D2F] bg-[#FFE3EF] shadow-[2px_2px_0px_#4A1D2F]'
+                                : 'border-[#4A1D2F]/15 bg-white hover:bg-[#FFF5F9]'
                             }`}
                           >
-                            {isBR ? vibe.labelPt : vibe.labelEn}
+                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#4A1D2F]/20 bg-[#FFD6E8] flex items-center justify-center">
+                              {t.coverUrl ? (
+                                <img
+                                  src={t.coverUrl}
+                                  alt={t.title}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <Disc3 size={18} className="text-[#4A1D2F]/70" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="truncate text-xs font-black text-[#4A1D2F]">
+                                {t.title}
+                              </div>
+                              <div className="truncate text-[10.5px] font-bold text-[#7C475C]">
+                                {t.artist}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleEditorPreview(t);
+                              }}
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#4A1D2F]/25 bg-white text-[#4A1D2F] hover:bg-[#F26398] hover:text-white cursor-pointer"
+                              aria-label={isPreviewing ? 'Pausar prévia' : 'Ouvir prévia'}
+                            >
+                              {isPreviewing ? (
+                                <Pause size={12} fill="currentColor" />
+                              ) : (
+                                <Play size={12} fill="currentColor" className="ml-0.5" />
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border-2 border-dashed border-[#4A1D2F]/20 bg-white px-3 py-4 text-center text-[11px] font-bold text-[#7C475C]">
+                      {normalizedSearch
+                        ? isBR
+                          ? 'Nenhuma faixa encontrada para essa busca.'
+                          : 'No tracks match your search.'
+                        : isBR
+                        ? 'Nenhuma música publicada no Tucky Music ainda. Use MP3/Link e envie para análise!'
+                        : 'No tracks in Tucky Music yet. Upload MP3/Link and submit!'}
+                    </div>
+                  )}
+
+                  {/* Built-in Tucky Tapes fallback */}
+                  <div className="space-y-1.5 pt-1">
+                    <span className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C]">
+                      {isBR ? 'Tucky Tapes (offline)' : 'Tucky Tapes (offline)'}
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {PROFILE_MUSIC_PRESETS.map((p) => {
+                        const selected = sourceType === 'preset' && presetId === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setSourceType('preset');
+                              setTrackId(null);
+                              setPresetId(p.id);
+                              setTitle(p.title);
+                              setArtist(p.artist);
+                              setAudioUrl('');
+                              setAccentColor(p.accentColor);
+                            }}
+                            className={`flex items-center gap-2 rounded-2xl border-2 p-2 text-left transition-all cursor-pointer ${
+                              selected
+                                ? 'border-[#4A1D2F] bg-[#FFE3EF] shadow-[2px_2px_0px_#4A1D2F]'
+                                : 'border-[#4A1D2F]/15 bg-white'
+                            }`}
+                          >
+                            <span
+                              className="h-7 w-7 rounded-lg border border-white shrink-0"
+                              style={{ background: p.coverGradient }}
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate text-[11px] font-black text-[#4A1D2F]">
+                                {p.title}
+                              </div>
+                              <div className="truncate text-[9.5px] font-bold text-[#7C475C]">
+                                {p.artist}
+                              </div>
+                            </div>
                           </button>
                         );
                       })}
                     </div>
-                  )}
-
-                  {spotifyEditorError && (
-                    <div className="rounded-xl border border-rose-400 bg-rose-50 px-3 py-2 text-[10.5px] font-bold text-rose-800">
-                      {spotifyEditorError}
-                    </div>
-                  )}
-
-                  {selectedSpotifyTrack && (
-                    <div className="flex items-center gap-2.5 rounded-2xl border-2 border-[#191414] bg-[#191414] p-2 text-white">
-                      {selectedSpotifyTrack.albumImageUrl ? (
-                        <img
-                          src={selectedSpotifyTrack.albumImageUrl}
-                          alt={selectedSpotifyTrack.name}
-                          referrerPolicy="no-referrer"
-                          className="h-10 w-10 rounded-lg object-cover shrink-0"
-                        />
-                      ) : (
-                        <div className="h-10 w-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                          <SpotifyIconMark size={18} variant="brand" />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-black">{selectedSpotifyTrack.name}</div>
-                        <div className="truncate text-[10px] font-semibold text-white/75">
-                          {selectedSpotifyTrack.artists}
-                        </div>
-                      </div>
-                      <a
-                        href={selectedSpotifyTrack.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0 rounded-lg bg-[#1ED760] px-2 py-1 text-[9.5px] font-black text-[#191414] inline-flex items-center gap-1"
-                      >
-                        <span>Spotify</span>
-                        <ExternalLink size={9} />
-                      </a>
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
-                    <div className="text-[10px] font-bold text-[#7C475C]">
-                      {spotifySearchQuery.trim()
-                        ? isBR
-                          ? 'Resultados no Spotify'
-                          : 'Spotify results'
-                        : isBR
-                        ? 'Sugestões rápidas do Spotify'
-                        : 'Quick Spotify suggestions'}
-                    </div>
-
-                    {isSpotifyListBusy ? (
-                      <div className="flex items-center justify-center py-4 text-xs font-bold text-[#7C475C] gap-1.5">
-                        <Loader2 size={14} className="animate-spin text-[#1ED760]" />
-                        <span>{isBR ? 'Carregando faixas...' : 'Loading tracks...'}</span>
-                      </div>
-                    ) : spotifyList.length === 0 ? (
-                      <p className="py-3 text-center text-[11px] font-semibold text-[#7C475C]">
-                        {spotifySearchQuery.trim()
-                          ? isBR
-                            ? 'Nenhuma música encontrada.'
-                            : 'No tracks found.'
-                          : isBR
-                          ? 'Digite o nome de uma música acima para buscar.'
-                          : 'Type a song name above to search.'}
-                      </p>
-                    ) : (
-                      spotifyList.map((track) => {
-                        const isPicked = selectedSpotifyTrack?.id === track.id;
-                        return (
-                          <button
-                            key={track.id}
-                            type="button"
-                            onClick={() => handleSelectSpotifyTrack(track)}
-                            className={`flex w-full min-h-[52px] items-center gap-2.5 rounded-xl border-2 p-2 text-left transition-all cursor-pointer ${
-                              isPicked
-                                ? 'border-[#191414] bg-[#E9FFF1]'
-                                : 'border-[#4A1D2F]/12 bg-white hover:bg-[#FFF4F9]'
-                            }`}
-                          >
-                            {track.albumImageUrl ? (
-                              <img
-                                src={track.albumImageUrl}
-                                alt={track.albumName || track.name}
-                                referrerPolicy="no-referrer"
-                                className="h-9 w-9 rounded-lg object-cover shrink-0"
-                              />
-                            ) : (
-                              <div className="h-9 w-9 rounded-lg bg-[#191414] flex items-center justify-center shrink-0">
-                                <SpotifyIconMark size={18} variant="brand" />
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate text-[11.5px] font-black text-[#4A1D2F]">
-                                {track.name}
-                              </div>
-                              <div className="truncate text-[10px] font-semibold text-[#7C475C]">
-                                {track.artists}
-                              </div>
-                            </div>
-                            <span className="shrink-0 text-[9.5px] font-black text-[#7C475C] tabular-nums">
-                              {formatSec((track.durationMs || 0) / 1000)}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
                   </div>
                 </div>
               )}
@@ -1128,8 +1055,12 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
                       {pendingAudioFile
                         ? pendingAudioFile.name
                         : audioUrl
-                        ? isBR ? 'Trocar arquivo MP3/M4A/WAV' : 'Replace audio file'
-                        : isBR ? 'Selecionar áudio (MP3/M4A/WAV · máx 8MB)' : 'Select audio file (max 8MB)'}
+                        ? isBR
+                          ? 'Trocar arquivo MP3/M4A/WAV'
+                          : 'Replace audio file'
+                        : isBR
+                        ? 'Selecionar áudio (MP3/M4A/WAV · máx 15MB)'
+                        : 'Select audio file (max 15MB)'}
                     </span>
                   </button>
                   <input
@@ -1145,77 +1076,134 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
               {sourceType === 'url' && (
                 <div>
                   <label className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C] mb-1">
-                    {isBR ? 'Link direto do áudio (MP3/M4A/preview)' : 'Direct audio URL'}
+                    {isBR ? 'Link direto do áudio (MP3/M4A)' : 'Direct audio URL'}
                   </label>
                   <input
                     type="url"
                     value={audioUrl}
-                    onChange={(e) => setAudioUrl(e.target.value)}
+                    onChange={(e) => {
+                      setAudioUrl(e.target.value);
+                      setSubmittedToTucky(false);
+                    }}
                     placeholder="https://..."
                     className="w-full min-h-[44px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white px-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#F26398] focus:outline-none"
                   />
                 </div>
               )}
 
-              {sourceType !== 'spotify' && (
-                <>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C] mb-1">
-                        {isBR ? 'Música' : 'Title'}
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={80}
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        className="w-full min-h-[40px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white px-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#F26398] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C] mb-1">
-                        {isBR ? 'Artista' : 'Artist'}
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={60}
-                        value={artist}
-                        onChange={(e) => setArtist(e.target.value)}
-                        className="w-full min-h-[40px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white px-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#F26398] focus:outline-none"
-                      />
-                    </div>
-                  </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C] mb-1">
+                    {isBR ? 'Música' : 'Title'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full min-h-[40px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white px-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#F26398] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C] mb-1">
+                    {isBR ? 'Artista' : 'Artist'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={artist}
+                    onChange={(e) => setArtist(e.target.value)}
+                    className="w-full min-h-[40px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white px-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#F26398] focus:outline-none"
+                  />
+                </div>
+              </div>
 
-                  <div className="space-y-1.5">
-                    <label className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C]">
-                      {isBR ? 'Capa transparente do MiniDisc' : 'MiniDisc cover art'}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => coverInputRef.current?.click()}
-                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border-2 border-[#4A1D2F] bg-[#FFE3EF] px-3 text-[11px] font-black text-[#4A1D2F] cursor-pointer"
-                      >
-                        <ImagePlus size={14} />
-                        <span>{isBR ? 'Galeria' : 'Upload'}</span>
-                      </button>
-                      <input
-                        type="url"
-                        value={coverUrl.startsWith('data:') ? '' : coverUrl}
-                        onChange={(e) => setCoverUrl(e.target.value)}
-                        placeholder={isBR ? 'Ou cole o link da capa (Spotify/img)' : 'Or paste cover URL'}
-                        className="flex-1 min-h-[44px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white px-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#F26398] focus:outline-none"
-                      />
-                      <input
-                        ref={coverInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleCoverPick}
-                        className="hidden"
-                      />
+              <div className="space-y-1.5">
+                <label className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C]">
+                  {isBR ? 'Capa transparente do MiniDisc' : 'MiniDisc cover art'}
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => coverInputRef.current?.click()}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border-2 border-[#4A1D2F] bg-[#FFE3EF] px-3 text-[11px] font-black text-[#4A1D2F] cursor-pointer"
+                  >
+                    <ImagePlus size={14} />
+                    <span>{isBR ? 'Galeria' : 'Upload'}</span>
+                  </button>
+                  <input
+                    type="url"
+                    value={coverUrl.startsWith('data:') ? '' : coverUrl}
+                    onChange={(e) => setCoverUrl(e.target.value)}
+                    placeholder={isBR ? 'Ou cole o link da imagem da capa' : 'Or paste cover image URL'}
+                    className="flex-1 min-h-[44px] rounded-xl border-2 border-[#4A1D2F]/30 bg-white px-3 py-2 text-xs font-bold text-[#4A1D2F] focus:border-[#F26398] focus:outline-none"
+                  />
+                  <input
+                    ref={coverInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCoverPick}
+                    className="hidden"
+                  />
+                </div>
+              </div>
+
+              {/* Inline prompt to submit user's custom track to Tucky Music admin moderation */}
+              {canOfferTuckySubmission && (
+                <div className="rounded-2xl border-2 border-[#F26398]/45 bg-gradient-to-r from-[#FFF0F6] to-white p-3 space-y-2">
+                  <div className="flex items-start gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#4A1D2F]/20 bg-[#FFE3EF] text-[#E04382]">
+                      <Disc3 size={16} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-black text-[#4A1D2F] leading-snug">
+                        {isBR
+                          ? 'Deseja publicar no Tucky Music?'
+                          : 'Publish to Tucky Music?'}
+                      </p>
+                      <p className="text-[10.5px] font-semibold text-[#7C475C] mt-0.5 leading-snug">
+                        {submittedToTucky
+                          ? isBR
+                            ? 'Enviada para o painel administrativo! Assim que aprovada, fica disponível para todo o app.'
+                            : 'Submitted to admin review! Once approved, everyone can pick it.'
+                          : isBR
+                          ? 'Envie esta faixa com capa, título e artista para o administrador aprovar no catálogo oficial.'
+                          : 'Send this track with cover, title, and artist for admin approval.'}
+                      </p>
                     </div>
                   </div>
-                </>
+                  <button
+                    type="button"
+                    disabled={isSubmittingToTucky || submittedToTucky}
+                    onClick={handleSubmitToTuckyMusic}
+                    className={`flex w-full min-h-[38px] items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-[11px] font-black transition-all cursor-pointer ${
+                      submittedToTucky
+                        ? 'border-emerald-600/30 bg-emerald-50 text-emerald-700 cursor-default'
+                        : 'border-[#4A1D2F] bg-white text-[#4A1D2F] shadow-[2px_2px_0px_#4A1D2F] hover:bg-[#FFE3EF] disabled:opacity-60'
+                    }`}
+                  >
+                    {isSubmittingToTucky ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : submittedToTucky ? (
+                      <Check size={13} strokeWidth={2.8} />
+                    ) : (
+                      <Send size={13} />
+                    )}
+                    <span>
+                      {submittedToTucky
+                        ? isBR
+                          ? 'Enviado para o Tucky Music'
+                          : 'Submitted to Tucky Music'
+                        : isSubmittingToTucky
+                        ? isBR
+                          ? 'Enviando...'
+                          : 'Sending...'
+                        : isBR
+                        ? 'Enviar para o Tucky Music'
+                        : 'Submit to Tucky Music'}
+                    </span>
+                  </button>
+                </div>
               )}
 
               {/* 30s Window Start Selector */}
@@ -1237,8 +1225,8 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
                 />
                 <p className="text-[10px] font-semibold text-[#7C475C]">
                   {isBR
-                    ? 'Visitantes ouvem esse trecho automaticamente ou via player oficial embutido ao abrir seu perfil.'
-                    : 'Visitors hear this clip or the built-in official Spotify player when visiting your profile.'}
+                    ? 'Visitantes ouvem esse trecho automaticamente ao abrir seu perfil.'
+                    : 'Visitors hear this clip automatically when visiting your profile.'}
                 </p>
               </div>
             </div>

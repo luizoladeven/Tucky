@@ -6,7 +6,6 @@ import {
   Heart,
   MessageSquare,
   MoreHorizontal,
-  RefreshCw,
   ShieldBan,
   Trash2,
   Users,
@@ -15,73 +14,31 @@ import { FeedPost, StyledLinkAttachment } from '../../types';
 import { RareAnimatedSeal, StopMotionLockIcon } from '../../components/DuotoneIcons';
 import { IconRenderer } from '../../components/IconRenderer';
 import { Paper2DIcon, isPaper2DIconId } from '../../components/Paper2DIcons';
+import { ProfileMiniDiscPlayer } from '../../components/ProfileMiniDiscPlayer';
+import { TuckyVideoPlayer } from '../../components/TuckyVideoPlayer';
 import { extractFirstYouTubeFromText, parseYouTubeUrl } from '../../utils/youtubeUtils';
 import { StyledLinkCard, YouTubePreviewCard, formatRelativeTime } from './feedStyles';
-
-function inferVideoMime(url: string): string | undefined {
-  const clean = url.split('?')[0].toLowerCase();
-  if (clean.endsWith('.webm')) return 'video/webm';
-  if (clean.endsWith('.mov')) return 'video/quicktime';
-  if (clean.endsWith('.mp4') || clean.endsWith('.m4v')) return 'video/mp4';
-  return undefined;
-}
 
 const FeedVideoPlayer: React.FC<{ url: string; durationSec?: number; isBR: boolean }> = ({
   url,
   durationSec,
   isBR,
-}) => {
-  const [hasError, setHasError] = useState(false);
-  const [retryKey, setRetryKey] = useState(0);
-  const mime = inferVideoMime(url);
-
-  if (hasError) {
-    return (
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#4A1D2F] bg-[#FFF0F6] p-6 text-center"
-      >
-        <p className="text-xs font-black text-[#4A1D2F]">
-          {isBR
-            ? 'Não foi possível carregar este vídeo agora.'
-            : 'Could not load this video right now.'}
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            setHasError(false);
-            setRetryKey((k) => k + 1);
-          }}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-2 border-[#4A1D2F] bg-[#F26398] px-4 py-1.5 text-xs font-black text-white shadow-[2px_2px_0px_#4A1D2F] cursor-pointer"
-        >
-          <RefreshCw size={13} strokeWidth={2.5} />
-          <span>{isBR ? 'Tentar novamente' : 'Retry'}</span>
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-3 relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#2D101C]">
-      <video
-        key={`${url}-${retryKey}`}
-        controls
-        playsInline
-        preload="metadata"
-        onClick={(e) => e.stopPropagation()}
-        onError={() => setHasError(true)}
-        className="w-full max-h-96 bg-black object-contain"
-      >
-        <source src={url} type={mime} />
-      </video>
-      {typeof durationSec === 'number' && durationSec > 0 && (
-        <span className="pointer-events-none absolute right-2 top-2 rounded-full border border-white/30 bg-[#4A1D2F]/80 px-2 py-0.5 text-[10px] font-black text-white tabular-nums">
-          {Math.round(durationSec)}s
-        </span>
-      )}
-    </div>
-  );
-};
+}) => (
+  <div className="mt-3 relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#190910]">
+    <TuckyVideoPlayer
+      src={url}
+      durationHintSec={durationSec}
+      isBR={isBR}
+      topBadge={
+        typeof durationSec === 'number' && durationSec > 0 ? (
+          <span className="rounded-full border border-white/30 bg-[#4A1D2F]/80 px-2 py-0.5 text-[10px] font-black text-white tabular-nums">
+            {Math.round(durationSec)}s
+          </span>
+        ) : undefined
+      }
+    />
+  </div>
+);
 
 interface FeedPostCardProps {
   post: FeedPost;
@@ -464,6 +421,19 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
           </div>
         );
       })()}
+
+      {/* Tucky Music MiniDisc Attachment (exact same compact MiniDisc as profile bio) */}
+      {post.musicAttachment && (
+        <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+          <ProfileMiniDiscPlayer
+            music={post.musicAttachment}
+            isOwner={false}
+            isBR={isBR}
+            compactMargin
+            stopClickPropagation
+          />
+        </div>
+      )}
 
       {/* Interactive Poll */}
       {post.poll && post.poll.options && post.poll.options.length > 0 && (

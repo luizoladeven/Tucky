@@ -18,9 +18,9 @@ import {
   getFeedVideoMimeType,
 } from "./server/routes/feed.js";
 import { attachRealtimeServer } from "./server/realtime.js";
+import { musicRouter } from "./server/routes/music.js";
 import { notesRouter } from "./server/routes/notes.js";
 import { reviewsRouter } from "./server/routes/reviews.js";
-import { spotifyRouter } from "./server/routes/spotify.js";
 import { webhooksRouter } from "./server/routes/webhooks.js";
 
 const __dirname = path.resolve();
@@ -690,9 +690,9 @@ app.get('/api/feed/media/:filename', serveFeedMedia);
 app.head('/api/feed/media/:filename', serveFeedMedia);
 
 app.use('/api/feed', feedRouter);
+app.use('/api/music', musicRouter);
 app.use('/api/notes', notesRouter);
 app.use('/api/reviews', reviewsRouter);
-app.use('/api/spotify', spotifyRouter);
 app.use('/api/webhooks', webhooksRouter);
 
 const isDirectRun =

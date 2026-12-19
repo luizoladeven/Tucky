@@ -17,6 +17,7 @@ import {
   Star,
   FileText,
   Pencil,
+  Music2,
 } from 'lucide-react';
 import { AdminTab } from '../types';
 import { AuthUser } from '../../types';
@@ -30,6 +31,7 @@ interface AdminSidebarProps {
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
   unreadFeedbackCount?: number;
+  pendingMusicCount?: number;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -41,6 +43,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   isOpenMobile = false,
   onCloseMobile,
   unreadFeedbackCount,
+  pendingMusicCount,
 }) => {
   const isSuperAdmin = currentUser?.role === 'superadmin';
 
@@ -105,6 +108,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       id: 'notes',
       label: 'Tucky Notes',
       icon: Pencil,
+    },
+    {
+      id: 'music',
+      label: 'Tucky Music',
+      icon: Music2,
+      badge: pendingMusicCount && pendingMusicCount > 0 ? String(pendingMusicCount) : undefined,
     },
   ];
 
