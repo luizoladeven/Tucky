@@ -24,6 +24,7 @@ import {
   FriendUserSummary,
   LinkItem,
   NoteItem,
+  ProfileMusicState,
   SocialLinkItem,
   SocialPlatform,
   UserCommentActivity,
@@ -55,7 +56,6 @@ import {
   RareFriendsCounter,
   getMoodMeta,
 } from './ProfileMoodWidgets';
-import { ProfileMusicState } from '../types';
 
 interface ProfileViewProps {
   settings: UserSettings;
@@ -230,6 +230,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const moodSectionRef = useRef<HTMLElement>(null);
   const friendsSectionRef = useRef<HTMLElement>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const hasLoadedActivityRef = useRef(false);
+  const onFriendsCountChangeRef = useRef(onFriendsCountChange);
+  onFriendsCountChangeRef.current = onFriendsCountChange;
+
+  useEffect(() => {
+    if (!hasLoadedActivityRef.current) return;
+    onFriendsCountChangeRef.current?.(incomingFriendRequests.length);
+  }, [incomingFriendRequests.length]);
 
   // Sync latest profile, notes, and Global Feed activity from server on open
   useEffect(() => {
@@ -291,8 +299,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         setSavedPosts(dedupeBy(activity.savedPosts, (p) => p?.id));
         setMutualFriends(dedupeBy(activity.friends, (f) => f?.userId));
         const reqs = dedupeBy(activity.incomingRequests, (r) => r?.userId);
+        hasLoadedActivityRef.current = true;
         setIncomingFriendRequests(reqs);
-        onFriendsCountChange?.(reqs.length);
+        onFriendsCountChangeRef.current?.(reqs.length);
       })
       .catch(() => {})
       .finally(() => {
@@ -1121,11 +1130,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         onClick={async () => {
                           try {
                             await api.acceptFriendRequest(reqUser.userId);
-                            setIncomingFriendRequests((prev) => {
-                              const next = prev.filter((u) => u.userId !== reqUser.userId);
-                              onFriendsCountChange?.(next.length);
-                              return next;
-                            });
+                            setIncomingFriendRequests((prev) =>
+                              prev.filter((u) => u.userId !== reqUser.userId)
+                            );
                             setMutualFriends((prev) =>
                               prev.some((f) => f.userId === reqUser.userId)
                                 ? prev
@@ -1146,11 +1153,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         onClick={async () => {
                           try {
                             await api.removeFriendship(reqUser.userId);
-                            setIncomingFriendRequests((prev) => {
-                              const next = prev.filter((u) => u.userId !== reqUser.userId);
-                              onFriendsCountChange?.(next.length);
-                              return next;
-                            });
+                            setIncomingFriendRequests((prev) =>
+                              prev.filter((u) => u.userId !== reqUser.userId)
+                            );
                           } catch {}
                         }}
                         className="inline-flex min-h-[34px] items-center justify-center rounded-xl border-1.5 border-black bg-white px-2 text-neutral-600 cursor-pointer"

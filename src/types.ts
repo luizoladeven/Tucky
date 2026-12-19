@@ -88,7 +88,7 @@ export interface ProfileMoodState {
 }
 
 export interface ProfileMusicState {
-  sourceType: 'preset' | 'url' | 'upload';
+  sourceType: 'preset' | 'url' | 'upload' | 'spotify';
   presetId?: string | null;
   title: string;
   artist: string;
@@ -97,6 +97,27 @@ export interface ProfileMusicState {
   startSec: number;
   durationSec?: number;
   accentColor?: string;
+  spotifyTrackId?: string | null;
+  spotifyUri?: string | null;
+  spotifyExternalUrl?: string | null;
+  previewUrl?: string | null;
+}
+
+export interface SpotifyTrackItem {
+  id: string;
+  uri: string;
+  name: string;
+  artists: string;
+  albumName: string;
+  albumImageUrl: string | null;
+  durationMs: number;
+  previewUrl: string | null;
+  externalUrl: string;
+}
+
+export interface SpotifyStatusResponse {
+  configured: boolean;
+  quotaPausedUntil?: string | null;
 }
 
 export interface BlockedUserRecord {

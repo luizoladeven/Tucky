@@ -121,6 +121,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Never proxy Range 206 streaming media through Service Worker (prevents iOS/Android video stalls)
+  if (url.pathname.startsWith('/api/feed/media/')) {
+    return;
+  }
+
   // Network-only with offline JSON fallback for API requests
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(

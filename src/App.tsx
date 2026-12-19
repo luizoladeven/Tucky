@@ -1680,6 +1680,110 @@ function TuckyApp() {
     };
   }, [viewMode, isLoading, isBR, dispatchOsNotification]);
 
+  // 5. Sync unread Global Feed notifications & private chat messages to OS/off-app notifications
+  // (ensures alerts arriving while app was closed/backgrounded also fire via the exact same OS pipeline)
+  useEffect(() => {
+    if (viewMode !== 'app' || isLoading) return;
+
+    let cancelled = false;
+    const syncFeedAndChatOsNotifications = async () => {
+      try {
+        const [notifRes, convRes] = await Promise.all([
+          api.getFeedNotifications().catch(() => null),
+          api.getPrivateConversations().catch(() => null),
+        ]);
+        if (cancelled) return;
+
+        if (notifRes) {
+          setFeedUnreadNotifCount(Number(notifRes.unreadCount || 0));
+        }
+        if (convRes) {
+          const totalUnread = (convRes.conversations || []).reduce(
+            (acc, c) => acc + (c.unreadCount || 0),
+            0
+          );
+          setUnreadChatCount(totalUnread);
+        }
+
+        if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
+          return;
+        }
+
+        if (notifRes?.notifications?.length) {
+          let sentFeedIds: string[] = [];
+          try {
+            sentFeedIds = JSON.parse(localStorage.getItem('tucky_os_notif_feed') || '[]');
+          } catch {}
+          const sentSet = new Set(sentFeedIds);
+          const unreadList = notifRes.notifications.filter((n) => !n.readAt && !sentSet.has(n.id));
+          for (const n of unreadList.slice(0, 3)) {
+            const actorName = n.actor?.name || 'Tucky';
+            let bodyText = n.message || '';
+            if (n.type === 'friend_accepted') {
+              bodyText = isBR
+                ? `${actorName} aceitou seu pedido de amizade`
+                : `${actorName} accepted your friend request`;
+            } else if (n.type === 'friend_request') {
+              bodyText = isBR
+                ? `${actorName} enviou um pedido de amizade`
+                : `${actorName} sent you a friend request`;
+            }
+            const ok = await dispatchOsNotification({
+              title: isBR ? 'Tucky · Feed Global' : 'Tucky · Global Feed',
+              body: bodyText,
+              tag: `tucky-feed-notif-${n.id}`,
+              action:
+                (n.category === 'comment' || n.category === 'like') && n.postId
+                  ? 'feed_post'
+                  : 'feed_notifications',
+              id: n.postId || n.id,
+            });
+            if (ok) sentSet.add(n.id);
+          }
+          try {
+            localStorage.setItem('tucky_os_notif_feed', JSON.stringify(Array.from(sentSet).slice(-50)));
+          } catch {}
+        }
+
+        if (convRes?.conversations?.length) {
+          let sentChatMap: Record<string, string> = {};
+          try {
+            sentChatMap = JSON.parse(localStorage.getItem('tucky_os_notif_chat') || '{}');
+          } catch {}
+          for (const conv of convRes.conversations) {
+            if (!conv.unreadCount || conv.unreadCount <= 0) continue;
+            const fid = conv.friend.id;
+            const stamp = conv.lastMessageAt || String(conv.unreadCount);
+            if (sentChatMap[fid] === stamp) continue;
+            const isViewingThis =
+              activeScreenRef.current === 'feed' && activeFeedChatFriendRef.current === fid;
+            if (isViewingThis) continue;
+            const ok = await dispatchOsNotification({
+              title: `${conv.friend.name || 'Amigo'} · Tucky`,
+              body:
+                conv.lastMessagePreview ||
+                (isBR ? 'Você recebeu uma nova mensagem privada' : 'You received a new private message'),
+              tag: `tucky-chat-${fid}`,
+              action: 'feed_chat',
+              friendId: fid,
+            });
+            if (ok) sentChatMap[fid] = stamp;
+          }
+          try {
+            localStorage.setItem('tucky_os_notif_chat', JSON.stringify(sentChatMap));
+          } catch {}
+        }
+      } catch {}
+    };
+
+    syncFeedAndChatOsNotifications();
+    const interval = window.setInterval(syncFeedAndChatOsNotifications, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [viewMode, isLoading, isBR, dispatchOsNotification]);
+
   // Dedicated Admin Panel View Mode (Lazy Loaded)
   if (viewMode === 'admin') {
     return (

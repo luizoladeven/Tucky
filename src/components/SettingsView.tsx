@@ -1,5 +1,12 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { UserProfile, UserSettings, Collection, LinkItem, BlockedUserRecord, UserReportRecord } from '../types';
+import {
+  UserProfile,
+  UserSettings,
+  Collection,
+  LinkItem,
+  BlockedUserRecord,
+  UserReportRecord,
+} from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import {
   Crown,
@@ -36,6 +43,7 @@ import {
   StopMotionLockIcon,
 } from './DuotoneIcons';
 import { TuckyMascot } from './TuckyMascot';
+import { SpotifyIconMark } from './SpotifyBrand';
 import { GoProFeatureModal } from './GoProFeatureModal';
 import { PWAInstallModal } from './PWAInstallModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -701,6 +709,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         )}
 
+        {/* SPOTIFY INFORMATIONAL BADGE (APP-MANAGED, NO USER LOGIN REQUIRED) */}
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-neutral-600">
+            {isBR ? 'Música no Perfil' : 'Profile Music'}
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border-2.5 border-black bg-white p-3.5 shadow-[3px_3px_0px_#000000]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black bg-[#191414]">
+              <SpotifyIconMark size={22} variant="brand" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black text-neutral-900">
+                {isBR ? 'Catálogo Spotify integrado' : 'Spotify catalog built in'}
+              </div>
+              <div className="text-[10.5px] font-semibold text-neutral-500 leading-snug">
+                {isBR
+                  ? 'Busque músicas e capas oficiais direto no MiniDisc do seu perfil sem precisar conectar sua conta.'
+                  : 'Search official songs and album covers right inside your profile MiniDisc with no account login needed.'}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* DOWNLOAD / INSTALL SECTION - Friendly wording, no visible technical PWA jargon */}
         {!isPWAInstalled && (
           <div>
@@ -1350,6 +1380,182 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               {t.close}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Moderation Mini-Tab Modal: Blocked Users & My Reports */}
+      {activeModal === 'moderation' && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[84vh] flex flex-col rounded-3xl border-3 border-[#4A1D2F] bg-[#FFF8FB] shadow-[6px_6px_0px_#4A1D2F] overflow-hidden"
+          >
+            <div className="flex items-center justify-between border-b-2 border-[#4A1D2F]/15 bg-[#FFE3EF] px-4 py-3.5">
+              <div className="flex items-center gap-2">
+                <ShieldBan size={18} className="text-[#4A1D2F]" strokeWidth={2.5} />
+                <h3 className="text-sm font-black text-[#4A1D2F]">
+                  {isBR ? 'Bloqueados e denúncias' : 'Blocked & reports'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#4A1D2F] bg-white text-[#4A1D2F] cursor-pointer"
+                aria-label={t.close}
+              >
+                <X size={16} strokeWidth={2.6} />
+              </button>
+            </div>
+
+            {/* Sub-Tabs */}
+            <div className="grid grid-cols-2 gap-1.5 p-3 pb-2">
+              <button
+                type="button"
+                onClick={() => setModerationTab('blocked')}
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 text-xs font-black transition-all cursor-pointer ${
+                  moderationTab === 'blocked'
+                    ? 'border-[#4A1D2F] bg-[#F26398] text-white shadow-[2px_2px_0px_#4A1D2F]'
+                    : 'border-[#4A1D2F]/20 bg-white text-[#7C475C]'
+                }`}
+              >
+                <ShieldBan size={14} />
+                <span>
+                  {isBR ? `Bloqueados (${blockedUsers.length})` : `Blocked (${blockedUsers.length})`}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModerationTab('reports')}
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 text-xs font-black transition-all cursor-pointer ${
+                  moderationTab === 'reports'
+                    ? 'border-[#4A1D2F] bg-[#F26398] text-white shadow-[2px_2px_0px_#4A1D2F]'
+                    : 'border-[#4A1D2F]/20 bg-white text-[#7C475C]'
+                }`}
+              >
+                <Flag size={14} />
+                <span>
+                  {isBR ? `Denúncias (${myReports.length})` : `Reports (${myReports.length})`}
+                </span>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-3 pb-4 pt-1 space-y-2.5">
+              {isLoadingModeration ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 size={22} className="animate-spin text-[#F26398]" />
+                </div>
+              ) : moderationTab === 'blocked' ? (
+                blockedUsers.length === 0 ? (
+                  <div className="rounded-2xl border-2 border-dashed border-[#4A1D2F]/20 bg-white p-6 text-center space-y-1">
+                    <UserCheck size={24} className="mx-auto text-[#F26398]" />
+                    <p className="text-xs font-black text-[#4A1D2F]">
+                      {isBR ? 'Nenhum usuário bloqueado' : 'No blocked users'}
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#7C475C]">
+                      {isBR
+                        ? 'Quando você bloquear alguém, ele aparecerá aqui para desbloquear se mudar de ideia.'
+                        : 'Anyone you block will appear here so you can unblock them anytime.'}
+                    </p>
+                  </div>
+                ) : (
+                  blockedUsers.map((u) => (
+                    <div
+                      key={u.userId}
+                      className="flex items-center justify-between gap-2.5 rounded-2xl border-2 border-[#4A1D2F] bg-white p-3 shadow-[2px_2px_0px_#4A1D2F]"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-10 w-10 rounded-full border-2 border-[#4A1D2F] bg-[#FFE3EF] overflow-hidden flex items-center justify-center shrink-0">
+                          {u.avatarUrl ? (
+                            <img
+                              src={u.avatarUrl}
+                              alt={u.name}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-sm font-black text-[#4A1D2F]">
+                              {(u.name || 'U').charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-black text-[#4A1D2F]">{u.name}</div>
+                          <div className="truncate text-[10.5px] font-bold text-[#7C475C]">
+                            {u.username ? `@${u.username.replace(/^@+/, '')}` : ''}
+                            {u.username ? ' · ' : ''}
+                            {new Date(u.blockedAt).toLocaleDateString(isBR ? 'pt-BR' : 'en-US')}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={unblockingUserId === u.userId}
+                        onClick={() => handleUnblockUser(u)}
+                        className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border-2 border-[#4A1D2F] bg-[#FFE3EF] px-3 py-1.5 text-[11px] font-black text-[#4A1D2F] hover:bg-[#F26398] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {unblockingUserId === u.userId ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <UserCheck size={13} />
+                        )}
+                        <span>{isBR ? 'Desbloquear' : 'Unblock'}</span>
+                      </button>
+                    </div>
+                  ))
+                )
+              ) : myReports.length === 0 ? (
+                <div className="rounded-2xl border-2 border-dashed border-[#4A1D2F]/20 bg-white p-6 text-center space-y-1">
+                  <Flag size={24} className="mx-auto text-[#F26398]" />
+                  <p className="text-xs font-black text-[#4A1D2F]">
+                    {isBR ? 'Nenhuma denúncia enviada' : 'No reports submitted'}
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#7C475C]">
+                    {isBR
+                      ? 'Suas denúncias de segurança no Feed ficarão registradas aqui.'
+                      : 'Safety reports you submit on the Feed will appear here.'}
+                  </p>
+                </div>
+              ) : (
+                myReports.map((rpt) => {
+                  const typeLabel =
+                    rpt.targetType === 'post'
+                      ? isBR ? 'Publicação' : 'Post'
+                      : rpt.targetType === 'comment'
+                      ? isBR ? 'Comentário' : 'Comment'
+                      : isBR ? 'Usuário' : 'User';
+                  const statusLabel =
+                    rpt.status === 'resolved'
+                      ? isBR ? 'Revisada' : 'Reviewed'
+                      : rpt.status === 'dismissed'
+                      ? isBR ? 'Arquivada' : 'Closed'
+                      : isBR ? 'Em análise' : 'Pending';
+                  return (
+                    <div
+                      key={rpt.id}
+                      className="rounded-2xl border-2 border-[#4A1D2F] bg-white p-3 shadow-[2px_2px_0px_#4A1D2F] space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-md border border-[#4A1D2F]/30 bg-[#FFE3EF] px-2 py-0.5 text-[10px] font-black text-[#4A1D2F] uppercase">
+                          {typeLabel}
+                        </span>
+                        <span className="text-[10px] font-black text-[#E04382] uppercase">
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold text-[#4A1D2F] leading-snug">{rpt.reason}</p>
+                      <div className="text-[10px] font-semibold text-[#7C475C]">
+                        {new Date(rpt.createdAt).toLocaleDateString(isBR ? 'pt-BR' : 'en-US')}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       )}

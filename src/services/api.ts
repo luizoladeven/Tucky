@@ -21,6 +21,8 @@ import {
   ProfileMoodState,
   ProfileMusicState,
   PublicUserProfile,
+  SpotifyStatusResponse,
+  SpotifyTrackItem,
   UrlMetadata,
   UserCommentActivity,
   UserReportRecord,
@@ -889,6 +891,48 @@ export const api = {
       }
     );
     return parseJsonResponse(res, 'Falha ao atualizar papel de parede');
+  },
+
+  // =========================================================================
+  // Spotify Web API (App Client Credentials — Search & Suggestions)
+  // =========================================================================
+  async getSpotifyStatus(): Promise<SpotifyStatusResponse> {
+    const res = await fetch(`${API_BASE}/spotify/status`, {
+      headers: getHeaders(),
+    });
+    return parseJsonResponse(res, 'Falha ao verificar status do Spotify');
+  },
+
+  async getSpotifySuggestions(
+    vibe: 'all' | 'lofi' | 'pop' | 'indie' | 'rnb' = 'all'
+  ): Promise<{ vibe: string; tracks: SpotifyTrackItem[] }> {
+    const res = await fetch(
+      `${API_BASE}/spotify/suggestions?vibe=${encodeURIComponent(vibe)}`,
+      {
+        headers: getHeaders(),
+      }
+    );
+    return parseJsonResponse(res, 'Falha ao carregar sugestões do Spotify');
+  },
+
+  async searchSpotifyTracks(query: string): Promise<{ tracks: SpotifyTrackItem[] }> {
+    const res = await fetch(
+      `${API_BASE}/spotify/search?q=${encodeURIComponent(query)}`,
+      {
+        headers: getHeaders(),
+      }
+    );
+    return parseJsonResponse(res, 'Falha ao buscar músicas no Spotify');
+  },
+
+  async getSpotifyTrackById(id: string): Promise<{ track: SpotifyTrackItem }> {
+    const res = await fetch(
+      `${API_BASE}/spotify/tracks/${encodeURIComponent(id)}`,
+      {
+        headers: getHeaders(),
+      }
+    );
+    return parseJsonResponse(res, 'Falha ao carregar faixa do Spotify');
   },
 };
 

@@ -20,10 +20,12 @@ import {
 import { attachRealtimeServer } from "./server/realtime.js";
 import { notesRouter } from "./server/routes/notes.js";
 import { reviewsRouter } from "./server/routes/reviews.js";
+import { spotifyRouter } from "./server/routes/spotify.js";
 import { webhooksRouter } from "./server/routes/webhooks.js";
 
 const __dirname = path.resolve();
 const app = express();
+app.set('trust proxy', 1);
 const port = parseInt(process.env.PORT || "3000", 10);
 const distDir = path.join(__dirname, "dist");
 const publicDir = path.join(__dirname, "public");
@@ -690,6 +692,7 @@ app.head('/api/feed/media/:filename', serveFeedMedia);
 app.use('/api/feed', feedRouter);
 app.use('/api/notes', notesRouter);
 app.use('/api/reviews', reviewsRouter);
+app.use('/api/spotify', spotifyRouter);
 app.use('/api/webhooks', webhooksRouter);
 
 const isDirectRun =

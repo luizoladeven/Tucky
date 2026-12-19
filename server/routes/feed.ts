@@ -1640,6 +1640,53 @@ feedRouter.get('/moderation/history', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/feed/moderation/history (Blocked users + submitted reports for authenticated user)
+feedRouter.get('/moderation/history', async (req: Request, res: Response) => {
+  try {
+    const userId = req.userId!;
+    const [blockedRes, reportsRes] = await Promise.all([
+      db.query(
+        `SELECT ub.blocked_id AS user_id, ub.created_at AS blocked_at,
+                u.name, u.username, u.avatar_url
+         FROM user_blocks ub
+         JOIN users u ON u.id = ub.blocked_id
+         WHERE ub.blocker_id = $1
+         ORDER BY ub.created_at DESC`,
+        [userId]
+      ),
+      db.query(
+        `SELECT id, target_type, target_id, reason, status, created_at
+         FROM content_reports
+         WHERE reporter_id = $1
+         ORDER BY created_at DESC
+         LIMIT 50`,
+        [userId]
+      ),
+    ]);
+
+    res.json({
+      blockedUsers: blockedRes.rows.map((r) => ({
+        userId: r.user_id,
+        name: r.name || 'Usuário',
+        username: r.username || null,
+        avatarUrl: r.avatar_url || null,
+        blockedAt: new Date(r.blocked_at).toISOString(),
+      })),
+      reports: reportsRes.rows.map((r) => ({
+        id: r.id,
+        targetType: r.target_type,
+        targetId: r.target_id,
+        reason: r.reason,
+        status: r.status || 'open',
+        createdAt: new Date(r.created_at).toISOString(),
+      })),
+    });
+  } catch (err: any) {
+    console.error('[Feed] GET /moderation/history error:', err?.message);
+    res.status(500).json({ error: 'Falha ao carregar histórico de moderação.' });
+  }
+});
+
 // ============================================================================
 // OWN FEED ACTIVITY & MUTUAL FRIENDS (For ProfileView)
 // ============================================================================
@@ -2027,7 +2074,7 @@ feedRouter.get('/users/:id/profile', async (req: Request, res: Response) => {
     const profileMusic =
       u.profile_music && typeof u.profile_music === 'object' && typeof u.profile_music.title === 'string'
         ? {
-            sourceType: ['preset', 'url', 'upload'].includes(u.profile_music.sourceType)
+            sourceType: ['preset', 'url', 'upload', 'spotify'].includes(u.profile_music.sourceType)
               ? u.profile_music.sourceType
               : 'preset',
             presetId: u.profile_music.presetId || null,
@@ -2039,6 +2086,16 @@ feedRouter.get('/users/:id/profile', async (req: Request, res: Response) => {
             durationSec: Number(u.profile_music.durationSec || 0) || undefined,
             accentColor:
               typeof u.profile_music.accentColor === 'string' ? u.profile_music.accentColor : undefined,
+            spotifyTrackId:
+              typeof u.profile_music.spotifyTrackId === 'string' ? u.profile_music.spotifyTrackId : null,
+            spotifyUri:
+              typeof u.profile_music.spotifyUri === 'string' ? u.profile_music.spotifyUri : null,
+            spotifyExternalUrl:
+              typeof u.profile_music.spotifyExternalUrl === 'string'
+                ? u.profile_music.spotifyExternalUrl
+                : null,
+            previewUrl:
+              typeof u.profile_music.previewUrl === 'string' ? u.profile_music.previewUrl : null,
           }
         : null;
 
