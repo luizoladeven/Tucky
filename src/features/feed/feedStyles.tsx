@@ -253,74 +253,130 @@ export const StyledLinkCard: React.FC<{
         </span>
       )}
 
-      <div className="relative z-10 flex items-center gap-3">
-        {/* Link Preview Thumbnail or Favicon */}
-        <div
-          className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-1.5 border-black/80 flex items-center justify-center"
-          style={{ backgroundColor: color.badgeBg }}
-        >
-          {link.imageUrl ? (
-            <img
-              src={link.imageUrl}
-              alt={link.title}
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
-            />
-          ) : link.favicon ? (
-            <img
-              src={link.favicon}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="h-6 w-6 object-contain"
-            />
-          ) : (
-            <ExternalLink size={18} style={{ color: color.inkColor }} />
-          )}
-
-          {link.isVideo && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-white">
-              <Play size={16} className="fill-white" />
+      {link.isVideo ? (
+        <div className="relative z-10 space-y-2.5">
+          <div
+            className="relative aspect-video w-full overflow-hidden rounded-xl border-1.5 border-black/80 bg-[#240B15]"
+          >
+            {link.imageUrl ? (
+              <img
+                src={link.imageUrl}
+                alt={link.title}
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            ) : link.favicon ? (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <img
+                  src={link.favicon}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="h-10 w-10 object-contain"
+                />
+              </div>
+            ) : null}
+            <div className="pointer-events-none absolute inset-0 bg-black/25" />
+            <span
+              className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2.5 border-[#4A1D2F] bg-[#F26398] text-white shadow-[3px_3px_0px_#4A1D2F] transition-transform group-hover:scale-105 group-active:scale-95"
+              aria-hidden="true"
+            >
+              <Play size={22} className="ml-0.5 fill-white" />
             </span>
-          )}
-        </div>
+          </div>
 
-        <div className="min-w-0 flex-1">
-          {link.caption && (
-            <p
-              className="text-xs font-extrabold leading-snug line-clamp-2 mb-1"
+          <div className="min-w-0">
+            {link.caption && (
+              <p
+                className="text-xs font-extrabold leading-snug line-clamp-2 mb-1"
+                style={{ color: color.inkColor }}
+              >
+                “{link.caption}”
+              </p>
+            )}
+            <div
+              className="truncate text-xs font-black leading-tight"
               style={{ color: color.inkColor }}
             >
-              “{link.caption}”
-            </p>
-          )}
-          <div
-            className="truncate text-xs font-black leading-tight"
-            style={{ color: color.inkColor }}
-          >
-            {link.title || link.domain || link.url}
-          </div>
-          <div
-            className="mt-1 flex items-center gap-1.5 text-[10.5px] font-bold truncate"
-            style={{ color: color.subInkColor }}
-          >
-            <span className="truncate">{link.domain}</span>
-            {link.rareEffectId !== 'none' && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{isBR ? effect.labelPt : effect.labelEn}</span>
-              </>
-            )}
+              {link.title || link.domain || link.url}
+            </div>
+            <div
+              className="mt-1 flex items-center gap-1.5 text-[10.5px] font-bold truncate"
+              style={{ color: color.subInkColor }}
+            >
+              <span className="truncate">{link.domain}</span>
+              {link.rareEffectId !== 'none' && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{isBR ? effect.labelPt : effect.labelEn}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
+      ) : (
+        <div className="relative z-10 flex items-center gap-3">
+          {/* Link Preview Thumbnail or Favicon */}
+          <div
+            className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-1.5 border-black/80 flex items-center justify-center"
+            style={{ backgroundColor: color.badgeBg }}
+          >
+            {link.imageUrl ? (
+              <img
+                src={link.imageUrl}
+                alt={link.title}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : link.favicon ? (
+              <img
+                src={link.favicon}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="h-6 w-6 object-contain"
+              />
+            ) : (
+              <ExternalLink size={18} style={{ color: color.inkColor }} />
+            )}
+          </div>
 
-        <span
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-1.5 border-black/80 transition-transform group-hover:scale-105"
-          style={{ backgroundColor: color.badgeBg, color: color.inkColor }}
-          aria-hidden="true"
-        >
-          {link.isVideo ? <Play size={13} className="fill-current" /> : <ExternalLink size={13} />}
-        </span>
-      </div>
+          <div className="min-w-0 flex-1">
+            {link.caption && (
+              <p
+                className="text-xs font-extrabold leading-snug line-clamp-2 mb-1"
+                style={{ color: color.inkColor }}
+              >
+                “{link.caption}”
+              </p>
+            )}
+            <div
+              className="truncate text-xs font-black leading-tight"
+              style={{ color: color.inkColor }}
+            >
+              {link.title || link.domain || link.url}
+            </div>
+            <div
+              className="mt-1 flex items-center gap-1.5 text-[10.5px] font-bold truncate"
+              style={{ color: color.subInkColor }}
+            >
+              <span className="truncate">{link.domain}</span>
+              {link.rareEffectId !== 'none' && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{isBR ? effect.labelPt : effect.labelEn}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-1.5 border-black/80 transition-transform group-hover:scale-105"
+            style={{ backgroundColor: color.badgeBg, color: color.inkColor }}
+            aria-hidden="true"
+          >
+            <ExternalLink size={13} />
+          </span>
+        </div>
+      )}
     </button>
   );
 };
@@ -356,7 +412,7 @@ export const YouTubePreviewCard: React.FC<{
               e.stopPropagation();
               setIsPlaying(true);
             }}
-            className="group relative flex h-full w-full items-center justify-center overflow-hidden cursor-pointer"
+            className="group relative block h-full w-full overflow-hidden cursor-pointer"
             aria-label={isBR ? 'Reproduzir vídeo do YouTube' : 'Play YouTube video'}
           >
             <img
@@ -368,14 +424,14 @@ export const YouTubePreviewCard: React.FC<{
               }}
               alt={title || 'YouTube'}
               referrerPolicy="no-referrer"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#240B15]/60 via-transparent to-[#240B15]/20" />
-            <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full border border-[#4A1D2F] bg-[#FFF8FB]/95 px-2.5 py-0.5 text-[10px] font-black text-[#4A1D2F]">
+            <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full border border-[#4A1D2F] bg-[#FFF8FB]/95 px-2.5 py-0.5 text-[10px] font-black text-[#4A1D2F]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F26398]" />
               {video.isShorts ? 'YouTube Shorts' : 'YouTube'}
             </span>
-            <span className="relative flex h-14 w-14 items-center justify-center rounded-full border-2.5 border-[#4A1D2F] bg-[#F26398] text-white shadow-[3px_3px_0px_#4A1D2F] transition-transform group-hover:scale-105 group-active:scale-95">
+            <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2.5 border-[#4A1D2F] bg-[#F26398] text-white shadow-[3px_3px_0px_#4A1D2F] transition-transform group-hover:scale-105 group-active:scale-95">
               <Play size={22} className="ml-0.5 fill-white" />
             </span>
           </button>

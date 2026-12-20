@@ -339,8 +339,8 @@ export const LinkCard: React.FC<LinkCardProps> = ({
           {/* Video Play Button Overlay */}
           {isVideo && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 backdrop-blur-xs text-white shadow-md border border-white/40">
-                <Play size={16} className="fill-white text-white translate-x-[1px]" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#4A1D2F] bg-[#F26398]/95 text-white shadow-[2.5px_2.5px_0px_#4A1D2F]">
+                <Play size={18} className="fill-white text-white ml-0.5" />
               </div>
             </div>
           )}

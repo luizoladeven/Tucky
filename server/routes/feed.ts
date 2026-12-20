@@ -193,11 +193,14 @@ function sanitizeLinkedCollection(raw: any) {
   };
 }
 
+const ALLOWED_MEDIA_ASPECT_RATIOS = new Set(['16:9', '9:16', '1:1']);
+
 function sanitizeMediaUrls(raw: any): Array<{
   url: string;
   type: 'image' | 'video';
   durationSec?: number;
   sticker?: string | null;
+  aspectRatio?: '16:9' | '9:16' | '1:1';
 }> {
   if (!Array.isArray(raw)) return [];
   const items: Array<{
@@ -205,6 +208,7 @@ function sanitizeMediaUrls(raw: any): Array<{
     type: 'image' | 'video';
     durationSec?: number;
     sticker?: string | null;
+    aspectRatio?: '16:9' | '9:16' | '1:1';
   }> = [];
 
   for (const item of raw.slice(0, 4)) {
@@ -225,10 +229,15 @@ function sanitizeMediaUrls(raw: any): Array<{
         ? Math.min(30, Math.round(rawDuration * 10) / 10)
         : undefined;
     const sticker = item.sticker ? stripUnsafeText(item.sticker, 60) : null;
+    const rawAspect = typeof item.aspectRatio === 'string' ? item.aspectRatio.trim() : '';
+    const aspectRatio = ALLOWED_MEDIA_ASPECT_RATIOS.has(rawAspect)
+      ? (rawAspect as '16:9' | '9:16' | '1:1')
+      : undefined;
     items.push({
       url,
       type: isVideo ? 'video' : 'image',
       ...(durationSec !== undefined ? { durationSec } : {}),
+      ...(aspectRatio ? { aspectRatio } : {}),
       sticker: isVideo ? null : sticker,
     });
   }
@@ -539,6 +548,8 @@ function mapFeedPostRow(
     recommendationScore: Number(r.recommendation_score || 0),
     isLiked: Boolean(r.is_liked),
     isSaved: Boolean(r.is_saved),
+    isPinned: Boolean(r.pinned_at),
+    pinnedAt: r.pinned_at ? new Date(r.pinned_at).toISOString() : null,
     createdAt: new Date(r.created_at).toISOString(),
   };
 }
@@ -1005,6 +1016,64 @@ feedRouter.delete('/posts/:id', async (req: Request, res: Response) => {
     res.json({ ok: true });
   } catch (err: any) {
     res.status(500).json({ error: 'Erro ao excluir publicação.' });
+  }
+});
+
+// ============================================================================
+// POST /api/feed/posts/:id/pin (Max 1 pinned post per user profile)
+// ============================================================================
+feedRouter.post('/posts/:id/pin', async (req: Request, res: Response) => {
+  const client = await db.connect();
+  try {
+    const userId = req.userId!;
+    const postId = String(req.params.id || '').trim();
+    if (!postId) {
+      return res.status(400).json({ error: 'Publicação inválida.' });
+    }
+
+    await client.query('BEGIN');
+    const existing = await client.query(
+      `SELECT id, pinned_at
+       FROM feed_posts
+       WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL
+       FOR UPDATE`,
+      [postId, userId]
+    );
+
+    if (existing.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Publicação não encontrada ou sem permissão.' });
+    }
+
+    const currentlyPinned = Boolean(existing.rows[0].pinned_at);
+    let isPinned = false;
+
+    if (currentlyPinned) {
+      await client.query(
+        `UPDATE feed_posts SET pinned_at = NULL, updated_at = NOW() WHERE id = $1 AND user_id = $2`,
+        [postId, userId]
+      );
+      isPinned = false;
+    } else {
+      await client.query(
+        `UPDATE feed_posts SET pinned_at = NULL WHERE user_id = $1 AND pinned_at IS NOT NULL`,
+        [userId]
+      );
+      await client.query(
+        `UPDATE feed_posts SET pinned_at = NOW(), updated_at = NOW() WHERE id = $1 AND user_id = $2`,
+        [postId, userId]
+      );
+      isPinned = true;
+    }
+
+    await client.query('COMMIT');
+    res.json({ postId, isPinned });
+  } catch (err: any) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('[Feed] POST /posts/:id/pin error:', err?.message);
+    res.status(500).json({ error: 'Erro ao fixar publicação.' });
+  } finally {
+    client.release();
   }
 });
 
@@ -1713,7 +1782,7 @@ feedRouter.get('/my-activity', async (req: Request, res: Response) => {
          JOIN users u ON u.id = fp.user_id
          LEFT JOIN settings s ON s.user_id = u.id
          WHERE fp.user_id = $1 AND fp.deleted_at IS NULL
-         ORDER BY fp.created_at DESC
+         ORDER BY fp.pinned_at DESC NULLS LAST, fp.created_at DESC
          LIMIT 40`,
         [userId]
       ),
@@ -1990,7 +2059,7 @@ feedRouter.get('/users/:id/profile', async (req: Request, res: Response) => {
            WHERE fp.user_id = $2
              AND fp.deleted_at IS NULL
              AND ${audienceCheck}
-           ORDER BY fp.created_at DESC
+           ORDER BY fp.pinned_at DESC NULLS LAST, fp.created_at DESC
            LIMIT 30`,
           [viewerId, targetId]
         ),
@@ -2580,6 +2649,16 @@ function sanitizeChatAttachment(raw: any) {
       isVideo: Boolean(ytId),
     };
   }
+  if (raw.type === 'music') {
+    const cleanMusic = sanitizeProfileMusicPayload(raw.music ?? raw);
+    if (!cleanMusic) return null;
+    return {
+      type: 'music',
+      title: cleanMusic.title,
+      url: cleanMusic.audioUrl || undefined,
+      music: cleanMusic,
+    };
+  }
   return null;
 }
 
@@ -2629,7 +2708,11 @@ feedRouter.post('/chat/conversations/:friendId/messages', async (req: Request, r
 
     const preview =
       cleanContent.slice(0, 90) ||
-      (cleanAttachment?.type === 'image' ? 'Enviou uma foto' : 'Compartilhou um link');
+      (cleanAttachment?.type === 'image'
+        ? 'Enviou uma foto'
+        : cleanAttachment?.type === 'music'
+        ? 'Enviou uma música 💽'
+        : 'Compartilhou um link');
 
     const convUpdate = await db.query(
       `UPDATE private_conversations

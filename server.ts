@@ -591,6 +591,111 @@ app.use('/api/announcements', announcementsRouter);
 app.use('/api/billing', billingRouter);
 app.use('/api/blog', blogRouter);
 app.use('/api/feedbacks', feedbacksRouter);
+const mediaMimeCache = new Map<string, string>();
+const mediaRehydrateInFlight = new Map<
+  string,
+  Promise<{ mimeType: string; diskReady: boolean; fallbackBuf?: Buffer } | null>
+>();
+
+async function rehydrateFeedMediaFromDb(
+  filename: string,
+  resolvedPath: string
+): Promise<{ mimeType: string; diskReady: boolean; fallbackBuf?: Buffer } | null> {
+  const existing = mediaRehydrateInFlight.get(filename);
+  if (existing) return existing;
+
+  const task = (async () => {
+    try {
+      const mediaRes = await db.query(
+        `SELECT mime_type, data FROM feed_media WHERE id = $1 LIMIT 1`,
+        [filename]
+      );
+      if (mediaRes.rows.length === 0 || !Buffer.isBuffer(mediaRes.rows[0].data)) {
+        return null;
+      }
+
+      const buf: Buffer = mediaRes.rows[0].data;
+      const mimeType: string = mediaRes.rows[0].mime_type || getFeedVideoMimeType(filename);
+      if (mediaMimeCache.size > 500) mediaMimeCache.clear();
+      mediaMimeCache.set(filename, mimeType);
+
+      let diskReady = false;
+      try {
+        await fs.promises.mkdir(FEED_MEDIA_DIR, { recursive: true });
+        const tmpPath = `${resolvedPath}.${process.pid}.${Date.now()}.tmp`;
+        await fs.promises.writeFile(tmpPath, buf);
+        await fs.promises.rename(tmpPath, resolvedPath);
+        diskReady = true;
+      } catch {
+        diskReady = false;
+      }
+
+      return diskReady ? { mimeType, diskReady: true } : { mimeType, diskReady: false, fallbackBuf: buf };
+    } finally {
+      mediaRehydrateInFlight.delete(filename);
+    }
+  })();
+
+  mediaRehydrateInFlight.set(filename, task);
+  return task;
+}
+
+function sendDiskFileWithRanges(
+  req: express.Request,
+  res: express.Response,
+  resolvedPath: string,
+  fileSize: number,
+  contentType: string,
+  isHead: boolean
+) {
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+  const pipeStream = (options?: { start: number; end: number }) => {
+    const stream = fs.createReadStream(resolvedPath, options);
+    const cleanup = () => {
+      if (!stream.destroyed) stream.destroy();
+    };
+    req.on('close', cleanup);
+    res.on('close', cleanup);
+    stream.on('error', () => {
+      cleanup();
+      if (!res.headersSent) res.status(500).end();
+      else res.end();
+    });
+    stream.pipe(res);
+  };
+
+  const range = req.headers.range;
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (!match) {
+      res.setHeader('Content-Range', `bytes */${fileSize}`);
+      return res.status(416).end();
+    }
+    const start = match[1] ? parseInt(match[1], 10) : 0;
+    const end = match[2] ? Math.min(parseInt(match[2], 10), fileSize - 1) : fileSize - 1;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= fileSize) {
+      res.setHeader('Content-Range', `bytes */${fileSize}`);
+      return res.status(416).end();
+    }
+    const chunkSize = end - start + 1;
+    res.status(206);
+    res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+    res.setHeader('Content-Length', chunkSize);
+    if (isHead) return res.end();
+    pipeStream({ start, end });
+    return;
+  }
+
+  res.setHeader('Content-Length', fileSize);
+  if (isHead) return res.end();
+  pipeStream();
+}
+
 const serveFeedMedia = async (req: express.Request, res: express.Response) => {
   try {
     const filename = String(req.params.filename || '').trim();
@@ -605,56 +710,40 @@ const serveFeedMedia = async (req: express.Request, res: express.Response) => {
 
     const isHead = req.method === 'HEAD';
     const stat = await fs.promises.stat(resolvedPath).catch(() => null);
-    if (stat && stat.isFile()) {
-      const fileSize = stat.size;
-      const contentType = getFeedVideoMimeType(filename);
-      res.setHeader('Content-Type', contentType);
-      res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-
-      const range = req.headers.range;
-      if (range) {
-        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-        if (!match) {
-          res.setHeader('Content-Range', `bytes */${fileSize}`);
-          return res.status(416).end();
-        }
-        const start = match[1] ? parseInt(match[1], 10) : 0;
-        const end = match[2] ? Math.min(parseInt(match[2], 10), fileSize - 1) : fileSize - 1;
-        if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= fileSize) {
-          res.setHeader('Content-Range', `bytes */${fileSize}`);
-          return res.status(416).end();
-        }
-        const chunkSize = end - start + 1;
-        res.status(206);
-        res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
-        res.setHeader('Content-Length', chunkSize);
-        if (isHead) return res.end();
-        fs.createReadStream(resolvedPath, { start, end }).pipe(res);
-        return;
-      }
-
-      res.setHeader('Content-Length', fileSize);
-      if (isHead) return res.end();
-      fs.createReadStream(resolvedPath).pipe(res);
-      return;
+    if (stat && stat.isFile() && stat.size > 0) {
+      const contentType = mediaMimeCache.get(filename) || getFeedVideoMimeType(filename);
+      return sendDiskFileWithRanges(req, res, resolvedPath, stat.size, contentType, isHead);
     }
 
-    // Fallback to PostgreSQL feed_media storage so videos & audios persist across restarts/ephemeral disks
-    const mediaRes = await db.query(
-      `SELECT mime_type, data FROM feed_media WHERE id = $1 LIMIT 1`,
-      [filename]
-    );
-    if (mediaRes.rows.length === 0 || !Buffer.isBuffer(mediaRes.rows[0].data)) {
+    // Single-flight rehydration from PostgreSQL so concurrent browser Range seeks never hammer the DB pool
+    const rehydrated = await rehydrateFeedMediaFromDb(filename, resolvedPath);
+    if (!rehydrated) {
       return res.status(404).json({ error: 'Media not found' });
     }
 
-    const buf: Buffer = mediaRes.rows[0].data;
+    if (rehydrated.diskReady) {
+      const freshStat = await fs.promises.stat(resolvedPath).catch(() => null);
+      if (freshStat && freshStat.isFile() && freshStat.size > 0) {
+        return sendDiskFileWithRanges(
+          req,
+          res,
+          resolvedPath,
+          freshStat.size,
+          rehydrated.mimeType,
+          isHead
+        );
+      }
+    }
+
+    const buf = rehydrated.fallbackBuf;
+    if (!buf) {
+      return res.status(404).json({ error: 'Media not found' });
+    }
+
     const fileSize = buf.length;
-    const contentType = mediaRes.rows[0].mime_type || getFeedVideoMimeType(filename);
-    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Type', rehydrated.mimeType);
     res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
 

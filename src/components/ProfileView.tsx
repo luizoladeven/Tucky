@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import {
   Collection,
+  FeedComment,
+  FeedCommentSort,
   FeedPost,
   FriendUserSummary,
   LinkItem,
@@ -27,6 +29,7 @@ import {
   ProfileMusicState,
   SocialLinkItem,
   SocialPlatform,
+  StyledLinkAttachment,
   UserCommentActivity,
   UserProfile,
   UserSettings,
@@ -34,11 +37,13 @@ import {
 import { api } from '../services/api';
 import { useI18n } from '../context/I18nContext';
 import { compressImageFile, isVideoLink } from '../utils/shareUtils';
+import { extractFirstYouTubeFromText, parseYouTubeUrl } from '../utils/youtubeUtils';
 import { Paper2DIcon, PROFILE_BANNER_PRESETS, isPaper2DIconId } from './Paper2DIcons';
 import { IconRenderer } from './IconRenderer';
 import { resolveNoteBannerUrl } from '../features/notes/notesBanners';
 import { getNoteTheme } from '../features/notes/notesThemes';
-import { StyledLinkCard, formatRelativeTime } from '../features/feed/feedStyles';
+import { StyledLinkCard, YouTubePreviewCard, formatRelativeTime } from '../features/feed/feedStyles';
+import { FeedCommentsView } from '../features/feed/FeedCommentsView';
 import {
   CoquetteBowAccent,
   DuotoneArrowLeftIcon,
@@ -48,6 +53,7 @@ import {
   StopMotionSocialIcon,
 } from './DuotoneIcons';
 import { ProfileMiniDiscPlayer } from './ProfileMiniDiscPlayer';
+import { TuckyVideoPlayer } from './TuckyVideoPlayer';
 import {
   MoodMiniIllustration,
   PROFILE_MOOD_OPTIONS,
@@ -215,7 +221,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [friendsCountServer, setFriendsCountServer] = useState<number>(
     Number(initialProfile?.friendsCount ?? 0)
   );
-  const [showcaseTab, setShowcaseTab] = useState<'collections' | 'favorites' | 'posts' | 'comments' | 'saved'>('collections');
+  const [showcaseTab, setShowcaseTab] = useState<'collections' | 'favorites' | 'posts' | 'comments' | 'saved'>('posts');
   const [notesList, setNotesList] = useState<NoteItem[]>([]);
   const [myPosts, setMyPosts] = useState<FeedPost[]>([]);
   const [myComments, setMyComments] = useState<UserCommentActivity[]>([]);
@@ -223,6 +229,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [mutualFriends, setMutualFriends] = useState<FriendUserSummary[]>([]);
   const [incomingFriendRequests, setIncomingFriendRequests] = useState<FriendUserSummary[]>([]);
   const [isLoadingFeedActivity, setIsLoadingFeedActivity] = useState(false);
+
+  // In-profile post comments overlay & engagement state
+  const [activeCommentPost, setActiveCommentPost] = useState<FeedPost | null>(null);
+  const [commentsList, setCommentsList] = useState<FeedComment[]>([]);
+  const [isLoadingComments, setIsLoadingComments] = useState(false);
+  const [commentSort, setCommentSort] = useState<FeedCommentSort>('oldest');
+  const currentUserId = initialProfile?.id || authFallback?.id || undefined;
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -311,6 +324,224 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       active = false;
     };
   }, []);
+
+  const syncPostPatch = (postId: string, updater: (p: FeedPost) => FeedPost) => {
+    setMyPosts((prev) => prev.map((p) => (p.id === postId ? updater(p) : p)));
+    setSavedPosts((prev) => prev.map((p) => (p.id === postId ? updater(p) : p)));
+    setActiveCommentPost((prev) => (prev && prev.id === postId ? updater(prev) : prev));
+  };
+
+  const handleTogglePostLike = async (post: FeedPost, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const nextLiked = !post.isLiked;
+    const nextCount = Math.max(0, post.likesCount + (nextLiked ? 1 : -1));
+    syncPostPatch(post.id, (p) => ({ ...p, isLiked: nextLiked, likesCount: nextCount }));
+    try {
+      const res = await api.toggleFeedPostLike(post.id);
+      syncPostPatch(post.id, (p) => ({
+        ...p,
+        isLiked: res.liked,
+        likesCount: res.likesCount,
+      }));
+    } catch {
+      syncPostPatch(post.id, (p) => ({
+        ...p,
+        isLiked: post.isLiked,
+        likesCount: post.likesCount,
+      }));
+      onShowToast?.(isBR ? 'Erro ao curtir publicação.' : 'Failed to like post.', 'error');
+    }
+  };
+
+  const handleTogglePostSave = async (post: FeedPost) => {
+    const nextSaved = !post.isSaved;
+    syncPostPatch(post.id, (p) => ({ ...p, isSaved: nextSaved }));
+    try {
+      const res = await api.toggleFeedPostSave(post.id);
+      syncPostPatch(post.id, (p) => ({ ...p, isSaved: res.saved }));
+      onShowToast?.(
+        res.saved
+          ? isBR
+            ? 'Post salvo no seu perfil!'
+            : 'Post saved to your profile!'
+          : isBR
+          ? 'Removido dos salvos.'
+          : 'Removed from saved.'
+      );
+    } catch {
+      syncPostPatch(post.id, (p) => ({ ...p, isSaved: !nextSaved }));
+    }
+  };
+
+  const handleOpenPostComments = async (post: FeedPost, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setActiveCommentPost(post);
+    setIsLoadingComments(true);
+    try {
+      const list = await api.getFeedComments(post.id, commentSort);
+      setCommentsList(list);
+    } catch {
+      setCommentsList([]);
+      onShowToast?.(
+        isBR ? 'Não foi possível carregar comentários.' : 'Could not load comments.',
+        'error'
+      );
+    } finally {
+      setIsLoadingComments(false);
+    }
+  };
+
+  const handleOpenCommentActivityPost = async (postId: string) => {
+    const local = myPosts.find((p) => p.id === postId) || savedPosts.find((p) => p.id === postId);
+    if (local) {
+      await handleOpenPostComments(local);
+      return;
+    }
+    try {
+      const fetched = await api.getFeedPostById(postId);
+      await handleOpenPostComments(fetched);
+    } catch {
+      onOpenFeedPost?.(postId);
+    }
+  };
+
+  const handleChangeCommentSort = async (sort: FeedCommentSort) => {
+    setCommentSort(sort);
+    if (!activeCommentPost) return;
+    setIsLoadingComments(true);
+    try {
+      const list = await api.getFeedComments(activeCommentPost.id, sort);
+      setCommentsList(list);
+    } catch {
+      // Keep current list
+    } finally {
+      setIsLoadingComments(false);
+    }
+  };
+
+  const handleSubmitComment = async (
+    text: string,
+    replyTo?: { parentCommentId: string; replyToUsername: string } | null
+  ) => {
+    if (!activeCommentPost) return;
+    const created = await api.createFeedComment(activeCommentPost.id, {
+      content: text,
+      parentCommentId: replyTo?.parentCommentId || null,
+      replyToUsername: replyTo?.replyToUsername || null,
+    });
+    setCommentsList((prev) => [...prev, created]);
+    syncPostPatch(activeCommentPost.id, (p) => ({
+      ...p,
+      commentsCount: p.commentsCount + 1,
+    }));
+  };
+
+  const handleToggleCommentLike = async (comment: FeedComment) => {
+    const nextLiked = !comment.isLiked;
+    const nextCount = Math.max(0, comment.likesCount + (nextLiked ? 1 : -1));
+    setCommentsList((prev) =>
+      prev.map((c) => (c.id === comment.id ? { ...c, isLiked: nextLiked, likesCount: nextCount } : c))
+    );
+    try {
+      const res = await api.toggleFeedCommentLike(comment.id);
+      setCommentsList((prev) =>
+        prev.map((c) =>
+          c.id === comment.id ? { ...c, isLiked: res.liked, likesCount: res.likesCount } : c
+        )
+      );
+    } catch {
+      setCommentsList((prev) =>
+        prev.map((c) =>
+          c.id === comment.id
+            ? { ...c, isLiked: comment.isLiked, likesCount: comment.likesCount }
+            : c
+        )
+      );
+    }
+  };
+
+  const handleToggleCommentSave = async (comment: FeedComment) => {
+    const nextSaved = !comment.isSaved;
+    setCommentsList((prev) =>
+      prev.map((c) => (c.id === comment.id ? { ...c, isSaved: nextSaved } : c))
+    );
+    try {
+      const res = await api.toggleFeedCommentSave(comment.id);
+      setCommentsList((prev) =>
+        prev.map((c) => (c.id === comment.id ? { ...c, isSaved: res.saved } : c))
+      );
+    } catch {
+      setCommentsList((prev) =>
+        prev.map((c) => (c.id === comment.id ? { ...c, isSaved: !nextSaved } : c))
+      );
+    }
+  };
+
+  const handleDeleteComment = async (comment: FeedComment) => {
+    try {
+      await api.deleteFeedComment(comment.id);
+      setCommentsList((prev) =>
+        prev.filter((c) => c.id !== comment.id && c.parentCommentId !== comment.id)
+      );
+      if (activeCommentPost) {
+        syncPostPatch(activeCommentPost.id, (p) => ({
+          ...p,
+          commentsCount: Math.max(0, p.commentsCount - 1),
+        }));
+      }
+      onShowToast?.(isBR ? 'Comentário removido.' : 'Comment deleted.');
+    } catch {
+      onShowToast?.(isBR ? 'Erro ao remover comentário.' : 'Failed to delete comment.', 'error');
+    }
+  };
+
+  const handleDeleteProfilePost = async (post: FeedPost) => {
+    try {
+      await api.deleteFeedPost(post.id);
+      setMyPosts((prev) => prev.filter((p) => p.id !== post.id));
+      setSavedPosts((prev) => prev.filter((p) => p.id !== post.id));
+      if (activeCommentPost?.id === post.id) setActiveCommentPost(null);
+      onShowToast?.(isBR ? 'Publicação excluída.' : 'Post deleted.');
+    } catch {
+      onShowToast?.(isBR ? 'Erro ao excluir publicação.' : 'Failed to delete post.', 'error');
+    }
+  };
+
+  const handleTogglePinMyPost = async (post: FeedPost, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const res = await api.togglePinFeedPost(post.id);
+      setMyPosts((prev) => {
+        const updated = prev.map((p) => {
+          if (p.id === post.id) {
+            return {
+              ...p,
+              isPinned: res.isPinned,
+              pinnedAt: res.isPinned ? new Date().toISOString() : null,
+            };
+          }
+          return res.isPinned ? { ...p, isPinned: false, pinnedAt: null } : p;
+        });
+        return [...updated].sort((a, b) => {
+          if (Boolean(a.isPinned) !== Boolean(b.isPinned)) {
+            return a.isPinned ? -1 : 1;
+          }
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+      });
+      onShowToast?.(
+        res.isPinned
+          ? isBR
+            ? 'Publicação fixada no topo do seu perfil!'
+            : 'Pinned to the top of your profile!'
+          : isBR
+          ? 'Publicação desafixada.'
+          : 'Unpinned from profile.'
+      );
+    } catch {
+      onShowToast?.(isBR ? 'Erro ao fixar publicação.' : 'Failed to pin post.', 'error');
+    }
+  };
 
   const completedFizCount = useMemo(() => {
     const activeLinks = links.filter((l) => !l.deletedAt);
@@ -1179,64 +1410,204 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           const pinnedNotes = notesList.filter((n) => n.isPinned);
           const favoritesCount = pinnedLinks.length + pinnedNotes.length;
 
-          const renderFeedPostCompact = (post: FeedPost) => (
-            <div
-              key={post.id}
-              onClick={() => onOpenFeedPost?.(post.id)}
-              className="rounded-2xl border-2 border-black bg-[#FFFDF9] p-3.5 shadow-[2px_2px_0px_#000000] hover:bg-white transition-colors cursor-pointer space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-neutral-500">
-                <span className="truncate font-black text-neutral-800">
-                  {post.author?.name || name}
-                </span>
-                <span className="shrink-0">{formatRelativeTime(post.createdAt, isBR)}</span>
-              </div>
+          const renderFeedPostCompact = (post: FeedPost, allowPin = false) => {
+            const styledLinkYt = post.styledLink ? parseYouTubeUrl(post.styledLink.url) : null;
+            const textYt = !styledLinkYt ? extractFirstYouTubeFromText(post.content) : null;
+            const videoMedia = post.mediaUrls?.find(
+              (m) => m.type === 'video' || /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(m.url)
+            );
+            const photoList = !videoMedia && post.mediaUrls ? post.mediaUrls.slice(0, 4) : [];
 
-              {post.content && (
-                <p className="text-xs font-medium text-neutral-900 leading-relaxed whitespace-pre-line line-clamp-4">
-                  {post.content}
-                </p>
-              )}
-
-              {post.styledLink && (
-                <div onClick={(e) => e.stopPropagation()}>
-                  <StyledLinkCard
-                    link={post.styledLink}
-                    onOpen={() => onOpenFeedPost?.(post.id)}
-                    isBR={isBR}
-                  />
+            return (
+              <div
+                key={post.id}
+                onClick={() => onOpenFeedPost?.(post.id)}
+                className="rounded-2xl border-2 border-black bg-[#FFFDF9] p-3.5 shadow-[2px_2px_0px_#000000] hover:bg-white transition-colors cursor-pointer space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-neutral-500">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {post.isPinned && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#4A1D2F]/25 bg-[#FFE3EF] px-2 py-0.5 text-[9.5px] font-black text-[#4A1D2F]">
+                        <Pin size={9} className="fill-[#F26398] text-[#4A1D2F]" />
+                        <span>{isBR ? 'Fixado' : 'Pinned'}</span>
+                      </span>
+                    )}
+                    <span className="truncate font-black text-neutral-800">
+                      {post.author?.name || name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span>{formatRelativeTime(post.createdAt, isBR)}</span>
+                    {allowPin && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleTogglePinMyPost(post, e)}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black transition-colors cursor-pointer ${
+                          post.isPinned
+                            ? 'border-[#4A1D2F] bg-[#F26398] text-white'
+                            : 'border-[#4A1D2F]/25 bg-[#FFF0F6] text-[#4A1D2F] hover:bg-[#FFE3EF]'
+                        }`}
+                        title={
+                          post.isPinned
+                            ? isBR
+                              ? 'Desafixar publicação'
+                              : 'Unpin post'
+                            : isBR
+                            ? 'Fixar no topo do perfil'
+                            : 'Pin to profile top'
+                        }
+                      >
+                        <Pin size={10} className={post.isPinned ? 'fill-white' : ''} />
+                        <span>{post.isPinned ? (isBR ? 'Fixado' : 'Pinned') : isBR ? 'Fixar' : 'Pin'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              )}
 
-              {post.linkedCollection && (
-                <div className="flex items-center gap-2 rounded-xl border border-black/20 bg-white px-2.5 py-2">
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-black"
-                    style={{ backgroundColor: post.linkedCollection.color }}
+                {post.content && (
+                  <p className="text-xs font-medium text-neutral-900 leading-relaxed whitespace-pre-line line-clamp-4">
+                    {post.content}
+                  </p>
+                )}
+
+                {post.styledLink && styledLinkYt ? (
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <YouTubePreviewCard
+                      video={styledLinkYt}
+                      title={post.styledLink.title}
+                      caption={post.styledLink.caption}
+                      isBR={isBR}
+                    />
+                  </div>
+                ) : post.styledLink ? (
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <StyledLinkCard
+                      link={post.styledLink}
+                      onOpen={() => onOpenFeedPost?.(post.id)}
+                      isBR={isBR}
+                    />
+                  </div>
+                ) : textYt ? (
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <YouTubePreviewCard video={textYt} isBR={isBR} />
+                  </div>
+                ) : null}
+
+                {videoMedia && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#190910]"
                   >
-                    <IconRenderer icon={post.linkedCollection.icon} size={14} />
-                  </span>
-                  <span className="truncate text-xs font-black text-neutral-900">
-                    {post.linkedCollection.name}
-                  </span>
-                </div>
-              )}
+                    <TuckyVideoPlayer
+                      src={videoMedia.url}
+                      durationHintSec={videoMedia.durationSec}
+                      aspectRatio={videoMedia.aspectRatio}
+                      syncedMusic={
+                        post.musicAttachment?.replaceVideoAudio ? post.musicAttachment : null
+                      }
+                      isBR={isBR}
+                    />
+                  </div>
+                )}
 
-              <div className="flex items-center gap-3 pt-0.5 text-[11px] font-black text-neutral-500 tabular-nums">
-                <span className="inline-flex items-center gap-1">
-                  <Heart
-                    size={13}
-                    className={post.isLiked ? 'fill-[#F26398] text-[#F26398]' : ''}
-                  />
-                  {post.likesCount}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <MessageCircle size={13} />
-                  {post.commentsCount}
-                </span>
+                {photoList.length > 0 && (
+                  <div
+                    className={`grid gap-2 ${
+                      photoList.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                    }`}
+                  >
+                    {photoList.map((media, idx) => {
+                      const aspectClass =
+                        photoList.length === 1
+                          ? media.aspectRatio === '16:9'
+                            ? 'aspect-video w-full'
+                            : media.aspectRatio === '9:16'
+                            ? 'aspect-[9/16] max-h-[55vh] w-auto max-w-full mx-auto'
+                            : media.aspectRatio === '1:1'
+                            ? 'aspect-square max-h-96 w-full mx-auto'
+                            : 'max-h-60'
+                          : media.aspectRatio === '16:9'
+                          ? 'aspect-video'
+                          : media.aspectRatio === '9:16'
+                          ? 'aspect-[9/16]'
+                          : media.aspectRatio === '1:1'
+                          ? 'aspect-square'
+                          : 'h-32';
+                      return (
+                        <div
+                          key={`${media.url.slice(0, 20)}-${idx}`}
+                          className={`relative overflow-hidden rounded-xl border border-black/25 bg-[#FFEAF2] ${aspectClass}`}
+                        >
+                          <img
+                            src={media.url}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {post.musicAttachment &&
+                  !(videoMedia && post.musicAttachment.replaceVideoAudio) && (
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <ProfileMiniDiscPlayer
+                        music={post.musicAttachment}
+                        isOwner={false}
+                        isBR={isBR}
+                        compactMargin
+                        stopClickPropagation
+                      />
+                    </div>
+                  )}
+
+                {post.linkedCollection && (
+                  <div className="flex items-center gap-2 rounded-xl border border-black/20 bg-white px-2.5 py-2">
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-black"
+                      style={{ backgroundColor: post.linkedCollection.color }}
+                    >
+                      <IconRenderer icon={post.linkedCollection.icon} size={14} />
+                    </span>
+                    <span className="truncate text-xs font-black text-neutral-900">
+                      {post.linkedCollection.name}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 pt-0.5 text-[11px] font-black text-neutral-500 tabular-nums">
+                  <button
+                    type="button"
+                    onClick={(e) => handleTogglePostLike(post, e)}
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-2 py-1 transition-transform active:scale-90 cursor-pointer ${
+                      post.isLiked
+                        ? 'bg-[#FFE3EF]/75 text-[#E03A76]'
+                        : 'hover:bg-neutral-100 text-neutral-600'
+                    }`}
+                    aria-label={isBR ? 'Curtir publicação' : 'Like post'}
+                  >
+                    <Heart
+                      size={14}
+                      strokeWidth={2.3}
+                      className={post.isLiked ? 'fill-[#F26398] text-[#F26398]' : ''}
+                    />
+                    <span>{post.likesCount}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleOpenPostComments(post, e)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-2 py-1 text-neutral-600 hover:bg-[#FFF0F6] hover:text-[#4A1D2F] transition-transform active:scale-90 cursor-pointer"
+                    aria-label={isBR ? 'Ver comentários' : 'View comments'}
+                  >
+                    <MessageCircle size={14} strokeWidth={2.3} />
+                    <span>{post.commentsCount}</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          );
+            );
+          };
 
           return (
             <section className="rounded-3xl border-2.5 border-black bg-white p-4 shadow-[4px_4px_0px_#000000] space-y-3.5">
@@ -1259,17 +1630,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                 </div>
 
-                {/* Scrollable Segmented Tabs: Coleções | Posts | Comentários | Salvos | Favoritos */}
+                {/* Scrollable Segmented Tabs: Posts | Coleções | Comentários | Salvos | Favoritos */}
                 <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border-1.5 border-black bg-neutral-100 p-1">
                   {(
                     [
                       {
-                        id: 'collections',
-                        label: `${isBR ? 'Coleções' : 'Collections'} (${publicShowcaseCollections.length})`,
-                      },
-                      {
                         id: 'posts',
                         label: `Posts (${myPosts.length})`,
+                      },
+                      {
+                        id: 'collections',
+                        label: `${isBR ? 'Coleções' : 'Collections'} (${publicShowcaseCollections.length})`,
                       },
                       {
                         id: 'comments',
@@ -1364,7 +1735,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-2.5">{myPosts.map(renderFeedPostCompact)}</div>
+                  <div className="space-y-2.5">
+                    {myPosts.map((post) => renderFeedPostCompact(post, true))}
+                  </div>
                 )
               ) : showcaseTab === 'comments' ? (
                 isLoadingFeedActivity ? (
@@ -1386,7 +1759,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => onOpenFeedPost?.(item.postId)}
+                        onClick={() => handleOpenCommentActivityPost(item.postId)}
                         className="w-full rounded-2xl border-2 border-black bg-[#FFFDF9] p-3 text-left shadow-[2px_2px_0px_#000000] hover:bg-white transition-colors cursor-pointer space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-neutral-500">
@@ -1425,7 +1798,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-2.5">{savedPosts.map(renderFeedPostCompact)}</div>
+                  <div className="space-y-2.5">{savedPosts.map((post) => renderFeedPostCompact(post, false))}</div>
                 )
               ) : favoritesCount === 0 ? (
                 <div className="rounded-2xl border border-dashed border-black/20 bg-neutral-50/80 p-5 text-center space-y-2">
@@ -1553,6 +1926,88 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           );
         })()}
       </div>
+
+      {/* Overlaid Post Comments Thread directly above Profile */}
+      {activeCommentPost && (
+        <div className="fixed inset-0 z-[120] overflow-y-auto bg-[#FADCE8] flex flex-col">
+          <FeedCommentsView
+            post={activeCommentPost}
+            comments={commentsList}
+            isLoading={isLoadingComments}
+            currentUserId={currentUserId}
+            isBR={isBR}
+            sort={commentSort}
+            onChangeSort={handleChangeCommentSort}
+            onBack={() => setActiveCommentPost(null)}
+            onTogglePostLike={(p) => handleTogglePostLike(p)}
+            onTogglePostSave={handleTogglePostSave}
+            onVotePoll={async (p, optionId) => {
+              try {
+                const poll = await api.voteFeedPoll(p.id, optionId);
+                syncPostPatch(p.id, (prev) => ({ ...prev, poll }));
+              } catch {
+                onShowToast?.(isBR ? 'Não foi possível votar.' : 'Could not vote.', 'error');
+              }
+            }}
+            onReportPost={async (p, reason) => {
+              try {
+                await api.reportFeedContent({ targetType: 'post', targetId: p.id, reason });
+                onShowToast?.(isBR ? 'Denúncia enviada.' : 'Report submitted.');
+              } catch {
+                onShowToast?.(isBR ? 'Erro ao denunciar.' : 'Failed to report.', 'error');
+              }
+            }}
+            onBlockUser={async (uid) => {
+              try {
+                await api.blockFeedUser(uid);
+                setActiveCommentPost(null);
+                onShowToast?.(isBR ? 'Usuário bloqueado.' : 'User blocked.');
+              } catch {}
+            }}
+            onDeletePost={handleDeleteProfilePost}
+            onOpenAuthor={() => setActiveCommentPost(null)}
+            onOpenStyledLink={(link: StyledLinkAttachment) => {
+              if (link?.url) {
+                try {
+                  const u = new URL(link.url);
+                  if (u.protocol === 'http:' || u.protocol === 'https:') {
+                    const nowIso = new Date().toISOString();
+                    onOpenLink?.({
+                      id: link.url,
+                      url: link.url,
+                      title: link.title || link.domain || link.url,
+                      description: link.caption || '',
+                      domain: link.domain || u.hostname,
+                      collectionId: '',
+                      intention: 'guardar',
+                      when: 'sem_pressa',
+                      status: 'pendente',
+                      tags: [],
+                      isPinned: false,
+                      createdAt: nowIso,
+                      updatedAt: nowIso,
+                      imageUrl: link.imageUrl,
+                      favicon: link.favicon,
+                      isVideo: link.isVideo,
+                      videoUrl: link.videoUrl,
+                    });
+                  }
+                } catch {}
+              }
+            }}
+            onSubmitComment={handleSubmitComment}
+            onToggleCommentLike={handleToggleCommentLike}
+            onToggleCommentSave={handleToggleCommentSave}
+            onReportComment={async (c, reason) => {
+              try {
+                await api.reportFeedContent({ targetType: 'comment', targetId: c.id, reason });
+                onShowToast?.(isBR ? 'Comentário denunciado.' : 'Comment reported.');
+              } catch {}
+            }}
+            onDeleteComment={handleDeleteComment}
+          />
+        </div>
+      )}
     </div>
   );
 };

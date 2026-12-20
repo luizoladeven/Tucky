@@ -1460,25 +1460,26 @@ function TuckyApp() {
 
     const todayKey = new Date().toISOString().slice(0, 10);
 
-    // 1. Waiting links review
+    // 1. Waiting links review (quiet: max once every 3 days)
     if (waitingLinks.length > 0) {
-      const waitKey = `${todayKey}:${waitingLinks.length}`;
-      let prevWaitKey = '';
+      const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+      const nowMs = Date.now();
+      let prevWaitTs = 0;
       try {
-        prevWaitKey = localStorage.getItem('tucky_os_notif_waiting') || '';
+        prevWaitTs = Number(localStorage.getItem('tucky_os_notif_waiting_ts') || '0') || 0;
       } catch {}
-      if (prevWaitKey !== waitKey) {
+      if (nowMs - prevWaitTs >= THREE_DAYS_MS) {
         dispatchOsNotification({
           title: isBR ? 'Tucky · Links aguardando' : 'Tucky · Waiting links',
           body: isBR
             ? `Você tem ${waitingLinks.length} ${waitingLinks.length === 1 ? 'novo link aguardando' : 'novos links aguardando'} revisão.`
             : `You have ${waitingLinks.length} new ${waitingLinks.length === 1 ? 'link' : 'links'} waiting for review.`,
-          tag: `tucky-waiting-${todayKey}`,
+          tag: 'tucky-waiting-3d',
           action: 'waiting',
         }).then((sent) => {
           if (sent) {
             try {
-              localStorage.setItem('tucky_os_notif_waiting', waitKey);
+              localStorage.setItem('tucky_os_notif_waiting_ts', String(Date.now()));
             } catch {}
           }
         });

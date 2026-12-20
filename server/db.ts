@@ -197,6 +197,7 @@ export function sanitizeProfileMusicPayload(raw: any) {
       typeof raw.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.accentColor) && raw.accentColor !== '#1ED760'
         ? raw.accentColor
         : '#F26398',
+    replaceVideoAudio: Boolean(raw.replaceVideoAudio),
   };
 }
 
@@ -233,6 +234,7 @@ export function normalizeProfileMusicRow(raw: any) {
       typeof raw.accentColor === 'string' && raw.accentColor !== '#1ED760'
         ? raw.accentColor
         : '#F26398',
+    replaceVideoAudio: Boolean(raw.replaceVideoAudio),
   };
 }
 
@@ -2357,10 +2359,14 @@ export class StorageService {
       ALTER TABLE feed_posts
         ADD COLUMN IF NOT EXISTS engagement_score REAL NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS recommendation_score REAL NOT NULL DEFAULT 0,
-        ADD COLUMN IF NOT EXISTS music_attachment JSONB;
+        ADD COLUMN IF NOT EXISTS music_attachment JSONB,
+        ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ;
 
       CREATE INDEX IF NOT EXISTS idx_feed_posts_recommendation
         ON feed_posts(recommendation_score DESC, engagement_score DESC, created_at DESC)
+        WHERE deleted_at IS NULL;
+      CREATE INDEX IF NOT EXISTS idx_feed_posts_user_pinned
+        ON feed_posts(user_id, pinned_at DESC NULLS LAST, created_at DESC)
         WHERE deleted_at IS NULL;
 
       CREATE TABLE IF NOT EXISTS tucky_music_tracks (

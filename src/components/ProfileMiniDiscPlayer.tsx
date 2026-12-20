@@ -19,6 +19,11 @@ import {
 import { ProfileMusicState, TuckyMusicTrack } from '../types';
 import { api } from '../services/api';
 import { compressImageFile } from '../utils/shareUtils';
+import {
+  claimExclusiveAudio,
+  isExclusiveAudioTokenActive,
+  releaseExclusiveAudio,
+} from '../utils/audioCoordinator';
 
 interface PresetTrack {
   id: string;
@@ -143,6 +148,7 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
   const progressTimerRef = useRef<number | null>(null);
   const fadeRafRef = useRef<number | null>(null);
   const startedAtRef = useRef<number>(0);
+  const playTokenRef = useRef<number>(0);
 
   const audioInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -152,6 +158,11 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
     PROFILE_MUSIC_PRESETS[0];
 
   const stopPlayback = useCallback(() => {
+    const prevToken = playTokenRef.current;
+    playTokenRef.current = 0;
+    if (prevToken) {
+      releaseExclusiveAudio(prevToken);
+    }
     if (progressTimerRef.current !== null) {
       window.clearInterval(progressTimerRef.current);
       progressTimerRef.current = null;
@@ -167,11 +178,15 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
     if (audioElRef.current) {
       try {
         audioElRef.current.pause();
+        audioElRef.current.removeAttribute('src');
+        audioElRef.current.load();
       } catch {}
+      audioElRef.current = null;
     }
     if (previewAudioRef.current) {
       try {
         previewAudioRef.current.pause();
+        previewAudioRef.current.removeAttribute('src');
       } catch {}
       previewAudioRef.current = null;
     }
@@ -259,17 +274,33 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
   );
 
   const startHtmlAudioPlayback = useCallback(
-    async (srcUrl: string, startAt: number, withFade: boolean, silentFail = false) => {
+    async (
+      srcUrl: string,
+      startAt: number,
+      withFade: boolean,
+      silentFail: boolean,
+      token: number
+    ) => {
       const audio = new Audio();
       audio.crossOrigin = 'anonymous';
       audio.src = srcUrl;
       audio.volume = withFade ? 0.03 : MAX_VOLUME;
       audioElRef.current = audio;
 
+      const cleanupAudio = () => {
+        try {
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+        } catch {}
+        if (audioElRef.current === audio) {
+          audioElRef.current = null;
+        }
+      };
+
       try {
         await new Promise<void>((resolve, reject) => {
           const onReady = () => {
-            audio.removeEventListener('canplay', onReady);
             try {
               if (Number.isFinite(audio.duration) && audio.duration > 1) {
                 audio.currentTime = Math.min(startAt, Math.max(0, audio.duration - 1));
@@ -282,13 +313,25 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
           audio.addEventListener('error', onErr, { once: true });
           audio.load();
         });
+
+        if (!isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) {
+          cleanupAudio();
+          return false;
+        }
+
         await audio.play();
+
+        if (!isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) {
+          cleanupAudio();
+          return false;
+        }
 
         if (withFade) {
           const fadeStart = performance.now();
           const stepFade = (now: number) => {
+            if (!isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) return;
             const p = Math.min(1, (now - fadeStart) / FADE_IN_MS);
-            if (audioElRef.current) {
+            if (audioElRef.current === audio) {
               audioElRef.current.volume = 0.03 + (MAX_VOLUME - 0.03) * (p * p);
             }
             if (p < 1) {
@@ -299,11 +342,12 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
         }
         return true;
       } catch (err: any) {
+        cleanupAudio();
         if (err?.name === 'NotAllowedError') {
           setAutoplayBlocked(true);
           return false;
         }
-        if (!silentFail) {
+        if (!silentFail && isExclusiveAudioTokenActive(token)) {
           onShowToast?.(
             isBR ? 'Não foi possível reproduzir este áudio.' : 'Could not play this audio.',
             'error'
@@ -319,23 +363,38 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
     async (withFade: boolean, isAutoVisitorMount = false) => {
       if (!music) return;
       stopPlayback();
+      const token = claimExclusiveAudio(stopPlayback);
+      playTokenRef.current = token;
       setAutoplayBlocked(false);
 
       const startAt = Math.max(0, Number(music.startSec || 0));
       let started = false;
 
       if (music.audioUrl) {
-        started = await startHtmlAudioPlayback(music.audioUrl, startAt, withFade, isAutoVisitorMount);
+        started = await startHtmlAudioPlayback(
+          music.audioUrl,
+          startAt,
+          withFade,
+          isAutoVisitorMount,
+          token
+        );
       } else {
         started = startSynthPlayback(music, withFade);
       }
 
-      if (!started) return;
+      if (!started || !isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) {
+        if (!started) releaseExclusiveAudio(token);
+        return;
+      }
 
       startedAtRef.current = performance.now();
       setIsPlaying(true);
       setElapsed(0);
       progressTimerRef.current = window.setInterval(() => {
+        if (!isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) {
+          stopPlayback();
+          return;
+        }
         const sec = (performance.now() - startedAtRef.current) / 1000;
         if (sec >= CLIP_DURATION_SEC) {
           stopPlayback();
@@ -406,14 +465,24 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
     }
     stopEditorPreview();
     stopPlayback();
+    const token = claimExclusiveAudio(stopEditorPreview);
     const audio = new Audio(track.audioUrl);
     audio.crossOrigin = 'anonymous';
     audio.volume = MAX_VOLUME;
-    audio.onended = () => setPreviewTrackId(null);
-    audio.onerror = () => setPreviewTrackId(null);
+    audio.onended = () => {
+      releaseExclusiveAudio(token);
+      setPreviewTrackId(null);
+    };
+    audio.onerror = () => {
+      releaseExclusiveAudio(token);
+      setPreviewTrackId(null);
+    };
     previewAudioRef.current = audio;
     setPreviewTrackId(track.id);
     audio.play().catch(() => {
+      if (isExclusiveAudioTokenActive(token)) {
+        releaseExclusiveAudio(token);
+      }
       setPreviewTrackId(null);
     });
   };
@@ -1276,3 +1345,293 @@ export const ProfileMiniDiscPlayer: React.FC<ProfileMiniDiscPlayerProps> = ({
     </div>
   );
 };
+
+interface ChatSoloMiniDiscProps {
+  messageId: string;
+  music: ProfileMusicState;
+  isMine: boolean;
+  isBR: boolean;
+  activePlayId?: string | null;
+  onActivePlayChange?: (id: string | null) => void;
+  onShowToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
+}
+
+export const ChatSoloMiniDisc: React.FC<ChatSoloMiniDiscProps> = ({
+  messageId,
+  music,
+  isMine,
+  isBR,
+  activePlayId,
+  onActivePlayChange,
+  onShowToast,
+}) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const synthIntervalRef = useRef<number | null>(null);
+  const playTokenRef = useRef<number>(0);
+  const isLoadingRef = useRef<boolean>(false);
+
+  const activePlayIdRef = useRef(activePlayId);
+  activePlayIdRef.current = activePlayId;
+  const onActivePlayChangeRef = useRef(onActivePlayChange);
+  onActivePlayChangeRef.current = onActivePlayChange;
+
+  const activePreset =
+    PROFILE_MUSIC_PRESETS.find((p) => p.id === music.presetId) || PROFILE_MUSIC_PRESETS[0];
+  const accent = music.accentColor || activePreset.accentColor || '#F26398';
+  const coverStyleBg = music.coverUrl
+    ? undefined
+    : activePreset.coverGradient || 'linear-gradient(135deg, #FFD6E8, #F26398)';
+
+  const stopPlayback = useCallback(
+    (notifyClear = true) => {
+      const prevToken = playTokenRef.current;
+      playTokenRef.current = 0;
+      isLoadingRef.current = false;
+      if (prevToken) {
+        releaseExclusiveAudio(prevToken);
+      }
+      if (synthIntervalRef.current !== null) {
+        window.clearInterval(synthIntervalRef.current);
+        synthIntervalRef.current = null;
+      }
+      if (audioElRef.current) {
+        try {
+          audioElRef.current.onended = null;
+          audioElRef.current.pause();
+          audioElRef.current.removeAttribute('src');
+          audioElRef.current.load();
+        } catch {}
+        audioElRef.current = null;
+      }
+      if (audioCtxRef.current) {
+        try {
+          audioCtxRef.current.close();
+        } catch {}
+        audioCtxRef.current = null;
+      }
+      setIsPlaying(false);
+      if (notifyClear && activePlayIdRef.current === messageId) {
+        onActivePlayChangeRef.current?.(null);
+      }
+    },
+    [messageId]
+  );
+
+  useEffect(() => {
+    if (activePlayId !== undefined && activePlayId !== messageId && (isPlaying || isLoadingRef.current)) {
+      stopPlayback(false);
+    }
+  }, [activePlayId, messageId, isPlaying, stopPlayback]);
+
+  useEffect(() => {
+    return () => stopPlayback(false);
+  }, [stopPlayback]);
+
+  const togglePlay = async () => {
+    if (isPlaying || isLoadingRef.current) {
+      stopPlayback(true);
+      return;
+    }
+
+    stopPlayback(false);
+    const token = claimExclusiveAudio(() => stopPlayback(false));
+    playTokenRef.current = token;
+    isLoadingRef.current = true;
+    onActivePlayChangeRef.current?.(messageId);
+
+    let started = false;
+
+    if (music.audioUrl) {
+      const audio = new Audio();
+      audio.crossOrigin = 'anonymous';
+      audio.src = music.audioUrl;
+      audio.volume = MAX_VOLUME;
+      audioElRef.current = audio;
+
+      const discardAudio = () => {
+        try {
+          audio.onended = null;
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+        } catch {}
+        if (audioElRef.current === audio) {
+          audioElRef.current = null;
+        }
+      };
+
+      audio.onended = () => {
+        if (playTokenRef.current === token) {
+          stopPlayback(true);
+        }
+      };
+
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const onReady = () => resolve();
+          const onErr = () => reject(new Error('Audio failed'));
+          audio.addEventListener('canplay', onReady, { once: true });
+          audio.addEventListener('error', onErr, { once: true });
+          audio.load();
+        });
+
+        if (!isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) {
+          discardAudio();
+          return;
+        }
+
+        // Play the full track from the beginning inside private chat
+        try {
+          audio.currentTime = 0;
+        } catch {}
+
+        await audio.play();
+
+        if (!isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) {
+          discardAudio();
+          return;
+        }
+
+        started = true;
+      } catch {
+        discardAudio();
+        if (isExclusiveAudioTokenActive(token) && playTokenRef.current === token) {
+          onShowToast?.(
+            isBR ? 'Não foi possível tocar esta faixa.' : 'Could not play this track.',
+            'error'
+          );
+          stopPlayback(true);
+        }
+        return;
+      }
+    } else {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        try {
+          const ctx = new AudioCtx();
+          const master = ctx.createGain();
+          master.gain.setValueAtTime(0.24, ctx.currentTime);
+          master.connect(ctx.destination);
+          audioCtxRef.current = ctx;
+
+          const beatMs = Math.round((60 / activePreset.bpm) * 500);
+          let step = 0;
+
+          const playStep = () => {
+            if (!audioCtxRef.current || !isExclusiveAudioTokenActive(token)) return;
+            const now = audioCtxRef.current.currentTime;
+            const osc = audioCtxRef.current.createOscillator();
+            const gain = audioCtxRef.current.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(activePreset.notes[step % activePreset.notes.length], now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.3, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + beatMs / 1000 + 0.45);
+            osc.connect(gain);
+            gain.connect(master);
+            osc.start(now);
+            osc.stop(now + beatMs / 1000 + 0.5);
+            step += 1;
+          };
+
+          playStep();
+          synthIntervalRef.current = window.setInterval(playStep, beatMs);
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          started = true;
+        } catch {
+          started = false;
+        }
+      }
+    }
+
+    isLoadingRef.current = false;
+    if (!started || !isExclusiveAudioTokenActive(token) || playTokenRef.current !== token) {
+      stopPlayback(false);
+      return;
+    }
+
+    setIsPlaying(true);
+  };
+
+  return (
+    <div className={`relative inline-flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
+      {/* Floating track name + artist pill shown strictly while spinning/playing */}
+      {isPlaying && (
+        <div
+          className={`pointer-events-none absolute bottom-full mb-2 z-20 inline-flex max-w-[215px] items-center gap-1.5 rounded-full border-2 border-[#4A1D2F] bg-[#FFF8FB]/95 px-2.5 py-1 shadow-[2px_2px_0px_#4A1D2F] ${
+            isMine ? 'right-0' : 'left-0'
+          }`}
+        >
+          <Music2 size={11} style={{ color: accent }} className="shrink-0 animate-pulse" strokeWidth={2.6} />
+          <span className="truncate text-[10.5px] font-black text-[#4A1D2F]">
+            {music.title}
+            {music.artist ? ` · ${music.artist}` : ''}
+          </span>
+        </div>
+      )}
+
+      {/* Solo transparent acrylic MiniDisc jewel case with spinning CD inside */}
+      <button
+        type="button"
+        onClick={togglePlay}
+        className="tucky-minidisc-shell relative h-[78px] w-[78px] shrink-0 overflow-hidden rounded-[13px] cursor-pointer active:scale-95 transition-transform shadow-[3px_3px_0px_rgba(74,29,47,0.45)]"
+        aria-label={
+          isPlaying
+            ? isBR
+              ? `Pausar ${music.title}`
+              : `Pause ${music.title}`
+            : isBR
+            ? `Tocar ${music.title}`
+            : `Play ${music.title}`
+        }
+      >
+        <div
+          className="absolute inset-[4px] rounded-[9px] overflow-hidden"
+          style={{ background: coverStyleBg }}
+        >
+          {music.coverUrl ? (
+            <img
+              src={music.coverUrl}
+              alt={music.title}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="h-full w-full flex items-center justify-center">
+              <Disc3 size={28} className="text-white/85" />
+            </div>
+          )}
+        </div>
+
+        {/* Spinning translucent foil CD inside the jewel case */}
+        <div
+          className={`absolute inset-[8px] rounded-full border border-white/65 pointer-events-none ${
+            isPlaying ? 'tucky-minidisc-spin' : ''
+          }`}
+          style={{
+            background:
+              'conic-gradient(from 35deg, rgba(255,255,255,0.20), rgba(255,155,212,0.36), rgba(145,255,220,0.30), rgba(160,208,255,0.34), rgba(255,236,158,0.30), rgba(255,255,255,0.20))',
+            boxShadow: 'inset 0 0 8px rgba(255,255,255,0.7)',
+          }}
+        >
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[20px] w-[20px] rounded-full border border-white/90 bg-gradient-to-br from-white/80 via-neutral-200/75 to-neutral-400/65 shadow-inner flex items-center justify-center">
+            <div className="h-[7px] w-[7px] rounded-full border border-[#4A1D2F]/45 bg-[#4A1D2F]/30" />
+          </div>
+        </div>
+
+        {/* Metallic MiniDisc shutter slider */}
+        <div className="tucky-minidisc-shutter pointer-events-none absolute right-[2px] top-[24px] h-[28px] w-[22px] rounded-l-[4px] border border-white/80 border-r-0 shadow-xs flex items-center justify-center">
+          <span className="h-3.5 w-[1.5px] rounded-full bg-[#4A1D2F]/25 mr-0.5" />
+          <span className="h-3.5 w-[1.5px] rounded-full bg-[#4A1D2F]/18" />
+        </div>
+
+        <div className="tucky-minidisc-glare pointer-events-none absolute inset-0" />
+      </button>
+    </div>
+  );
+};
+

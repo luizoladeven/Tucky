@@ -22,6 +22,7 @@ import {
   Collection,
   FeedAudience,
   FeedLinkedCollection,
+  FeedMediaAspectRatio,
   LinkItem,
   ProfileMusicState,
   StyledLinkAttachment,
@@ -52,6 +53,7 @@ export interface FeedPostCreatePayload {
     type?: 'image' | 'video';
     durationSec?: number;
     sticker?: string | null;
+    aspectRatio?: FeedMediaAspectRatio;
   }>;
   musicAttachment?: ProfileMusicState | null;
   poll?: { question: string; options: string[] } | null;
@@ -133,6 +135,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
   const [linkedCollection, setLinkedCollection] = useState<FeedLinkedCollection | null>(null);
   const [mediaUrls, setMediaUrls] = useState<Array<{ url: string; sticker?: string | null }>>([]);
   const [pendingVideo, setPendingVideo] = useState<PendingVideo | null>(null);
+  const [mediaAspectRatio, setMediaAspectRatio] = useState<FeedMediaAspectRatio>('16:9');
 
   const [showPollBuilder, setShowPollBuilder] = useState(false);
   const [pollQuestion, setPollQuestion] = useState('');
@@ -176,6 +179,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
     setStyledLink(null);
     setLinkedCollection(null);
     setMediaUrls([]);
+    setMediaAspectRatio('16:9');
     setPendingVideo((prev) => {
       if (prev) URL.revokeObjectURL(prev.previewUrl);
       return null;
@@ -361,6 +365,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
         url: m.url,
         type: 'image' as const,
         sticker: m.sticker || null,
+        aspectRatio: mediaAspectRatio,
       }));
 
       if (pendingVideo) {
@@ -372,6 +377,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
             type: 'video',
             durationSec: uploaded.durationSec,
             sticker: null,
+            aspectRatio: mediaAspectRatio,
           },
         ];
       }
@@ -696,40 +702,151 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
                   : 'Add up to 4 photos (with paper stickers) OR one video up to 30 seconds.'}
               </p>
 
-              {/* Video Preview with Custom Tucky Video Player */}
+              {/* Aspect Ratio Selector (16:9 | 9:16 | 1:1) when photo or video is attached */}
+              {(pendingVideo || mediaUrls.length > 0) && (
+                <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#4A1D2F]/20 bg-[#FFF8FB] px-3 py-2">
+                  <span className="text-[11px] font-black text-[#4A1D2F]">
+                    {isBR ? 'Formato' : 'Aspect ratio'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {(
+                      [
+                        { id: '16:9', label: '16:9' },
+                        { id: '9:16', label: '9:16' },
+                        { id: '1:1', label: '1:1' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setMediaAspectRatio(opt.id)}
+                        className={`min-h-[32px] rounded-full border-1.5 px-3 text-[11px] font-black transition-all cursor-pointer ${
+                          mediaAspectRatio === opt.id
+                            ? 'border-[#4A1D2F] bg-[#F26398] text-white shadow-[1.5px_1.5px_0px_#4A1D2F]'
+                            : 'border-[#4A1D2F]/25 bg-white text-[#4A1D2F] hover:bg-[#FFEAF2]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Video Preview with Custom Tucky Video Player + Synced Tucky Music */}
               {pendingVideo && (
-                <div className="relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#190910] shadow-[2.5px_2.5px_0px_#4A1D2F]">
-                  <TuckyVideoPlayer
-                    src={pendingVideo.previewUrl}
-                    durationHintSec={pendingVideo.durationSec}
-                    isBR={isBR}
-                  />
-                  <div className="absolute left-2.5 top-2.5 z-30 flex items-center gap-1.5">
-                    <span className="rounded-full border border-white/30 bg-[#4A1D2F]/85 px-2.5 py-0.5 text-[10px] font-black text-white tabular-nums">
-                      {Math.round(pendingVideo.durationSec)}s / 30s
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        URL.revokeObjectURL(pendingVideo.previewUrl);
-                        setPendingVideo(null);
-                      }}
-                      className="flex h-7 w-7 items-center justify-center rounded-full border border-[#4A1D2F] bg-[#FFF8FB] text-rose-600 cursor-pointer"
-                      aria-label={isBR ? 'Remover vídeo' : 'Remove video'}
-                    >
-                      <X size={13} strokeWidth={2.6} />
-                    </button>
+                <div className="space-y-2">
+                  <div className="relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#190910] shadow-[2.5px_2.5px_0px_#4A1D2F]">
+                    <TuckyVideoPlayer
+                      src={pendingVideo.previewUrl}
+                      durationHintSec={pendingVideo.durationSec}
+                      aspectRatio={mediaAspectRatio}
+                      syncedMusic={musicAttachment?.replaceVideoAudio ? musicAttachment : null}
+                      isBR={isBR}
+                    />
+                    <div className="absolute right-2.5 top-2.5 z-30 flex items-center gap-1.5">
+                      <span className="rounded-full border border-white/30 bg-[#4A1D2F]/85 px-2.5 py-0.5 text-[10px] font-black text-white tabular-nums">
+                        {Math.round(pendingVideo.durationSec)}s / 30s
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          URL.revokeObjectURL(pendingVideo.previewUrl);
+                          setPendingVideo(null);
+                          setMusicAttachment((prev) =>
+                            prev ? { ...prev, replaceVideoAudio: false } : prev
+                          );
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-[#4A1D2F] bg-[#FFF8FB] text-rose-600 cursor-pointer"
+                        aria-label={isBR ? 'Remover vídeo' : 'Remove video'}
+                      >
+                        <X size={13} strokeWidth={2.6} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Swap video audio for Tucky Music */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#4A1D2F]/25 bg-[#FFF8FB] px-3 py-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Music2 size={14} className="shrink-0 text-[#F26398]" />
+                      <span className="truncate text-[11px] font-black text-[#4A1D2F]">
+                        {musicAttachment
+                          ? `${musicAttachment.title}${
+                              musicAttachment.artist ? ` · ${musicAttachment.artist}` : ''
+                            }`
+                          : isBR
+                          ? 'Trocar áudio do vídeo pelo Tucky Music'
+                          : 'Replace video audio with Tucky Music'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {musicAttachment && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMusicAttachment((prev) =>
+                              prev
+                                ? { ...prev, replaceVideoAudio: !prev.replaceVideoAudio }
+                                : prev
+                            )
+                          }
+                          className={`rounded-full border-1.5 px-2.5 py-1 text-[10px] font-black cursor-pointer ${
+                            musicAttachment.replaceVideoAudio
+                              ? 'border-[#4A1D2F] bg-[#F26398] text-white'
+                              : 'border-[#4A1D2F]/30 bg-white text-[#4A1D2F]'
+                          }`}
+                        >
+                          {musicAttachment.replaceVideoAudio
+                            ? isBR
+                              ? 'Substituindo áudio'
+                              : 'Audio swapped'
+                            : isBR
+                            ? 'Usar no vídeo'
+                            : 'Use on video'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowMusicPicker(true)}
+                        className="rounded-full border-1.5 border-[#4A1D2F] bg-[#FFE3EF] px-2.5 py-1 text-[10.5px] font-black text-[#4A1D2F] cursor-pointer"
+                      >
+                        {musicAttachment
+                          ? isBR
+                            ? 'Trocar música'
+                            : 'Change song'
+                          : isBR
+                          ? 'Escolher música'
+                          : 'Pick song'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
 
               {/* Photo Previews */}
               {mediaUrls.length > 0 && (
-                <div className="grid grid-cols-2 gap-2.5">
-                  {mediaUrls.map((item, idx) => (
+                <div
+                  className={`grid gap-2.5 ${
+                    mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                  }`}
+                >
+                  {mediaUrls.map((item, idx) => {
+                    const aspectClass =
+                      mediaUrls.length === 1
+                        ? mediaAspectRatio === '16:9'
+                          ? 'aspect-video w-full'
+                          : mediaAspectRatio === '9:16'
+                          ? 'aspect-[9/16] max-h-80 w-auto max-w-full mx-auto'
+                          : 'aspect-square max-h-72 w-full mx-auto'
+                        : mediaAspectRatio === '16:9'
+                        ? 'aspect-video'
+                        : mediaAspectRatio === '9:16'
+                        ? 'aspect-[9/16]'
+                        : 'aspect-square';
+                    return (
                     <div
                       key={`${item.url.slice(0, 20)}-${idx}`}
-                      className="relative h-32 overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#FFF8FB]"
+                      className={`relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#FFF8FB] ${aspectClass}`}
                     >
                       <img
                         src={item.url}
@@ -763,7 +880,8 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -1180,6 +1298,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
                                     startSec: track.defaultStartSec || 0,
                                     durationSec: track.durationSec || 120,
                                     accentColor: track.accentColor || '#F26398',
+                                    replaceVideoAudio: Boolean(pendingVideo),
                                   });
                                   setShowMusicPicker(false);
                                 }}
@@ -1273,6 +1392,7 @@ export const FeedComposerModal: React.FC<FeedComposerModalProps> = ({
                                     startSec: 0,
                                     durationSec: 120,
                                     accentColor: p.accentColor,
+                                    replaceVideoAudio: Boolean(pendingVideo),
                                   });
                                   setShowMusicPicker(false);
                                 }}

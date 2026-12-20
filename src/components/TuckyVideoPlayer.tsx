@@ -2,12 +2,16 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Maximize2,
   Minimize2,
+  Music2,
   Pause,
   Play,
   RefreshCw,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { FeedMediaAspectRatio, ProfileMusicState } from '../types';
+import { PROFILE_MUSIC_PRESETS } from './ProfileMiniDiscPlayer';
+import { claimExclusiveAudio, releaseExclusiveAudio } from '../utils/audioCoordinator';
 
 function formatVideoTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -25,6 +29,10 @@ interface TuckyVideoPlayerProps {
   autoPlay?: boolean;
   loop?: boolean;
   initialMuted?: boolean;
+  aspectRatio?: FeedMediaAspectRatio;
+  isActiveInScroll?: boolean;
+  shouldPreload?: boolean;
+  syncedMusic?: ProfileMusicState | null;
   objectFit?: 'contain' | 'cover';
   containerClassName?: string;
   videoClassName?: string;
@@ -41,6 +49,10 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
   autoPlay = false,
   loop = false,
   initialMuted = false,
+  aspectRatio,
+  isActiveInScroll,
+  shouldPreload = true,
+  syncedMusic,
   objectFit = 'contain',
   containerClassName = '',
   videoClassName = '',
@@ -52,10 +64,28 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const hideTimerRef = useRef<number | null>(null);
+  const retryTimerRef = useRef<number | null>(null);
+  const retryCountRef = useRef(0);
+  const lastTimeRef = useRef(0);
+  const playPromiseRef = useRef<Promise<void> | null>(null);
   const isScrubbingRef = useRef(false);
+  const userPausedRef = useRef(false);
+  const userMutedExplicitlyRef = useRef(initialMuted);
+  const policyAutoMutedRef = useRef(false);
+
+  // Synced Tucky Music refs
+  const syncedAudioRef = useRef<HTMLAudioElement | null>(null);
+  const syncedCtxRef = useRef<AudioContext | null>(null);
+  const syncedGainRef = useRef<GainNode | null>(null);
+  const syncedSynthTimerRef = useRef<number | null>(null);
+  const syncedAudioTokenRef = useRef<number>(0);
+
+  const hasSyncedMusic = Boolean(syncedMusic && syncedMusic.replaceVideoAudio);
+  const scrollControlled = isActiveInScroll !== undefined;
 
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [isMuted, setIsMuted] = useState(initialMuted);
+  const [policyMutedNotice, setPolicyMutedNotice] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(durationHintSec && durationHintSec > 0 ? durationHintSec : 0);
   const [bufferedPct, setBufferedPct] = useState(0);
@@ -63,6 +93,9 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
   const [hasError, setHasError] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
 
   const setVideoRefs = useCallback(
     (node: HTMLVideoElement | null) => {
@@ -73,6 +106,149 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
     },
     [externalVideoRef]
   );
+
+  const stopSyncedMusic = useCallback(() => {
+    const prevTok = syncedAudioTokenRef.current;
+    syncedAudioTokenRef.current = 0;
+    if (prevTok) {
+      releaseExclusiveAudio(prevTok);
+    }
+    if (syncedSynthTimerRef.current !== null) {
+      window.clearInterval(syncedSynthTimerRef.current);
+      syncedSynthTimerRef.current = null;
+    }
+    if (syncedAudioRef.current) {
+      try {
+        syncedAudioRef.current.pause();
+      } catch {}
+    }
+    if (syncedCtxRef.current) {
+      try {
+        syncedCtxRef.current.close();
+      } catch {}
+      syncedCtxRef.current = null;
+      syncedGainRef.current = null;
+    }
+  }, []);
+
+  const syncMusicMuteState = useCallback((muted: boolean) => {
+    if (syncedAudioRef.current) {
+      syncedAudioRef.current.muted = muted;
+    }
+    if (syncedGainRef.current && syncedCtxRef.current) {
+      try {
+        syncedGainRef.current.gain.setValueAtTime(
+          muted ? 0 : 0.24,
+          syncedCtxRef.current.currentTime
+        );
+      } catch {}
+    }
+  }, []);
+
+  const startSyncedMusic = useCallback(
+    async (videoOffsetSec = 0) => {
+      if (!hasSyncedMusic || !syncedMusic) return;
+      stopSyncedMusic();
+
+      const mutedNow = isMutedRef.current;
+      const token = mutedNow ? 0 : claimExclusiveAudio(stopSyncedMusic);
+      syncedAudioTokenRef.current = token;
+      const offsetAt = Math.max(0, Number(syncedMusic.startSec || 0)) + (videoOffsetSec % 30);
+
+      if (syncedMusic.audioUrl) {
+        try {
+          let audio = syncedAudioRef.current;
+          if (!audio || audio.src !== syncedMusic.audioUrl) {
+            audio = new Audio(syncedMusic.audioUrl);
+            audio.crossOrigin = 'anonymous';
+            audio.loop = true;
+            syncedAudioRef.current = audio;
+          }
+          audio.volume = 0.65;
+          audio.muted = mutedNow;
+          if (Number.isFinite(audio.duration) && audio.duration > 1) {
+            audio.currentTime = Math.min(offsetAt, Math.max(0, audio.duration - 0.5));
+          } else {
+            audio.addEventListener(
+              'loadedmetadata',
+              () => {
+                try {
+                  if (Number.isFinite(audio!.duration) && audio!.duration > 1) {
+                    audio!.currentTime = Math.min(offsetAt, Math.max(0, audio!.duration - 0.5));
+                  }
+                } catch {}
+              },
+              { once: true }
+            );
+          }
+          await audio.play();
+        } catch {}
+        return;
+      }
+
+      // Built-in Tucky Tape synth fallback synced to video
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      try {
+        const preset =
+          PROFILE_MUSIC_PRESETS.find((p) => p.id === syncedMusic.presetId) ||
+          PROFILE_MUSIC_PRESETS[0];
+        const ctx = new AudioCtx();
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(mutedNow ? 0 : 0.24, ctx.currentTime);
+        master.connect(ctx.destination);
+        syncedCtxRef.current = ctx;
+        syncedGainRef.current = master;
+
+        const beatMs = Math.round((60 / preset.bpm) * 500);
+        let step = Math.floor(offsetAt * 2) % preset.notes.length;
+
+        const playStep = () => {
+          if (!syncedCtxRef.current || !syncedGainRef.current) return;
+          const now = syncedCtxRef.current.currentTime;
+          const osc = syncedCtxRef.current.createOscillator();
+          const gain = syncedCtxRef.current.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(preset.notes[step % preset.notes.length], now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.3, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + beatMs / 1000 + 0.45);
+          osc.connect(gain);
+          gain.connect(syncedGainRef.current);
+          osc.start(now);
+          osc.stop(now + beatMs / 1000 + 0.5);
+          step += 1;
+        };
+
+        playStep();
+        syncedSynthTimerRef.current = window.setInterval(playStep, beatMs);
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      } catch {}
+    },
+    [hasSyncedMusic, syncedMusic, stopSyncedMusic]
+  );
+
+  useEffect(() => {
+    return () => {
+      stopSyncedMusic();
+      if (syncedAudioRef.current) {
+        try {
+          syncedAudioRef.current.pause();
+        } catch {}
+        syncedAudioRef.current = null;
+      }
+    };
+  }, [stopSyncedMusic]);
+
+  useEffect(() => {
+    if (!hasSyncedMusic) {
+      stopSyncedMusic();
+    } else if (isPlaying) {
+      startSyncedMusic(videoRef.current?.currentTime || 0);
+    }
+  }, [hasSyncedMusic, syncedMusic?.trackId, syncedMusic?.presetId, syncedMusic?.audioUrl, syncedMusic?.startSec]);
 
   const scheduleHideControls = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -86,17 +262,133 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
   }, [isPlaying]);
 
   useEffect(() => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    retryCountRef.current = 0;
+    lastTimeRef.current = 0;
     setHasError(false);
     setCurrentTime(0);
     setBufferedPct(0);
     setIsBuffering(false);
     setControlsVisible(true);
+    userPausedRef.current = false;
     if (durationHintSec && durationHintSec > 0) {
       setDuration(durationHintSec);
     } else {
       setDuration(0);
     }
+    return () => {
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
   }, [src, durationHintSec]);
+
+  // Unlock sound automatically on first user gesture anywhere if browser policy forced muted start
+  useEffect(() => {
+    if (!policyMutedNotice) return;
+    const unlockSound = () => {
+      const v = videoRef.current;
+      policyAutoMutedRef.current = false;
+      setPolicyMutedNotice(false);
+      if (!v || userMutedExplicitlyRef.current) return;
+      if (hasSyncedMusic) {
+        v.muted = true;
+        setIsMuted(false);
+        isMutedRef.current = false;
+        syncMusicMuteState(false);
+        if (!v.paused) startSyncedMusic(v.currentTime || 0);
+      } else {
+        v.muted = false;
+        setIsMuted(false);
+        isMutedRef.current = false;
+      }
+    };
+    window.addEventListener('pointerdown', unlockSound, { capture: true, once: true });
+    window.addEventListener('keydown', unlockSound, { capture: true, once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockSound, { capture: true });
+      window.removeEventListener('keydown', unlockSound, { capture: true });
+    };
+  }, [policyMutedNotice, hasSyncedMusic, syncMusicMuteState, startSyncedMusic]);
+
+  // Scroll-aware unmuted autoplay coordinator (with browser-policy fallback + first-tap unlock)
+  useEffect(() => {
+    if (isActiveInScroll === undefined) return;
+    const v = videoRef.current;
+    if (!v) return;
+
+    let cancelled = false;
+
+    if (isActiveInScroll) {
+      if (!userPausedRef.current) {
+        const wantMuted = userMutedExplicitlyRef.current;
+        if (hasSyncedMusic) {
+          v.muted = true;
+          setIsMuted(wantMuted);
+          isMutedRef.current = wantMuted;
+          syncMusicMuteState(wantMuted);
+        } else {
+          v.muted = wantMuted;
+          setIsMuted(wantMuted);
+          isMutedRef.current = wantMuted;
+        }
+
+        const attemptPlay = async () => {
+          try {
+            const p = v.play();
+            playPromiseRef.current = p;
+            await p;
+            if (!cancelled) {
+              policyAutoMutedRef.current = false;
+              setPolicyMutedNotice(false);
+            }
+          } catch (err: any) {
+            if (cancelled || err?.name === 'AbortError') return;
+            if (err?.name === 'NotAllowedError' && !wantMuted) {
+              policyAutoMutedRef.current = true;
+              setPolicyMutedNotice(true);
+              v.muted = true;
+              setIsMuted(true);
+              isMutedRef.current = true;
+              syncMusicMuteState(true);
+              try {
+                const mutedPlay = v.play();
+                playPromiseRef.current = mutedPlay;
+                await mutedPlay;
+              } catch {}
+            }
+          } finally {
+            playPromiseRef.current = null;
+          }
+        };
+
+        void attemptPlay();
+      }
+    } else {
+      userPausedRef.current = false;
+      policyAutoMutedRef.current = false;
+      setPolicyMutedNotice(false);
+      const pending = playPromiseRef.current;
+      if (pending) {
+        pending
+          .then(() => {
+            if (!v.paused) v.pause();
+          })
+          .catch(() => {});
+      } else if (!v.paused) {
+        v.pause();
+      }
+      stopSyncedMusic();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isActiveInScroll, hasSyncedMusic, syncMusicMuteState, stopSyncedMusic]);
 
   useEffect(() => {
     scheduleHideControls();
@@ -135,14 +427,34 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
       if (!v) return;
       revealControls();
       if (v.paused || v.ended) {
-        v.play().catch(() => {
+        userPausedRef.current = false;
+        if (!userMutedExplicitlyRef.current) {
+          policyAutoMutedRef.current = false;
+          setPolicyMutedNotice(false);
+          if (hasSyncedMusic) {
+            v.muted = true;
+            setIsMuted(false);
+            isMutedRef.current = false;
+            syncMusicMuteState(false);
+          } else {
+            v.muted = false;
+            setIsMuted(false);
+            isMutedRef.current = false;
+          }
+        }
+        const p = v.play();
+        playPromiseRef.current = p;
+        p.catch(() => {
           setIsPlaying(false);
+        }).finally(() => {
+          playPromiseRef.current = null;
         });
       } else {
+        userPausedRef.current = true;
         v.pause();
       }
     },
-    [revealControls]
+    [revealControls, hasSyncedMusic, syncMusicMuteState]
   );
 
   const toggleMute = useCallback(
@@ -152,10 +464,22 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
       if (!v) return;
       revealControls();
       const next = !isMuted;
-      v.muted = next;
+      userMutedExplicitlyRef.current = next;
+      policyAutoMutedRef.current = false;
+      setPolicyMutedNotice(false);
+      isMutedRef.current = next;
+      if (hasSyncedMusic) {
+        v.muted = true;
+        syncMusicMuteState(next);
+        if (!next && !v.paused) {
+          startSyncedMusic(v.currentTime || 0);
+        }
+      } else {
+        v.muted = next;
+      }
       setIsMuted(next);
     },
-    [isMuted, revealControls]
+    [isMuted, hasSyncedMusic, revealControls, syncMusicMuteState, startSyncedMusic]
   );
 
   const toggleFullscreen = useCallback(
@@ -194,22 +518,37 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
     [revealControls]
   );
 
-  const seekToClientX = useCallback((clientX: number) => {
-    const bar = timelineRef.current;
-    const v = videoRef.current;
-    if (!bar || !v) return;
-    const rect = bar.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const targetDuration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : duration;
-    if (targetDuration > 0) {
-      const nextTime = ratio * targetDuration;
-      try {
-        v.currentTime = nextTime;
-      } catch {}
-      setCurrentTime(nextTime);
-    }
-  }, [duration]);
+  const seekToClientX = useCallback(
+    (clientX: number) => {
+      const bar = timelineRef.current;
+      const v = videoRef.current;
+      if (!bar || !v) return;
+      const rect = bar.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const targetDuration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : duration;
+      if (targetDuration > 0) {
+        const nextTime = ratio * targetDuration;
+        try {
+          v.currentTime = nextTime;
+        } catch {}
+        if (hasSyncedMusic && syncedAudioRef.current && syncedMusic) {
+          try {
+            const offsetAt =
+              Math.max(0, Number(syncedMusic.startSec || 0)) + (nextTime % 30);
+            if (Number.isFinite(syncedAudioRef.current.duration) && syncedAudioRef.current.duration > 1) {
+              syncedAudioRef.current.currentTime = Math.min(
+                offsetAt,
+                Math.max(0, syncedAudioRef.current.duration - 0.5)
+              );
+            }
+          } catch {}
+        }
+        setCurrentTime(nextTime);
+      }
+    },
+    [duration, hasSyncedMusic, syncedMusic]
+  );
 
   const handleTimelinePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -252,6 +591,16 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
       ? Math.max(0, Math.min(100, (currentTime / effectiveDuration) * 100))
       : 0;
 
+  const aspectFrameClass = isFullscreen
+    ? 'flex items-center justify-center h-screen w-screen'
+    : aspectRatio === '16:9'
+    ? 'aspect-video w-full'
+    : aspectRatio === '9:16'
+    ? 'aspect-[9/16] max-h-[66vh] w-auto max-w-full mx-auto'
+    : aspectRatio === '1:1'
+    ? 'aspect-square max-h-[500px] w-full mx-auto'
+    : 'w-full';
+
   if (hasError) {
     return (
       <div
@@ -289,19 +638,17 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
       onPointerMove={() => {
         if (isPlaying && !controlsVisible) revealControls();
       }}
-      className={`group relative w-full overflow-hidden bg-[#190910] select-none ${
-        isFullscreen ? 'flex items-center justify-center h-screen w-screen' : ''
-      } ${containerClassName}`}
+      className={`group relative overflow-hidden bg-[#190910] select-none ${aspectFrameClass} ${containerClassName}`}
     >
       <video
         ref={setVideoRefs}
         src={src}
         poster={poster}
         autoPlay={autoPlay}
-        loop={loop}
-        muted={isMuted}
+        loop={loop || scrollControlled}
+        muted={hasSyncedMusic ? true : isMuted}
         playsInline
-        preload="metadata"
+        preload={scrollControlled ? (isActiveInScroll ? 'auto' : shouldPreload ? 'metadata' : 'none') : 'metadata'}
         onLoadedMetadata={(e) => {
           const v = e.currentTarget;
           if (Number.isFinite(v.duration) && v.duration > 0) {
@@ -309,37 +656,65 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
           }
           setIsBuffering(false);
         }}
-        onCanPlay={() => {
+        onLoadedData={() => {
           setIsBuffering(false);
           setHasError(false);
         }}
+        onCanPlay={() => {
+          retryCountRef.current = 0;
+          setIsBuffering(false);
+          setHasError(false);
+        }}
+        onCanPlayThrough={() => {
+          retryCountRef.current = 0;
+          setIsBuffering(false);
+        }}
+        onSeeked={() => {
+          setIsBuffering(false);
+        }}
         onPlaying={() => {
+          retryCountRef.current = 0;
           setIsPlaying(true);
           setIsBuffering(false);
           setHasError(false);
+          if (hasSyncedMusic) {
+            startSyncedMusic(videoRef.current?.currentTime || 0);
+          }
         }}
         onPause={() => {
           setIsPlaying(false);
+          setIsBuffering(false);
           setControlsVisible(true);
+          stopSyncedMusic();
         }}
         onEnded={() => {
-          if (!loop) {
+          if (!loop && !scrollControlled) {
             setIsPlaying(false);
+            setIsBuffering(false);
             setControlsVisible(true);
+            stopSyncedMusic();
           }
         }}
         onWaiting={() => {
-          setIsBuffering(true);
+          if (!videoRef.current?.paused) {
+            setIsBuffering(true);
+          }
         }}
         onStalled={() => {
-          if (!videoRef.current?.paused) {
+          const v = videoRef.current;
+          if (v && !v.paused && v.readyState < 3) {
             setIsBuffering(true);
           }
         }}
         onTimeUpdate={(e) => {
           if (isScrubbingRef.current) return;
           const v = e.currentTarget;
-          setCurrentTime(v.currentTime || 0);
+          const nowT = v.currentTime || 0;
+          if (nowT !== lastTimeRef.current) {
+            lastTimeRef.current = nowT;
+            setIsBuffering(false);
+          }
+          setCurrentTime(nowT);
           if (Number.isFinite(v.duration) && v.duration > 0) {
             setDuration(v.duration);
           }
@@ -352,29 +727,82 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
           }
         }}
         onError={(e) => {
-          const mediaErr = e.currentTarget.error;
-          // Ignore transient abort codes during route transitions
+          const v = e.currentTarget;
+          const mediaErr = v.error;
           if (mediaErr && mediaErr.code === 1) return;
+
+          if (retryCountRef.current < 2) {
+            retryCountRef.current += 1;
+            const attempt = retryCountRef.current;
+            setIsBuffering(true);
+            if (retryTimerRef.current !== null) {
+              window.clearTimeout(retryTimerRef.current);
+            }
+            retryTimerRef.current = window.setTimeout(() => {
+              const cur = videoRef.current;
+              if (!cur) return;
+              const resumeAt = cur.currentTime || 0;
+              try {
+                cur.load();
+                if (resumeAt > 0.2) cur.currentTime = resumeAt;
+                if (isActiveInScroll !== false && !userPausedRef.current) {
+                  cur.play().catch(() => {});
+                }
+              } catch {}
+            }, attempt * 500);
+            return;
+          }
+
           setIsBuffering(false);
           setIsPlaying(false);
+          stopSyncedMusic();
           setHasError(true);
           onFatalError?.();
         }}
         className={`w-full ${
           isFullscreen
             ? 'h-full max-h-screen object-contain'
+            : aspectRatio
+            ? 'h-full object-cover'
             : objectFit === 'cover'
             ? 'h-full object-cover'
             : 'min-h-[200px] max-h-96 object-contain'
         } bg-[#190910] ${videoClassName}`}
       />
 
+      {/* Synced Tucky Music Pill (top-left) */}
+      {hasSyncedMusic && syncedMusic && (
+        <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 inline-flex max-w-[68%] items-center gap-1.5 rounded-full border border-white/35 bg-[#4A1D2F]/85 px-2.5 py-1 text-[10.5px] font-black text-white shadow-sm backdrop-blur-xs">
+          <Music2 size={11} className="shrink-0 text-[#FF9BC1]" />
+          <span className="truncate">
+            {syncedMusic.title}
+            {syncedMusic.artist ? ` · ${syncedMusic.artist}` : ''}
+          </span>
+        </div>
+      )}
+
       {/* Optional Top-Right Badge */}
       {topBadge && (
         <div className="pointer-events-none absolute right-2.5 top-2.5 z-20">{topBadge}</div>
       )}
 
-      {/* Smooth Buffering Pill (keeps current frame intact instead of tearing down player) */}
+      {/* Quick Sound Pill when controls are hidden or browser forced muted autoplay */}
+      {((isPlaying && !controlsVisible) || policyMutedNotice) && (
+        <button
+          type="button"
+          onClick={toggleMute}
+          onPointerDown={(e) => e.stopPropagation()}
+          className={`absolute right-2.5 bottom-2.5 z-25 flex items-center justify-center rounded-full border border-white/35 bg-[#2D101C]/85 text-white shadow-md backdrop-blur-xs cursor-pointer ${
+            policyMutedNotice ? 'h-9 gap-1.5 px-3 text-[10.5px] font-black' : 'h-9 w-9'
+          }`}
+          aria-label={isMuted ? (isBR ? 'Ativar som' : 'Unmute') : (isBR ? 'Silenciar' : 'Mute')}
+        >
+          {isMuted ? <VolumeX size={15} strokeWidth={2.4} /> : <Volume2 size={15} strokeWidth={2.4} />}
+          {policyMutedNotice && <span>{isBR ? 'Toque p/ som' : 'Tap for sound'}</span>}
+        </button>
+      )}
+
+      {/* Smooth Buffering Pill */}
       {isBuffering && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20">
           <div className="flex items-center gap-2 rounded-full border border-white/30 bg-[#2D101C]/90 px-3 py-1.5 text-[11px] font-black text-white shadow-md">
@@ -405,7 +833,6 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
           controlsVisible || !isPlaying ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        {/* Scrubbable Seek Timeline */}
         <div
           ref={timelineRef}
           onPointerDown={handleTimelinePointerDown}
@@ -435,7 +862,6 @@ export const TuckyVideoPlayer: React.FC<TuckyVideoPlayerProps> = ({
           />
         </div>
 
-        {/* Bottom Controls Row */}
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button

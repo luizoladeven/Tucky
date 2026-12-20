@@ -6,11 +6,17 @@ import {
   Heart,
   MessageSquare,
   MoreHorizontal,
+  Pin,
   ShieldBan,
   Trash2,
   Users,
 } from 'lucide-react';
-import { FeedPost, StyledLinkAttachment } from '../../types';
+import {
+  FeedMediaAspectRatio,
+  FeedPost,
+  ProfileMusicState,
+  StyledLinkAttachment,
+} from '../../types';
 import { RareAnimatedSeal, StopMotionLockIcon } from '../../components/DuotoneIcons';
 import { IconRenderer } from '../../components/IconRenderer';
 import { Paper2DIcon, isPaper2DIconId } from '../../components/Paper2DIcons';
@@ -19,15 +25,23 @@ import { TuckyVideoPlayer } from '../../components/TuckyVideoPlayer';
 import { extractFirstYouTubeFromText, parseYouTubeUrl } from '../../utils/youtubeUtils';
 import { StyledLinkCard, YouTubePreviewCard, formatRelativeTime } from './feedStyles';
 
-const FeedVideoPlayer: React.FC<{ url: string; durationSec?: number; isBR: boolean }> = ({
-  url,
-  durationSec,
-  isBR,
-}) => (
+const FeedVideoPlayer: React.FC<{
+  url: string;
+  durationSec?: number;
+  aspectRatio?: FeedMediaAspectRatio;
+  isActiveInScroll?: boolean;
+  shouldPreload?: boolean;
+  syncedMusic?: ProfileMusicState | null;
+  isBR: boolean;
+}> = ({ url, durationSec, aspectRatio, isActiveInScroll, shouldPreload = true, syncedMusic, isBR }) => (
   <div className="mt-3 relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#190910]">
     <TuckyVideoPlayer
       src={url}
       durationHintSec={durationSec}
+      aspectRatio={aspectRatio}
+      isActiveInScroll={isActiveInScroll}
+      shouldPreload={shouldPreload}
+      syncedMusic={syncedMusic}
       isBR={isBR}
       topBadge={
         typeof durationSec === 'number' && durationSec > 0 ? (
@@ -46,6 +60,10 @@ interface FeedPostCardProps {
   isBR: boolean;
   isHighlighted?: boolean;
   hideCommentTrigger?: boolean;
+  isVideoAutoplayActive?: boolean;
+  isVideoNearViewport?: boolean;
+  onVideoPostRef?: (postId: string, el: HTMLElement | null) => void;
+  onTogglePin?: (post: FeedPost) => void;
   onOpenComments: (post: FeedPost) => void;
   onToggleLike: (post: FeedPost) => void;
   onToggleSave: (post: FeedPost) => void;
@@ -76,6 +94,10 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
   isBR,
   isHighlighted = false,
   hideCommentTrigger = false,
+  isVideoAutoplayActive,
+  isVideoNearViewport = true,
+  onVideoPostRef,
+  onTogglePin,
   onOpenComments,
   onToggleLike,
   onToggleSave,
@@ -90,6 +112,12 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [showReportReasons, setShowReportReasons] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const hasDirectVideo = Boolean(
+    post.mediaUrls?.some(
+      (m) => m.type === 'video' || /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(m.url)
+    )
+  );
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -123,12 +151,20 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
 
   return (
     <article
+      ref={(el) => onVideoPostRef?.(post.id, el)}
+      data-video-post-id={hasDirectVideo ? post.id : undefined}
       className={`relative rounded-3xl border-2.5 border-[#4A1D2F] p-4 transition-colors ${
         isHighlighted
           ? 'bg-[#FFF5F9] shadow-[4px_4px_0px_#4A1D2F]'
           : 'bg-[#FFF8FB] shadow-[3px_3px_0px_#4A1D2F]'
       }`}
     >
+      {post.isPinned && (
+        <div className="mb-2 inline-flex items-center gap-1 rounded-full border border-[#4A1D2F]/25 bg-[#FFE3EF] px-2.5 py-0.5 text-[10px] font-black text-[#4A1D2F]">
+          <Pin size={10} className="fill-[#F26398] text-[#4A1D2F]" />
+          <span>{isBR ? 'Fixado no perfil' : 'Pinned on profile'}</span>
+        </div>
+      )}
       {/* Author Row + 3-Dots Menu */}
       <div className="flex items-start justify-between gap-2.5">
         <button
@@ -262,6 +298,31 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                     </>
                   )}
 
+                  {isOwnPost && onTogglePin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onTogglePin(post);
+                      }}
+                      className="flex w-full min-h-[40px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-black text-neutral-900 hover:bg-[#FFEAF2] cursor-pointer"
+                    >
+                      <Pin
+                        size={15}
+                        className={post.isPinned ? 'fill-[#F26398] text-[#F26398]' : ''}
+                      />
+                      <span>
+                        {post.isPinned
+                          ? isBR
+                            ? 'Desafixar do perfil'
+                            : 'Unpin from profile'
+                          : isBR
+                          ? 'Fixar no perfil'
+                          : 'Pin to profile'}
+                      </span>
+                    </button>
+                  )}
+
                   {isOwnPost && onDeletePost && (
                     <button
                       type="button"
@@ -390,7 +451,17 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
           (m) => m.type === 'video' || /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(m.url)
         );
         if (videoMedia) {
-          return <FeedVideoPlayer url={videoMedia.url} durationSec={videoMedia.durationSec} isBR={isBR} />;
+          return (
+            <FeedVideoPlayer
+              url={videoMedia.url}
+              durationSec={videoMedia.durationSec}
+              aspectRatio={videoMedia.aspectRatio}
+              isActiveInScroll={isVideoAutoplayActive}
+              shouldPreload={isVideoNearViewport}
+              syncedMusic={post.musicAttachment?.replaceVideoAudio ? post.musicAttachment : null}
+              isBR={isBR}
+            />
+          );
         }
         return (
           <div
@@ -398,12 +469,27 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               post.mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
             }`}
           >
-            {post.mediaUrls.slice(0, 4).map((media, idx) => (
+            {post.mediaUrls.slice(0, 4).map((media, idx) => {
+              const aspectClass =
+                post.mediaUrls!.length === 1
+                  ? media.aspectRatio === '16:9'
+                    ? 'aspect-video w-full'
+                    : media.aspectRatio === '9:16'
+                    ? 'aspect-[9/16] max-h-[62vh] w-auto max-w-full mx-auto'
+                    : media.aspectRatio === '1:1'
+                    ? 'aspect-square max-h-[480px] w-full mx-auto'
+                    : 'max-h-72'
+                  : media.aspectRatio === '16:9'
+                  ? 'aspect-video'
+                  : media.aspectRatio === '9:16'
+                  ? 'aspect-[9/16]'
+                  : media.aspectRatio === '1:1'
+                  ? 'aspect-square'
+                  : 'h-36';
+              return (
               <div
                 key={`${media.url.slice(0, 24)}-${idx}`}
-                className={`relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#FFEAF2] ${
-                  post.mediaUrls!.length === 1 ? 'max-h-72' : 'h-36'
-                }`}
+                className={`relative overflow-hidden rounded-2xl border-2 border-[#4A1D2F] bg-[#FFEAF2] ${aspectClass}`}
               >
                 <img
                   src={media.url}
@@ -417,13 +503,14 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         );
       })()}
 
-      {/* Tucky Music MiniDisc Attachment (exact same compact MiniDisc as profile bio) */}
-      {post.musicAttachment && (
+      {/* Tucky Music MiniDisc Attachment (hidden when synced directly into video audio) */}
+      {post.musicAttachment && !(hasDirectVideo && post.musicAttachment.replaceVideoAudio) && (
         <div className="mt-3" onClick={(e) => e.stopPropagation()}>
           <ProfileMiniDiscPlayer
             music={post.musicAttachment}

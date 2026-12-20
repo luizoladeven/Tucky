@@ -629,6 +629,14 @@ export const api = {
     return parseJsonResponse<{ ok: boolean }>(res, 'Falha ao excluir publicação');
   },
 
+  async togglePinFeedPost(postId: string): Promise<{ postId: string; isPinned: boolean }> {
+    const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}/pin`, {
+      method: 'POST',
+      headers: getHeaders(),
+    });
+    return parseJsonResponse<{ postId: string; isPinned: boolean }>(res, 'Falha ao fixar publicação');
+  },
+
   async toggleFeedPostLike(postId: string): Promise<{ liked: boolean; likesCount: number }> {
     const res = await fetch(`${API_BASE}/feed/posts/${encodeURIComponent(postId)}/like`, {
       method: 'POST',

@@ -98,6 +98,7 @@ export interface ProfileMusicState {
   startSec: number;
   durationSec?: number;
   accentColor?: string;
+  replaceVideoAudio?: boolean;
 }
 
 export interface TuckyMusicTrack {
@@ -292,6 +293,8 @@ export interface FeedAuthorSummary {
   hasCoquetteSeal?: boolean;
 }
 
+export type FeedMediaAspectRatio = '16:9' | '9:16' | '1:1';
+
 export interface FeedPost {
   id: string;
   userId: string;
@@ -305,6 +308,7 @@ export interface FeedPost {
     type?: 'image' | 'video';
     durationSec?: number;
     sticker?: string | null;
+    aspectRatio?: FeedMediaAspectRatio;
   }>;
   musicAttachment?: ProfileMusicState | null;
   poll?: FeedPoll | null;
@@ -314,6 +318,8 @@ export interface FeedPost {
   recommendationScore?: number;
   isLiked: boolean;
   isSaved: boolean;
+  isPinned?: boolean;
+  pinnedAt?: string | null;
   createdAt: string;
 }
 
@@ -426,11 +432,12 @@ export interface PrivateConversationSummary {
 }
 
 export interface PrivateChatAttachment {
-  type: 'image' | 'link';
-  url: string;
+  type: 'image' | 'link' | 'music';
+  url?: string;
   title?: string;
   imageUrl?: string;
   isVideo?: boolean;
+  music?: ProfileMusicState;
 }
 
 export interface PrivateChatMessage {

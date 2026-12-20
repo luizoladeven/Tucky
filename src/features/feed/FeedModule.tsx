@@ -131,6 +131,107 @@ export const FeedModule: React.FC<FeedModuleProps> = ({
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const quickShareBarRef = useRef<HTMLDivElement>(null);
 
+  // Scroll-aware video autoplay & near-viewport preload coordinator
+  const [activeVideoPostId, setActiveVideoPostId] = useState<string | null>(null);
+  const [nearVideoPostIds, setNearVideoPostIds] = useState<Set<string>>(() => new Set());
+  const videoElementsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const videoRatiosRef = useRef<Map<string, number>>(new Map());
+  const videoObserverRef = useRef<IntersectionObserver | null>(null);
+  const preloadObserverRef = useRef<IntersectionObserver | null>(null);
+
+  const anyOverlayOpen =
+    isComposerOpen ||
+    Boolean(activeCommentPost) ||
+    showNotifications ||
+    showMessages ||
+    Boolean(activeChatFriendId) ||
+    Boolean(profileUserId);
+
+  const recomputeActiveVideo = useCallback(() => {
+    let bestId: string | null = null;
+    let bestRatio = 0.5;
+    for (const [postId, ratio] of videoRatiosRef.current.entries()) {
+      if (ratio >= bestRatio) {
+        bestRatio = ratio;
+        bestId = postId;
+      }
+    }
+    setActiveVideoPostId(bestId);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.videoPostId;
+          if (!id) continue;
+          if (entry.isIntersecting) {
+            videoRatiosRef.current.set(id, entry.intersectionRatio);
+          } else {
+            videoRatiosRef.current.set(id, 0);
+          }
+        }
+        recomputeActiveVideo();
+      },
+      { threshold: [0, 0.25, 0.5, 0.65, 0.85, 1] }
+    );
+    videoObserverRef.current = observer;
+
+    const preloadObs = new IntersectionObserver(
+      (entries) => {
+        setNearVideoPostIds((prev) => {
+          let changed = false;
+          const next = new Set(prev);
+          for (const entry of entries) {
+            const id = (entry.target as HTMLElement).dataset.videoPostId;
+            if (!id) continue;
+            if (entry.isIntersecting && !next.has(id)) {
+              next.add(id);
+              changed = true;
+            } else if (!entry.isIntersecting && next.has(id)) {
+              next.delete(id);
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      },
+      { rootMargin: '450px 0px', threshold: 0 }
+    );
+    preloadObserverRef.current = preloadObs;
+
+    for (const [, el] of videoElementsRef.current.entries()) {
+      if (el.dataset.videoPostId) {
+        observer.observe(el);
+        preloadObs.observe(el);
+      }
+    }
+
+    return () => {
+      observer.disconnect();
+      preloadObs.disconnect();
+      videoObserverRef.current = null;
+      preloadObserverRef.current = null;
+    };
+  }, [posts, recomputeActiveVideo]);
+
+  const registerVideoPostRef = useCallback((postId: string, el: HTMLElement | null) => {
+    const prev = videoElementsRef.current.get(postId);
+    if (prev && prev !== el) {
+      videoObserverRef.current?.unobserve(prev);
+      preloadObserverRef.current?.unobserve(prev);
+    }
+    if (el && el.dataset.videoPostId) {
+      videoElementsRef.current.set(postId, el);
+      videoObserverRef.current?.observe(el);
+      preloadObserverRef.current?.observe(el);
+    } else {
+      videoElementsRef.current.delete(postId);
+      videoRatiosRef.current.delete(postId);
+    }
+  }, []);
+
   const openComposerFromTrigger = (target?: HTMLElement | null) => {
     const el = quickShareBarRef.current || target || null;
     if (el) {
@@ -439,6 +540,29 @@ export const FeedModule: React.FC<FeedModuleProps> = ({
       onShowToast(isBR ? 'Publicação removida.' : 'Post deleted.');
     } catch {
       onShowToast(isBR ? 'Erro ao remover publicação.' : 'Failed to delete post.', 'error');
+    }
+  };
+
+  const handleTogglePinPost = async (post: FeedPost) => {
+    try {
+      const res = await api.togglePinFeedPost(post.id);
+      setPosts((prev) =>
+        prev.map((p) => {
+          if (p.id === post.id) return { ...p, isPinned: res.isPinned };
+          return res.isPinned ? { ...p, isPinned: false } : p;
+        })
+      );
+      onShowToast(
+        res.isPinned
+          ? isBR
+            ? 'Publicação fixada no seu perfil!'
+            : 'Pinned to your profile!'
+          : isBR
+          ? 'Publicação desafixada.'
+          : 'Unpinned from profile.'
+      );
+    } catch {
+      onShowToast(isBR ? 'Erro ao fixar publicação.' : 'Failed to pin post.', 'error');
     }
   };
 
@@ -933,6 +1057,10 @@ export const FeedModule: React.FC<FeedModuleProps> = ({
               post={post}
               currentUserId={currentUser?.id}
               isBR={isBR}
+              isVideoAutoplayActive={!anyOverlayOpen && activeVideoPostId === post.id}
+              isVideoNearViewport={nearVideoPostIds.has(post.id) || activeVideoPostId === post.id}
+              onVideoPostRef={registerVideoPostRef}
+              onTogglePin={handleTogglePinPost}
               onOpenComments={handleOpenComments}
               onToggleLike={handleTogglePostLike}
               onToggleSave={handleTogglePostSave}

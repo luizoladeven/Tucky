@@ -3,14 +3,19 @@ import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   Check,
+  Disc3,
   ExternalLink,
   Flag,
   ImagePlus,
   Link2,
   Loader2,
   MoreHorizontal,
+  Music2,
   Palette,
+  Pause,
+  Play,
   Plus,
+  Search,
   Send,
   ShieldBan,
   ShieldCheck,
@@ -20,11 +25,18 @@ import {
   ChatWallpaperId,
   PrivateChatAttachment,
   PrivateChatMessage,
+  TuckyMusicTrack,
 } from '../../types';
 import { api } from '../../services/api';
 import { compressImageFile } from '../../utils/shareUtils';
 import { parseYouTubeUrl } from '../../utils/youtubeUtils';
 import { YouTubePreviewCard } from './feedStyles';
+import { ChatSoloMiniDisc, PROFILE_MUSIC_PRESETS } from '../../components/ProfileMiniDiscPlayer';
+import {
+  claimExclusiveAudio,
+  releaseExclusiveAudio,
+  stopAllTuckyAudio,
+} from '../../utils/audioCoordinator';
 
 interface FeedPrivateChatViewProps {
   friendId: string;
@@ -154,9 +166,17 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
   const [showReportReasons, setShowReportReasons] = useState(false);
   const [showWallpaperPicker, setShowWallpaperPicker] = useState(false);
 
+  const [showMusicPicker, setShowMusicPicker] = useState(false);
+  const [tuckyTracks, setTuckyTracks] = useState<TuckyMusicTrack[]>([]);
+  const [loadingTuckyTracks, setLoadingTuckyTracks] = useState(false);
+  const [musicSearch, setMusicSearch] = useState('');
+  const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
+  const [activeChatDiscId, setActiveChatDiscId] = useState<string | null>(null);
+
   const menuRef = useRef<HTMLDivElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const onCloseRef = useRef(onClose);
   const onShowToastRef = useRef(onShowToast);
@@ -316,6 +336,91 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
       onShowToast(isBR ? 'Link inválido.' : 'Invalid URL.', 'error');
     }
   };
+
+  const previewTokenRef = useRef<number>(0);
+
+  const stopPreviewAudio = useCallback(() => {
+    const prevTok = previewTokenRef.current;
+    previewTokenRef.current = 0;
+    if (prevTok) releaseExclusiveAudio(prevTok);
+    if (previewAudioRef.current) {
+      try {
+        previewAudioRef.current.onended = null;
+        previewAudioRef.current.pause();
+        previewAudioRef.current.removeAttribute('src');
+      } catch {}
+      previewAudioRef.current = null;
+    }
+    setPreviewTrackId(null);
+  }, []);
+
+  useEffect(() => {
+    if (!showMusicPicker) {
+      stopPreviewAudio();
+      return;
+    }
+    let cancelled = false;
+    setLoadingTuckyTracks(true);
+    api
+      .getTuckyMusicTracks()
+      .then((list) => {
+        if (!cancelled) setTuckyTracks(list);
+      })
+      .catch(() => {
+        if (!cancelled) setTuckyTracks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTuckyTracks(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showMusicPicker, stopPreviewAudio]);
+
+  useEffect(() => {
+    return () => {
+      stopPreviewAudio();
+      stopAllTuckyAudio();
+    };
+  }, [stopPreviewAudio]);
+
+  const togglePreviewTrack = (track: TuckyMusicTrack) => {
+    if (previewTrackId === track.id) {
+      stopPreviewAudio();
+      return;
+    }
+    stopPreviewAudio();
+    const token = claimExclusiveAudio(stopPreviewAudio);
+    previewTokenRef.current = token;
+    const audio = new Audio(track.audioUrl);
+    audio.crossOrigin = 'anonymous';
+    audio.volume = 0.65;
+    audio.onended = () => {
+      if (previewTokenRef.current === token) {
+        stopPreviewAudio();
+      }
+    };
+    audio.onerror = () => {
+      if (previewTokenRef.current === token) {
+        stopPreviewAudio();
+      }
+    };
+    previewAudioRef.current = audio;
+    setPreviewTrackId(track.id);
+    audio.play().catch(() => {
+      if (previewTokenRef.current === token) {
+        stopPreviewAudio();
+      }
+    });
+  };
+
+  const filteredTuckyTracks = useMemo(() => {
+    const q = musicSearch.trim().toLowerCase();
+    if (!q) return tuckyTracks;
+    return tuckyTracks.filter(
+      (t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
+    );
+  }, [tuckyTracks, musicSearch]);
 
   const handleSelectWallpaper = async (id: ChatWallpaperId) => {
     setWallpaperId(id);
@@ -570,6 +675,9 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
                 const inlineYt = !m.attachment ? parseYouTubeUrl(m.content) : null;
                 const ytToRender = ytAttachment || inlineYt;
 
+                const isSoloMusicOnly =
+                  m.attachment?.type === 'music' && Boolean(m.attachment.music) && !m.content;
+
                 return (
                   <div
                     key={m.id}
@@ -592,51 +700,82 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
                       </div>
                     )}
 
-                    <div
-                      className={`max-w-[78%] space-y-1.5 rounded-2xl border-2 border-[#4A1D2F] px-3.5 py-2 shadow-[2px_2px_0px_#4A1D2F] ${
-                        isMine
-                          ? 'bg-[#FADCE8] text-[#4A1D2F] rounded-br-sm'
-                          : 'bg-[#FFF8FB] text-[#4A1D2F] rounded-bl-sm'
-                      }`}
-                    >
-                      {m.attachment?.type === 'image' && (
-                        <img
-                          src={m.attachment.url}
-                          alt={m.attachment.title || 'Foto'}
-                          referrerPolicy="no-referrer"
-                          className="max-h-56 w-full rounded-xl border border-[#4A1D2F]/40 object-cover"
+                    {isSoloMusicOnly && m.attachment?.music ? (
+                      <div className={`flex flex-col ${isMine ? 'items-end' : 'items-start'} gap-1 py-1`}>
+                        <ChatSoloMiniDisc
+                          messageId={m.id}
+                          music={m.attachment.music}
+                          isMine={isMine}
+                          isBR={isBR}
+                          activePlayId={activeChatDiscId}
+                          onActivePlayChange={setActiveChatDiscId}
+                          onShowToast={onShowToast}
                         />
-                      )}
-
-                      {ytToRender && (
-                        <div className="w-60 sm:w-72 max-w-full">
-                          <YouTubePreviewCard video={ytToRender} isBR={isBR} compact />
-                        </div>
-                      )}
-
-                      {m.attachment?.type === 'link' && !ytToRender && (
-                        <a
-                          href={m.attachment.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 rounded-xl border border-[#4A1D2F]/40 bg-white/80 px-2.5 py-1.5 text-xs font-black text-[#4A1D2F] hover:underline"
-                        >
-                          <ExternalLink size={13} className="shrink-0" />
-                          <span className="truncate">{m.attachment.title || m.attachment.url}</span>
-                        </a>
-                      )}
-
-                      <div className="flex items-end gap-2">
-                        {m.content && (
-                          <p className="text-[13px] font-bold leading-snug break-words whitespace-pre-wrap">
-                            {m.content}
-                          </p>
-                        )}
-                        <span className="shrink-0 text-[10px] font-bold text-[#7C475C] tabular-nums">
+                        <span className="rounded-full bg-[#FFF8FB]/85 px-2 py-0.5 text-[9.5px] font-bold text-[#7C475C] tabular-nums shadow-2xs">
                           {formatTimeHM(m.createdAt)}
                         </span>
                       </div>
-                    </div>
+                    ) : (
+                      <div
+                        className={`max-w-[78%] space-y-1.5 rounded-2xl border-2 border-[#4A1D2F] px-3.5 py-2 shadow-[2px_2px_0px_#4A1D2F] ${
+                          isMine
+                            ? 'bg-[#FADCE8] text-[#4A1D2F] rounded-br-sm'
+                            : 'bg-[#FFF8FB] text-[#4A1D2F] rounded-bl-sm'
+                        }`}
+                      >
+                        {m.attachment?.type === 'music' && m.attachment.music && (
+                          <div className="pt-0.5 pb-1">
+                            <ChatSoloMiniDisc
+                              messageId={m.id}
+                              music={m.attachment.music}
+                              isMine={isMine}
+                              isBR={isBR}
+                              activePlayId={activeChatDiscId}
+                              onActivePlayChange={setActiveChatDiscId}
+                              onShowToast={onShowToast}
+                            />
+                          </div>
+                        )}
+
+                        {m.attachment?.type === 'image' && (
+                          <img
+                            src={m.attachment.url}
+                            alt={m.attachment.title || 'Foto'}
+                            referrerPolicy="no-referrer"
+                            className="max-h-56 w-full rounded-xl border border-[#4A1D2F]/40 object-cover"
+                          />
+                        )}
+
+                        {ytToRender && (
+                          <div className="w-60 sm:w-72 max-w-full">
+                            <YouTubePreviewCard video={ytToRender} isBR={isBR} compact />
+                          </div>
+                        )}
+
+                        {m.attachment?.type === 'link' && !ytToRender && (
+                          <a
+                            href={m.attachment.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 rounded-xl border border-[#4A1D2F]/40 bg-white/80 px-2.5 py-1.5 text-xs font-black text-[#4A1D2F] hover:underline"
+                          >
+                            <ExternalLink size={13} className="shrink-0" />
+                            <span className="truncate">{m.attachment.title || m.attachment.url}</span>
+                          </a>
+                        )}
+
+                        <div className="flex items-end gap-2">
+                          {m.content && (
+                            <p className="text-[13px] font-bold leading-snug break-words whitespace-pre-wrap">
+                              {m.content}
+                            </p>
+                          )}
+                          <span className="shrink-0 text-[10px] font-bold text-[#7C475C] tabular-nums">
+                            {formatTimeHM(m.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -656,6 +795,10 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
                   ? isBR
                     ? 'Foto pronta para enviar'
                     : 'Photo ready to send'
+                  : pendingAttachment.type === 'music' && pendingAttachment.music
+                  ? `💽 MiniDisc: ${pendingAttachment.music.title}${
+                      pendingAttachment.music.artist ? ` · ${pendingAttachment.music.artist}` : ''
+                    }`
                   : pendingAttachment.title || pendingAttachment.url}
               </span>
               <button
@@ -670,7 +813,7 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
           )}
 
           {showAttachMenu && !showLinkInput && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}
@@ -686,6 +829,18 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
               >
                 <Link2 size={15} className="text-[#F26398]" />
                 <span>{isBR ? 'Link ou YouTube' : 'Link or YouTube'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMusicSearch('');
+                  setShowMusicPicker(true);
+                  setShowAttachMenu(false);
+                }}
+                className="flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-[#4A1D2F] bg-[#FFF0F6] px-3.5 py-1.5 text-xs font-black text-[#4A1D2F] cursor-pointer"
+              >
+                <Music2 size={15} className="text-[#F26398]" />
+                <span>Tucky Music</span>
               </button>
             </div>
           )}
@@ -797,6 +952,172 @@ export const FeedPrivateChatView: React.FC<FeedPrivateChatViewProps> = ({
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tucky Music Picker Modal */}
+      {showMusicPicker && (
+        <div className="fixed inset-0 z-[122] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div
+            onClick={() => setShowMusicPicker(false)}
+            className="absolute inset-0 bg-black/45 backdrop-blur-xs"
+          />
+          <div className="relative flex w-full max-w-md max-h-[85vh] flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border-3 border-[#4A1D2F] bg-[#FFF8FB] shadow-[6px_6px_0px_#4A1D2F]">
+            <div className="flex items-center justify-between border-b-2 border-[#4A1D2F]/15 bg-[#FFE3EF] px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Disc3 size={18} className="text-[#4A1D2F]" />
+                <h2 className="text-sm font-black text-[#4A1D2F]">
+                  {isBR ? 'Enviar MiniDisc do Tucky Music' : 'Send Tucky Music MiniDisc'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMusicPicker(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#4A1D2F] bg-white text-[#4A1D2F] cursor-pointer"
+                aria-label={isBR ? 'Fechar' : 'Close'}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="relative">
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7C475C]"
+                />
+                <input
+                  type="text"
+                  value={musicSearch}
+                  onChange={(e) => setMusicSearch(e.target.value)}
+                  placeholder={isBR ? 'Buscar música ou artista...' : 'Search song or artist...'}
+                  className="w-full min-h-[42px] rounded-xl border-2 border-[#4A1D2F]/25 bg-white pl-9 pr-3 text-xs font-bold text-[#4A1D2F] placeholder:text-[#7C475C]/60 focus:border-[#F26398] focus:outline-none"
+                />
+              </div>
+
+              {loadingTuckyTracks ? (
+                <div className="flex items-center justify-center gap-2 py-8 text-xs font-bold text-[#7C475C]">
+                  <Loader2 size={16} className="animate-spin text-[#F26398]" />
+                  <span>{isBR ? 'Carregando Tucky Music...' : 'Loading Tucky Music...'}</span>
+                </div>
+              ) : filteredTuckyTracks.length > 0 ? (
+                <div className="space-y-2">
+                  {filteredTuckyTracks.map((t) => {
+                    const isPrev = previewTrackId === t.id;
+                    return (
+                      <div
+                        key={t.id}
+                        onClick={() => {
+                          stopPreviewAudio();
+                          setPendingAttachment({
+                            type: 'music',
+                            title: t.title,
+                            url: t.audioUrl,
+                            music: {
+                              sourceType: 'tucky_music',
+                              trackId: t.id,
+                              presetId: null,
+                              title: t.title,
+                              artist: t.artist,
+                              audioUrl: t.audioUrl,
+                              coverUrl: t.coverUrl || null,
+                              startSec: t.defaultStartSec || 0,
+                              durationSec: t.durationSec || 120,
+                              accentColor: t.accentColor || '#F26398',
+                            },
+                          });
+                          setShowMusicPicker(false);
+                        }}
+                        className="flex items-center gap-2.5 rounded-2xl border-2 border-[#4A1D2F]/15 bg-white p-2.5 hover:border-[#4A1D2F] hover:bg-[#FFE3EF]/60 transition-all cursor-pointer"
+                      >
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#4A1D2F]/20 bg-[#FFD6E8] flex items-center justify-center">
+                          {t.coverUrl ? (
+                            <img
+                              src={t.coverUrl}
+                              alt={t.title}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <Disc3 size={18} className="text-[#4A1D2F]/70" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="truncate text-xs font-black text-[#4A1D2F]">{t.title}</div>
+                          <div className="truncate text-[10.5px] font-bold text-[#7C475C]">{t.artist}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            togglePreviewTrack(t);
+                          }}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#4A1D2F]/30 bg-white text-[#4A1D2F] hover:bg-[#F26398] hover:text-white cursor-pointer"
+                          aria-label={isPrev ? 'Pausar prévia' : 'Ouvir prévia'}
+                        >
+                          {isPrev ? (
+                            <Pause size={13} fill="currentColor" />
+                          ) : (
+                            <Play size={13} fill="currentColor" className="ml-0.5" />
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-[#4A1D2F]/20 bg-white px-3 py-4 text-center text-[11px] font-bold text-[#7C475C]">
+                  {isBR
+                    ? 'Nenhuma música encontrada. Você também pode enviar um Tucky Tape abaixo!'
+                    : 'No tracks found. You can also send a Tucky Tape below!'}
+                </div>
+              )}
+
+              <div className="pt-1 space-y-1.5">
+                <span className="block text-[10px] font-black uppercase tracking-wider text-[#7C475C]">
+                  Tucky Tapes
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {PROFILE_MUSIC_PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        stopPreviewAudio();
+                        setPendingAttachment({
+                          type: 'music',
+                          title: p.title,
+                          music: {
+                            sourceType: 'preset',
+                            trackId: null,
+                            presetId: p.id,
+                            title: p.title,
+                            artist: p.artist,
+                            audioUrl: null,
+                            coverUrl: null,
+                            startSec: 0,
+                            durationSec: 120,
+                            accentColor: p.accentColor,
+                          },
+                        });
+                        setShowMusicPicker(false);
+                      }}
+                      className="flex items-center gap-2 rounded-2xl border-2 border-[#4A1D2F]/15 bg-white p-2 text-left hover:border-[#4A1D2F] hover:bg-[#FFE3EF]/60 cursor-pointer"
+                    >
+                      <span
+                        className="h-8 w-8 rounded-lg border border-white shrink-0"
+                        style={{ background: p.coverGradient }}
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate text-[11px] font-black text-[#4A1D2F]">{p.title}</div>
+                        <div className="truncate text-[9.5px] font-bold text-[#7C475C]">{p.artist}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
